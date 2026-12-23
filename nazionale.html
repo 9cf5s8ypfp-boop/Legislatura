@@ -258,6 +258,7 @@ dialog{width:100%;max-width:none;margin:auto 0 0;border-radius:22px 22px 0 0;max
 @media (max-height:640px) and (orientation:portrait){.s-rif .foot:has(.sec) p,.s-rif .tick{display:none}.s-rif .main.piena:has(>.tick){grid-template-rows:auto minmax(0,1fr)}.filo{margin-block:-8px -8px}}
 .lob{min-height:44px}dialog h3{margin-top:16px}dialog .ins,dialog .nums{margin-top:8px}dialog .nt+.ins{margin-top:4px}
 .dl7{grid-template-columns:minmax(0,1fr);padding:6px 0;border-top:1px solid var(--line)}.dl7 span{font-weight:600}.tick b,.tick summary,.tick p{overflow-wrap:anywhere}
+.prz7{font-size:14px!important;margin:0;color:var(--ko)}.prz7 b{color:var(--ink)}.pf7{color:var(--ok);font-weight:650}
 </style>
 <style>.torna{display:inline-flex;align-items:center;min-height:44px;color:inherit;font-weight:600;text-underline-offset:3px}.mnu .torna{padding:0 16px}</style>
 </head>
@@ -1658,12 +1659,15 @@ function manovraFx(){const d={},gr={};BU.forEach(([k])=>{d[k]=S.c[k]-S.c0[k];for
   const dd=fisc().def-fisc(S.c0).def,out={par:{},gr,c:-2.1*d.tax+2.3*d.san+1.5*d.istr+1.7*d.pen+1.7*d.wel+.5*d.inv+.3*d.dif};
   Object.keys(PT).forEach(k=>{let v=0;for(const x in d)v+=d[x]*PT[k].m[x]*1.7;if(["pe","fi","az"].includes(k))v-=dd*2.2;else if(k=="pd"||k=="fdi")v-=Math.max(0,dd)*1.2;out.par[k]=Math.round(v*2)/2});out.dd=dd;return out}
 /* Ciò che è nel progetto riceve uffici, soldi e controlli: rende di più, tanto più se gli obiettivi sono pochi */
-const cura7=(k,p)=>{if(p.gv||typeof obiettivi=="undefined")return 1;const l=obiettivi();return l.includes(k)?2-.12*l.length:.8};
+const cura7=(k,p)=>{if(p.gv||typeof obiettivi=="undefined")return 1;const l=obiettivi();return(l.includes(k)?.7+(1.9-.15*l.length)*regime7(k):.55)*(k=="san"||k=="cas"?1.3:1)};
+/* Il bilancio dello Stato si vede nel Paese: punti sul nodo per ogni punto di PIL spostato */
+const BIN={san:{san:-18},istr:{gio:13,fid:3},wel:{nas:7,sal:4,cas:-6},inv:{cas:-9,exp:5,cli:-6},dif:{sic:-9},pen:{pia:-6},tax:{sal:-3,exp:-2.5}};
+function bilancioVivo(c0,c1){const m={};for(const k in BIN){const d=c1[k]-c0[k];if(Math.abs(d)>.04)for(const n in BIN[k])m[n]=(m[n]||0)+BIN[k][n]*d}onda("Legge di bilancio",m,1,.92)}
 const FORZA=1.3; /* quanto una riforma sposta davvero il pezzo di Paese che tocca */
 /* La manovra si presenta ora, ma vale solo se passa in Parlamento */
 function presentaManovra(){const e=manovraFx();S.man={c:{...S.c},par:e.par,gr:e.gr,cc:e.c,dd:e.dd,def:fisc().def};S.scr="rif"}
 function manovraOk(){
-  const e=S.man;gruppi(e.cc,e.gr,1);parts().forEach(k=>S.par[k]+=e.par[k]);S.ind.spr+=e.dd*7;limiti();
+  const e=S.man;bilancioVivo(S.c0,S.c);gruppi(e.cc,e.gr,1);parts().forEach(k=>S.par[k]+=e.par[k]);S.ind.spr+=e.dd*7;limiti();
   const ch=BU.filter(([k])=>Math.abs(S.c[k]-S.c0[k])>.04).map(([k,n])=>n.toLowerCase()+" "+sg(S.c[k]-S.c0[k],1));
   registro("man","Legge di bilancio approvata",(ch.length?ch.join(", ").replace(/^./,x=>x.toUpperCase())+" (% del PIL). ":"Impostazione confermata. ")+"Deficit "+F(e.def)+"%.");
   lampo("Conti pubblici","fis",vario("mna",["Manovra approvata, deficit {d}","La legge di bilancio passa prima di Natale: deficit {d}","Bilancio {y}, l’ultimo sì arriva di notte","Conti {y}: il Parlamento approva, Bruxelles legge","Via libera alla manovra, ecco chi paga e chi riceve"]).replace("{d}",e.def>3?al(e.def):"sotto il 3%").replace("{y}",anno()+1),e.dd>.15?"I conti si allargano rispetto all’anno prima. Bruxelles chiede di vedere i dettagli.":e.dd<-.15?vario("manm",["Il saldo migliora rispetto all’anno prima. Gli investitori approvano, i ministeri meno.","Meno deficit significa meno interessi domani e meno fondi oggi.","I conti si stringono. I sindaci chiedono dove tagliare."]):"Saldi quasi invariati. In aula si è discusso soprattutto di come distribuire le risorse.",7);
@@ -1719,7 +1723,7 @@ function tick(){
   /* elettori: contano gli scostamenti da ciò a cui ci si è abituati */
   const ab=S.ab=S.ab||{u:6.5,inf:3,g:.6,n:{}};ab.u+=.05*H*(cl(i.u,3.5,9)-ab.u);ab.inf+=.04*H*(cl(i.inf,1.6,4)-ab.inf);ab.g+=.05*H*(cl(i.g,-.2,2.2)-ab.g);for(const k in NO)ab.n[k]=(ab.n[k]||0)+.045*H*(male(k)*.75-(ab.n[k]||0));
   const an=opp?ora()-S.gv.da:ora()-S.gov,us=opp?0:Math.min(9,an*USURA*(an>30?.72:1)),med={u:0,inf:0,g:0,spr:0,mis:0,nod:{}};
-  const mer=opp?0:merito();const base=opp?40.2+Math.min(3.6,an*.13)+(S.cred-50)*.06:39.8+(S.coal=="cd"?.7:0),v0=opp?-.62:1,W=g=>pg(g)*(GR[g].t?.4:.6);
+  const mer=opp?0:merito();const base=opp?40.2+Math.min(3.6,an*.13)+(S.cred-50)*.06:(S.coal=="cd"?43.2:37.9),v0=opp?-.62:1,W=g=>pg(g)*(GR[g].t?.4:.6);
   for(const g of GK){const q=GR[g],w=W(g),e={u:-1.7*q.u*(i.u-ab.u),inf:-q.i*(i.inf-ab.inf),g:2.2*q.g*(i.g-ab.g),spr:-.03*Math.max(0,i.spr-140)};let t=0;
     for(const k in e){t+=e[k]*v0;med[k]+=e[k]*v0*w}
     const z=S.gx[g].i;for(const k in z){const v=cl(ab.n[k]-male(k),-32,32)*z[k]*.11*v0;t+=v;med.nod[k]=(med.nod[k]||0)+v*w}
@@ -1731,7 +1735,7 @@ function tick(){
   consenso();
   for(const k in S.ranc)S.ranc[k]*=pz(.975);
   if(opp)parts().forEach(k=>{const d=dist(k,media(S.ps));S.par[k]+=.1*H*(56-2*d+.7*(i.cons-41)-(S.ranc[k]||0)*.8-S.par[k])+rn(2)*H2});
-  else parts().forEach(k=>{const d=sum(AX.map(([a])=>Math.abs(S.ax[a]-pos(k)[a])))/5;S.par[k]+=.1*H*(47.5-2.8*d+.5*(i.cons-43)+(capo().p[k]||0)*.35+M.coh+quotaMin(k)*1.5+P.all-(S.ranc[k]||0)*.7+umore(k)-S.par[k])-.3*H+rn(2.4)*H2});
+  else parts().forEach(k=>{const d=sum(AX.map(([a])=>Math.abs(S.ax[a]-pos(k)[a])))/5;S.par[k]+=.1*H*((S.coal=="cd"?56:48.5)-2.8*d+.5*(i.cons-43)+(capo().p[k]||0)*.35+M.coh+quotaMin(k)*1.5+P.all-(S.ranc[k]||0)*.7+umore(k)-S.par[k])-.15*H+rn(2.4)*H2});
   segna("all",[["cons",.5*(i.cons-43)],["mis",M.coh],...P._all.filter(y=>y[0]!="cons")]);
   for(const k in S.rel)S.rel[k]+=.05*H*(({az:50,mi:54,fn:20}[k]||(NP[k]?44:32))-S.rel[k]);
   S.qui+=(.05*(60-S.qui)+P.qui*.2)*H;S.ue+=(.05*(55-S.ue)+P.ue*.25-(S.def>4?1:0)+X.ue*.05)*H;segna("ue",P._ue);segna("qui",P._qui);segna("con",P._con);
@@ -1769,7 +1773,9 @@ const DERIVA={cli:.1,san:.13,gas:.07,cin:.05,sic:.08,mig:.05,cas:.075,nas:-.06,g
 const deriva=k=>(DERIVA[k]||0)*(6*(1-Math.exp(-ora()/12))*7+Math.min(170,ora())*1.15);
 /* Più ci si allontana dal normale, meno ogni spinta aggiunge */
 /* Portare un problema alla normalità è politica, andare molto oltre è raro: le spinte buone si esauriscono prima */
-const smorza=(k,v)=>{const s=S.rz.v[k]-50;return v*s>0?v*cl(1-Math.abs(s)/(s*NO[k].p>0?24:42),.08,1):v};
+/* Un obiettivo appena scelto parte piano: uffici, bandi e cantieri vanno a regime in circa tre anni e mezzo */
+const regime7=k=>{const b=S.bat&&S.bat[k];return b&&inGov()?cl(.1+(ora()-(b.d0||b.da||ora()))/22,.1,1):0};
+const smorza=(k,v)=>{const s=S.rz.v[k]-50;return v*s>0?v*cl(1-Math.abs(s)/(s*NO[k].p>0?20+13*regime7(k):42),.08,1):v};
 /* Un passo del rizoma. Restituisce le spinte verso gli indicatori */
 function rizoma(H=1,X={rz:{}}){
   const z=S.rz,D={},P={};for(const k in NO)D[k]=sca(k);for(const k in SP)D[k]=cl(sca(k),-45,45);
@@ -2128,6 +2134,8 @@ function entra(it){
   if(it.via=="dl"){const u={};for(const k in rz)u[k]=rz[k]*.35;onda("Decreto: "+r.n,u);if((f.c||0)>0)gruppi(f.c*.15)}
   if(r.wr)rap(r.wr);promessaFatta(r.id);if(r.ds)S.dosT[r.ds]=ora();if(SEG4[r.id])S.coda.push({b:ora()+2+Math.floor(caso()*4),k:"seg",id:r.id});mag().forEach(k=>{if(gradim(k,it)<=VETO)rancore(k,1.1)});
   parts().concat(fuori()).forEach(k=>{if(S.w[k])S.w[k]*=1+like(k,r.ax,r.p)*(S.ps.includes(k)?.003:-.001)});
+  /* Troppe leggi in un anno: gli uffici non riescono ad applicarle e la gente vede solo carta */
+  {const l=S.lan7=(S.lan7||[]).filter(b=>b>ora()-6);l.push(ora());if(l.length>8){gruppi(-.3);if(l.length==11)registro("cr","Uffici in affanno","Undici leggi in un anno: ministeri e Comuni non riescono ad applicarle tutte. Ogni legge in più, per ora, convince meno.")}}
   S.done.push(r.id);S.leggi++;
   if(S.prop&&S.prop.id==r.id){const p=S.prop.p;S.rel[p]+=9;S.w[p]*=1.02;gruppi(.35);lampo("Opposizione","ist","Il governo fa sua una proposta di "+nomeP(p),"«"+r.n+"» era stata lanciata dall’opposizione, che ora fatica a usarla in campagna.",4);S.prop=null}
   if(S.rich&&S.rich.id==r.id){S.par[S.rich.p]+=8;S.rich=null}
@@ -2403,6 +2411,7 @@ function eventi(){
     if(x.k=="ev"){if(S.evl.length<3)decidi({k:"ev",id:x.id});else S.coda.push({...x,b:ora()+1})}
     else if(x.k=="cons"||x.k=="ds"||x.k=="teo"){if(S.att.some(a=>a.id==x.id)){if(S.evl.length<3)decidi({k:x.k,id:x.id});else S.coda.push({...x,b:ora()+1})}}
     else if(x.k=="seg"){if(S.att.some(a=>a.id==x.id)||S.done.includes(x.id)){if(S.evl.length<2)decidi({k:"seg",id:x.id});else S.coda.push({...x,b:ora()+1})}}
+    else if(x.k=="strappo"&&x.p){if(S.ps.includes(x.p)){S.fl.stra=ora();decidi({k:"strappo",p:x.p,id:x.id})}}else if(x.k=="merc7")decidi({k:"merc7"});
     else if(x.k=="refcv")esitoCost(x);else if(x.k=="refa")esitoAbro(x)});
   deleghe();if(S.criq&&S.criq.length&&S.evl.length<2)decidi(emergenza(S.criq.shift()));
   if(pieno()&&(ora()-7)%42==0)decidi({k:"pres"});
@@ -2459,9 +2468,14 @@ function chiudi(){
   if(pieno())S.hist.push(foto());else S.hist[S.hist.length-1]=foto();snellisci();S.news=null;S.scr="news";
 }
 function crisi(){const k=parts().filter(k=>S.par[k]<thr());if(k.length)return{k:"par",p:k};if(S.ind.spr>SPR_MAX)return{k:"spr"};return null}
+/* Nessun governo cade a sorpresa: la prima volta che si supera un limite arriva un ultimatum, con una via d'uscita */
+function preavviso(){
+  const w=S.avv7=S.avv7||{},nuovo=k=>!(w[k]>ora()-8),b=ora()+(pieno()?1:0);
+  for(const k of parts())if(S.par[k]<thr()&&nuovo(k)){w[k]=ora();S.par[k]=thr()+3;S.fl.stra=ora();const g=S.att.filter(a=>a.id&&R(a.id)).map(a=>[like(k,R(a.id).ax,R(a.id).p),a.id]).sort((a,b)=>a[0]-b[0])[0];if(k==capo().pt)S.par[k]+=5;else S.coda.push({b,k:"strappo",p:k,id:g&&g[0]<-1?g[1]:null})}
+  if(S.ind.spr>SPR_MAX&&nuovo("spr")){w.spr=ora();S.ind.spr=SPR_MAX-8;S.coda.push({b,k:"merc7"})}}
 function avanti(){
   S.bila=null;S.esi=null;  S.evl.forEach((d,i)=>d.a===null&&rispondi(i,-1));
-  if(inGov())uscite();const c=inGov()?crisi():pieno()?crisiGoverno():S.cad?{k:S.cad}:null;if(c){S.why=c;S.fl.crisi=1;S.scr="crisi";return}
+  if(inGov()){preavviso();uscite()}const c=inGov()?crisi():pieno()?crisiGoverno():S.cad?{k:S.cad}:null;if(c){S.why=c;S.fl.crisi=1;S.scr="crisi";return}
   prosegui();
 }
 /* La partita può durare decenni: i dati vecchi si diradano, così il salvataggio resta leggero */
@@ -2472,7 +2486,7 @@ function snellisci(){
   for(const k in S.boc)if(S.boc[k]<ora())delete S.boc[k];
 }
 function prosegui(){S.why=null;S.cad=null;if(!pieno()){S.mm=2;return inizio()}if(S.b>=N){elezioni();return}S.b++;S.mm=1;inizio()}
-const secondaPossibile=()=>S.crisi<(S.qui>=68?2:1)&&S.qui>=32;
+const secondaPossibile=()=>S.crisi<(S.qui>=52?2:1)&&S.qui>=26;
 function salva(){
   S.crisi++;S.prev={...S.ind};S.pprev={...S.par};const k=S.why.k;
   if(k=="spr"){S.c.tax=Math.min(48,S.c.tax+.6);S.c.san-=.1;S.c.wel-=.3;S.c.inv-=.3;gruppi(-5);S.ind.spr=Math.min(S.ind.spr,215);S.M.spr=Math.min(S.M.spr-25,-10);S.def=fisc().def;registro("cr","Correzione d’emergenza dei conti","Più tasse e meno spesa per calmare i mercati.")}
@@ -2707,7 +2721,7 @@ function manovraAltrui(){
   const f=fisc(),l=media(S.gv.ps),o={...S.c},ms=(k,v)=>{const b=BU.find(x=>x[0]==k);S.c[k]=cl(d10(S.c[k]+v),b[3],b[4])};
   if(f.def>3.2){ms("tax",.3);ms("pen",-.2);ms("inv",-.1)}else if(f.def<2.5){l.e>0?ms("tax",-.4):ms("san",.2);ms("wel",.1)}
   if(l.e<-2)ms("san",.1);else if(l.e>2)ms("tax",-.1);if(l.d>4)ms("dif",.1);
-  const d=fisc().def,ch=BU.filter(([k])=>Math.abs(S.c[k]-o[k])>.04).map(([k,n])=>n.toLowerCase()+" "+sg(S.c[k]-o[k],1));
+  bilancioVivo(o,S.c);const d=fisc().def,ch=BU.filter(([k])=>Math.abs(S.c[k]-o[k])>.04).map(([k,n])=>n.toLowerCase()+" "+sg(S.c[k]-o[k],1));
   gruppi(d>f.def?-.3:.3);registro("man","La manovra del "+S.gv.n.replace("Governo","governo"),(ch.join(", ")||"impostazione confermata")+". Deficit "+F(d)+"%.");lampo("Conti pubblici","fis","Manovra approvata, deficit "+al(d),"Cambiano "+(ch.join(", ")||"solo dettagli")+". Le opposizioni votano contro.",7);
 }
 /* La vita del governo avversario */
@@ -3012,7 +3026,7 @@ function urneProgramma(){
 const CASA=["san","sal","cas","cli","gio","nas","sic","mig","exp","gas","fid","pia"];
 const fotoPaese=()=>({n:Object.fromEntries(CASA.map(k=>[k,d10(male(k))])),g:d100(S.ind.g),u:d100(S.ind.u),da:ora()});
 function giuramento(rielezione){const f=fotoPaese();if(rielezione&&S.m0){for(const k of CASA)f.n[k]=d10((f.n[k]+S.m0.n[k])/2);f.g=(f.g+S.m0.g)/2;f.u=(f.u+S.m0.u)/2}S.m0=f}
-function merito(){if(!S.m0)giuramento();const m=S.m0,t=Math.min(1,(ora()-m.da+4)/14),n=sum(CASA.map(k=>m.n[k]-male(k)))/CASA.length;return cl((n*.34+.3+(S.ind.g-m.g)*1.4-(S.ind.u-m.u)*.8)*t,-4.5,3.6)}
+function merito(){if(!S.m0)giuramento();const m=S.m0,t=Math.min(1,(ora()-m.da+4)/14),n=sum(CASA.map(k=>m.n[k]-male(k)))/CASA.length;return cl(((n*.34+.3+(S.ind.g-m.g)*1.4-(S.ind.u-m.u)*.8)*.62-1.3)*t,-4.5,5)}
 /* ---------- Problemi sempre nuovi ----------
    casi.txt: nodo|area|titolo|testo ({L} città, {R} regione): problemi che nascono in un posto preciso; le tre risposte sono leggi vere del laboratorio
    emergenze.txt: stesso formato di CRI4, un secondo volto per ogni emergenza */
@@ -3295,7 +3309,7 @@ const obn=k=>k=="deb"?"Debito":NB[k];
 const misO=k=>k=="deb"?(S.ind.debt-138)*1.2:male(k);
 const testoO=k=>k=="deb"?F(S.ind.debt,0)+"% del PIL":SP[k]?SP[k].f(S):stato(k);
 /* Quanto deve migliorare in una legislatura per dire «fatto» */
-const metaO=(v,k)=>k=="deb"?cl(5+Math.max(0,v)*.12,5,12):cl(19+v*(v>0?.75:.7),5,34);
+const metaO=(v,k)=>k=="deb"?cl(5+Math.max(0,v)*.12,5,12):cl(25+v*(v>0?.95:.7),8,46);
 const progO=k=>{const b=battaglie()[k];if(!b)return 0;const m=misO(k),p=Math.round(cl((b.v-m)/metaO(b.v,k)*100,-100,100));return k!="deb"&&m<-8?Math.max(p,60):p<-15&&m<-2?-15:p};
 const obiettivi=()=>Object.keys(battaglie()).filter(k=>OBI[k]);
 const suggeriti=()=>{const t=S.ps.flatMap(p=>temiDi(p,2));return Object.keys(OBI).map(k=>[misO(k)+(t.includes(k)?5:0),k]).sort((a,b)=>b[0]-a[0]).map(x=>x[1])};
@@ -3308,11 +3322,28 @@ function viaMigliore(r){
   if(!ammessa(r,"dl")&&urgenza(r)>.5&&rifiuto(r)<.2&&dlRecenti()<2)return"dl";
   if(!ammessa(r,"com")&&contrari(r)<30)return"com";
   if(r.lv>1&&!ammessa(r,"leg"))return"leg";return"ddl"}
-/* Tre proposte al mese: utili al progetto, urgenti e con qualche possibilità in aula */
+/* Il prezzo di ogni proposta, detto prima: conti, alleati, aula, categorie, altri problemi */
+function prezzoDi(r){
+  const f=effetti(r),ne=(f.sp||0)-(f.rev||0),l=[],it=nuovoIt(r),v=veto(it),z=rischio(it)[1];
+  if(v)l.push([5,PT[v[0]].k+" può mettere il veto"]);if(z=="ko")l.push([4.5,"in aula oggi non ha i voti"]);else if(z=="me")l.push([3,"in aula il voto è incerto"]);
+  if(ne>.03)l.push([1+ne*9,"costa "+mld(ne)+" l’anno"]);else if((f.one||0)>.03)l.push([.8+f.one*5,"costa subito "+mld(f.one)]);if((f.rev||0)>.05)l.push([1+f.rev*6,"porta più tasse"]);
+  if(!v){const p=S.ps.filter(k=>PT[k]).map(k=>[like(k,r.ax,r.p),k]).sort((a,b)=>a[0]-b[0])[0];if(p&&p[0]<=-1)l.push([-p[0]*.9,PT[p[1]].k+" la prende male"])}
+  const g=Object.entries(GM[r.id]||{}).filter(x=>CHIN[x[0]]).sort((a,b)=>a[1]-b[1])[0];if(g&&g[1]<0)l.push([-g[1]*.8,"scontenta "+CHIN[g[0]]]);
+  const n=Object.entries(RZF[r.id]||{}).filter(x=>NO[x[0]]).map(([k,x])=>[x*nodo(k).p,k]).sort((a,b)=>a[0]-b[0])[0];if(n&&n[0]<=-1)l.push([-n[0]*.55,"peggiora "+minuN(nodo(n[1]).n)]);
+  if((RISCHIO[r.id]||0)>.12)l.push([1.6,"la Consulta potrebbe bocciarla"]);
+  return l.sort((a,b)=>b[0]-a[0]).slice(0,2).map(x=>x[1])}
+/* Tre proposte pronte, ognuna con un'idea diversa: nessuna è gratis e nessuna è sempre la migliore */
+const PRO7={};
 function pronte(){
-  const dos=S.dos.filter(id=>DOI(id)).flatMap(id=>DOI(id).v),l=[...new Set([...dos,...S.off,...S.teo])].map(R).filter(r=>r&&libera(r)).map(r=>{const it=nuovoIt(r),z=rischio(it)[1],d=r.ds&&S.dosA[r.ds];
-    const ne=Math.max(0,(effetti(r).sp||0)-(effetti(r).rev||0));return[utileO(r)*.7-ne*(S.def>3?5:2.5)+(z=="ok"?1.6:z=="me"?.3:-1.8)-(veto(it)?1.5:0)+(r.fx.c||0)*.2+(d?1.2+(d.g?2:0)+(scade(r.ds)<=2?2.4:0):0)+(S.rich&&S.rich.id==r.id?1.5:0)+(S.mem.some(m=>m.id==r.id&&m.st=="att")?2:0),r]}).sort((a,b)=>b[0]-a[0]),o=[];
-  for(const[,r]of l){if(o.length>=3)break;if(r.ds&&o.some(x=>x.ds==r.ds)||!r.ds&&o.some(x=>x.ar==r.ar&&!x.ds)&&l.length>5)continue;o.push(r)}
+  for(const k in PRO7)delete PRO7[k];
+  const dos=S.dos.filter(id=>DOI(id)).flatMap(id=>DOI(id).v),l=[...new Set([...dos,...S.off,...S.teo])].map(R).filter(r=>r&&libera(r)).map(r=>{const it=nuovoIt(r),f=effetti(r),z=rischio(it)[1],d=r.ds&&S.dosA[r.ds],al=sum(S.ps.map(p=>like(p,r.ax,r.p)))/S.ps.length;
+    return{r,ko:(z=="ko"?1:0)+(veto(it)?1:0),z,al,u:utileO(r),c:r.fx.c||0,ne:Math.max(0,(f.sp||0)-(f.rev||0)),d:d?scade(r.ds):99,pr:S.mem.some(m=>m.id==r.id&&m.st=="att")||S.rich&&S.rich.id==r.id?1:0}});
+  const o=[],prendi=(nome,v)=>{const x=l.filter(x=>!o.some(y=>y==x.r||y.ds&&y.ds==x.r.ds)&&(o.length<1||l.length<6||!o.some(y=>y.ar==x.r.ar))).map(x=>[v(x),x.r]).filter(x=>x[0]>-50).sort((a,b)=>b[0]-a[0])[0];if(x){o.push(x[1]);PRO7[x[1].id]=nome}};
+  const urg=l.some(x=>x.d<=2);
+  prendi("Per il tuo progetto",x=>x.u-x.ko*.4+x.pr*.5);
+  if(urg)prendi("La più urgente",x=>x.d>2?-99:-x.d-x.ko*2+x.c*.3);else prendi("La più popolare",x=>x.c-x.ko*.4);
+  prendi("Quella che unisce gli alleati",x=>x.al+(x.z=="ok"?1:0)-x.ko*3+x.pr);
+  while(o.length<3&&o.length<l.length){const n=o.length;prendi("Un’altra strada",x=>-x.ko);if(o.length==n)break}
   return o}
 /* Il laboratorio lavora anche per il progetto: due idee mai viste, mirate */
 function propostePerMe(gia){
@@ -3325,6 +3356,10 @@ function propostePerMe(gia){
 /* ---------- Deleghe: le questioni minori le risolvono i ministri, secondo la loro linea e la loro bravura ---------- */
 const DLG=["Decido tutto io","I ministri risolvono le questioni minori","I ministri risolvono quasi tutto"];
 const livD=()=>S.dlg===undefined?1:S.dlg;
+DEC.merc7=d=>({cat:"Conti pubblici",ar:"fis",t:vario("mrc",["I mercati danno un mese di tempo","Aste deserte, il Tesoro chiede istruzioni","Lo spread tocca la soglia d’allarme"]),d:"Lo spread è a un passo da "+SPR_MAX+". Se supera la soglia un’altra volta, il governo va in crisi. Una risposta credibile adesso basta a fermarlo.",o:[
+  ["Un piano di rientro graduale","Tagli e tasse piccoli, spalmati su due anni.",{c:-1.2,spr:-45},{e:1},()=>{S.M.sp-=.12;S.M.rev+=.12;S.M.spr-=14}],
+  ["Chiedere una garanzia europea","I tassi scendono in fretta. Bruxelles vuole vedere i conti ogni tre mesi.",{c:-.5,spr:-70},{u:2.5},()=>{S.ue-=6;parts().forEach(k=>{if(pos(k).u<-1)S.par[k]-=4})}],
+  ["Tenere la rotta","Nessun sacrificio oggi. Si scommette che la tempesta passi.",{c:.4,spr:8},{},()=>{S.M.spr+=5}]]});
 const MINORI=["loc","eff","ds","scriv","parere","flop","teo","seg","asso","firme"],MEDIE=["refa","cons","strap"];
 /* Riguarda il progetto? Allora la scelta torna a te */
 const miRiguarda=(v,d)=>{const b=obiettivi();if(!b.length)return false;return v.o.some((o,j)=>{const z=spz(typeof o[5]=="string"?o[5]:d.k=="ev"?EVO[d.id+":"+j]||"":"");return b.some(k=>Math.abs(z[k]||0)>=5)})};
@@ -3359,6 +3394,8 @@ function carriera(){return S.car=S.car||{da:ora()>1?1:ora(),leg:1,g:0,o:0,v0:nul
 /* Una volta a bimestre */
 function progetto(){
   const c=carriera();inGov()?c.g++:c.o++;if(!c.v0)c.v0=Object.fromEntries(Object.keys(OBI).map(k=>[k,d10(misO(k))]));
+  /* La cabina di regia: se ci sono leggi che servono all'obiettivo, ogni bimestre gli uffici le fanno rendere un po' di più */
+  if(inGov()){const ob=obiettivi();for(const k of ob)if(NO[k]){const h=sum(S.att.filter(a=>a.id&&!a.gv&&R(a.id)).map(a=>Math.max(0,aiutoO(R(a.id),k))*(a.q||.7)));if(h>.8)onda("Il tuo progetto",{[k]:NO[k].p*(2.3-.17*ob.length)*regime7(k)*Math.min(1,h/4)},1,.9)}}
   for(const k of obiettivi()){const b=S.bat[k];if(!b.ok&&inGov()&&progO(k)>=100&&ora()-b.da>5){b.ok=ora();gruppi(.2);S.cred+=2;lampo("Il tuo progetto","ist","Obiettivo raggiunto: "+minu(OBI[k]),percheO(k,1)+" Ora bisogna non tornare indietro.",7.3);registro("so","Obiettivo raggiunto",OBI[k]+".")}}
   if(ora()%6==1){const f=S.fo;if(f&&inGov()&&ora()-f.da==6&&S.b>2&&obiettivi().length)S.bila={y:anno()-1,l:obiettivi().map(k=>{const d=(f.v[k]===undefined?misO(k):f.v[k])-misO(k),s=d>1.2?1:d<-1.2?-1:0;return[k,s,percheO(k,s),progO(k)]}),c:d10(S.ind.cons-f.c),n:S.leggi-(f.n||0)};
     S.fo={da:ora(),v:Object.fromEntries(Object.keys(OBI).map(k=>[k,d10(misO(k))])),c:S.ind.cons,n:S.leggi}}}
@@ -3370,6 +3407,8 @@ scegliBattaglia=function(k){const b=battaglie();if(!OBI[k])return;
   if(Object.keys(b).length>=BATT)return;b[k]={v:misO(k),da:ora()};if(!inGov())S.cred+=.8};
 urneProgramma=function(){
   if(!inGov()){const f=forzaProg();gruppi((f-38)*.036);S.esf=f;S.esb=null;S.pag=null;return}
+  /* La campagna elettorale: qualche punto si decide nelle ultime settimane */
+  const cam=rn(2.6);gruppi(cam);if(Math.abs(cam)>1)registro(cam>0?"so":"cr",cam>0?"Una buona campagna elettorale":"Una campagna elettorale difficile","Le ultime settimane "+(cam>0?"portano":"tolgono")+" al governo circa "+F(Math.abs(cam))+" punti di consenso.");
   const o=obiettivi().map(k=>{const p=progO(k);return[k,p>=95?1:p<-40?-1:p>=40?.4:0,p]}),n=o.length;
   if(n)gruppi(cl(sum(o.map(x=>x[1]>=1?.35:x[1]>0?-.05:x[1]<0?-1:-.5)),-3.6,1.6));
   S.esb=n?o.map(([k,s])=>[k,s]):null;const mm=S.mem.filter(p=>p.l==S.leg),mk=mm.filter(p=>p.st=="ok").length,tr=mm.filter(p=>p.st=="no"||p.st=="att").length;
@@ -3377,7 +3416,7 @@ urneProgramma=function(){
   const lg=S.att.filter(a=>a.id&&!a.gv&&R(a.id)).map(a=>[(R(a.id).lv||1)*1.5+Math.abs(R(a.id).fx.c||0)+(a.q||.7)*2,a.id]).sort((a,b)=>b[0]-a[0])[0];
   S.pag={l:S.leg,v,o,mk,tr,n:S.leggi,cr:S.crisi||0,lg:lg?R(lg[1]).n:"",r:ricordo(v,o),gn:S.gn||capo().n};
   (S.pags=S.pags||[]).push({l:S.leg,v,gn:S.pag.gn,k:o.filter(x=>x[1]>=1).map(x=>x[0])});if(S.pags.length>16)S.pags.shift();
-  for(const[k]of o){S.bat[k]={v:misO(k),da:ora()}}S.abb=[]};
+  for(const[k]of o){S.bat[k]={v:misO(k),da:ora(),d0:(S.bat[k]||{}).d0||(S.bat[k]||{}).da||ora()}}S.abb=[]};
 function ricordo(v,o){const s=o.filter(x=>x[1]>=1).map(x=>x[0]),p=o.filter(x=>x[1]<0).map(x=>x[0]);
   return v>=8?"Tra dieci anni diranno «ai tempi di quel governo»"+(s[0]?", parlando di "+minuN(obn(s[0])):"")+", e sarà un complimento.":v>=6.5?"Un governo che ha fatto più di quanto si pensava"+(p[0]?", tranne su un punto: "+minuN(obn(p[0])):"")+".":v>=5?"Molto lavoro e pochi risultati visibili: il ricordo dipenderà da chi viene dopo.":p.length>1?"Resteranno le cose non riuscite, a cominciare da "+minuN(obn(p[0]))+".":"Una legislatura che il Paese ha voglia di dimenticare."}
 
@@ -3622,9 +3661,10 @@ V.squadra=()=>`<div class="prem"><header class="ph"><div><h1>La squadra di gover
 V.man=()=>guscio(`<div class="tt"><h1>Manovra di bilancio</h1><p>Una volta l’anno decidi quanto tassare e quanto spendere, in percentuale del PIL. Ogni 0,1 vale circa 2,3 miliardi. Poi la manovra va in aula: se non passa, valgono i conti dell’anno prima.</p></div>
   <div class="man"><div class="bus">${BU.map(([k,n,st,lo,hi])=>{const a=Math.max(lo,S.c0[k]-st),b=Math.min(hi,S.c0[k]+st);return`<div class="bu"><label for="s_${k}">${n}</label><output id="o_${k}"></output><button data-a="pas" data-id="${k}" data-v="-0.1" aria-label="${n}: meno">−</button><input type="range" id="s_${k}" min="${a.toFixed(1)}" max="${b.toFixed(1)}" step="0.1" value="${S.c[k].toFixed(1)}"><button data-a="pas" data-id="${k}" data-v="0.1" aria-label="${n}: più">+</button></div>`}).join("")}</div><div class="sal" id="sal"></div></div>`,
   `<p id="sc"></p><button class="sec" data-a="ripr">Ripristina</button><button class="cta" data-a="manok">Presenta la manovra</button>`);
+const binTx=(k,d)=>[["Meglio",1],["Peggio",-1]].map(([t,s])=>{const l=Object.entries(BIN[k]).filter(([n,v])=>v*d*nodo(n).p*s>0).map(x=>minuN(nodo(x[0]).n));return l.length?t+": "+elenco(l)+".":""}).filter(Boolean).join(" ");
 function saldo(){
   const f=fisc(),f0=fisc(S.c0),e=manovraFx(),mx=Math.max(f.rev,f.prim+f.int)*1.02;
-  BU.forEach(([k])=>{const d=S.c[k]-S.c0[k];$("#o_"+k).innerHTML=`<b>${F(S.c[k])}%</b> ${Math.abs(d)>.04?`<span>${sg(d)}, ${mld(d)}</span>`:"<span>come prima</span>"}`;$("#s_"+k).value=S.c[k].toFixed(1)});
+  BU.forEach(([k])=>{const d=S.c[k]-S.c0[k];$("#o_"+k).innerHTML=`<b>${F(S.c[k])}%</b> ${Math.abs(d)>.04?`<span>${sg(d)}, ${mld(d)}. ${binTx(k,d)}</span>`:"<span>come prima</span>"}`;$("#s_"+k).value=S.c[k].toFixed(1)});
   $("#sal").innerHTML=`<h2>Il conto dell’anno</h2><div class="df ${f.def>3?"ko":"ok"}"><b>${F(f.def)}%</b><span>${f.def>=0?"deficit":"avanzo"}, ${f.def>3?"sopra il limite europeo del 3%":"dentro il limite europeo del 3%"}</span></div>
   <div class="bb"><span>Entrate <b>${F(f.rev)}%</b></span><div><i class="en" style="width:${f.rev/mx*100}%"></i></div><span>Spesa e interessi <b>${F(f.prim+f.int)}%</b></span><div><i class="us" style="width:${f.prim/mx*100}%"></i><i class="in" style="width:${f.int/mx*100}%"></i></div></div>
   <p class="nt">Di cui interessi sul debito ${F(f.int)}%, riforme già avviate ${sg(S.M.sp-S.M.rev)}%. L’anno scorso il deficit era ${F(f0.def)}%.</p>
@@ -3801,7 +3841,7 @@ V.crisi=()=>{
   if(puo)b("salva",w.k=="spr"?"Correzione d’emergenza dei conti":w.k=="par"?"Rimpasto e nuovo patto di programma":"Nuovo incarico e nuova fiducia",w.k=="spr"?"Più tasse e meno spesa subito. Consenso in forte calo, spread riportato verso 215.":"Cedi temi e ministeri agli alleati. Consenso giù, spread +15, l’intesa risale e i testi in aula decadono.");
   b("anticipate","Chiedere elezioni anticipate",`Si vota subito con i sondaggi di oggi: tu ${F(S.ind.cons)}%, avversari ${F(rivali())}%. La crisi ti costa ancora qualcosa.`);
   b("opponi","Passare all’opposizione","Un altro governo finisce la legislatura. Debito, riforme e rancori restano. Tu prepari il ritorno.");
-  return guscio(`<section class="cri"><h1>Crisi di governo</h1><p class="xl">${t}</p><p>${puo?S.crisi?"Il buon rapporto con il Quirinale ti concede un’altra possibilità.":"Il Quirinale concede un ultimo tentativo.":S.qui<32?"Il rapporto con il Quirinale è logoro: nessun nuovo incarico.":"In questa legislatura hai già superato una crisi. Il Quirinale non concede altro tempo."}</p><div class="ops">${ops.join("")}</div></section>`,`<p>Serve una decisione per continuare.</p>`);
+  return guscio(`<section class="cri"><h1>Crisi di governo</h1><p class="xl">${t}</p><p>${puo?S.crisi?"Il buon rapporto con il Quirinale ti concede un’altra possibilità.":"Il Quirinale concede un ultimo tentativo.":S.qui<26?"Il rapporto con il Quirinale è logoro: nessun nuovo incarico.":"In questa legislatura hai già superato una crisi. Il Quirinale non concede altro tempo."}</p><div class="ops">${ops.join("")}</div></section>`,`<p>Serve una decisione per continuare.</p>`);
 };
 const nums=()=>`<div class="nums"><div><b>${S.leggi||0}</b>leggi in vigore</div><div><b>${S.bocciate||0}</b>bocciate o insabbiate</div><div><b>${nreg()}</b>Regioni con te</div><div><b>${F(S.def)}%</b>deficit attuale</div><div><b>${punteggio()}</b>punteggio</div></div>`;
 const bil=()=>`${coalizioni()}${say("Tocca o scorri un grafico per leggere i singoli mesi.","nt")}${grafici()}${nums()}`;
@@ -3903,15 +3943,16 @@ const vicTx=()=>{const l=inCorso(),it=l.filter(v=>VIC[v.i].fr=="-"),mo=l.filter(
   ${ch.length?`<section class="pan2"><h2>Come sono finite</h2>${ch.slice(0,12).map(c=>{const x=VIC[c.i],t=e=>luoV(e.t,c.z);return`<div class="pp"><span>${t(c.e>0?x.bene:c.e<0?x.male:x.atti[0])}</span><small class="${c.e>0?"ok":c.e<0?"ko":""}">${c.e>0?"risolta":c.e<0?"finita male":"sfumata"}, ${anno()-Math.round((ora()-c.o)/6)}</small></div>`}).join("")}</section>`:""}`};
 /* ---------- Schermate della versione 7: progetto, consigliate, deleghe, pagella, eredità ---------- */
 const colO=p=>p>=80?"var(--ok)":p<-15?"var(--ko)":"var(--btn)";
-const filo=()=>{const l=obiettivi();return`<button class="filo" data-a="progetto" aria-label="Il tuo progetto">${l.length?l.map(k=>{const p=progO(k);return`<span class="${p>=100?"ok":p<-15?"ko":""}"><small>${obn(k)}</small><i><u style="width:${p<0?100:Math.max(4,p)}%"></u></i></span>`}).join(""):`<span class="vu"><small>Scegli che Paese vuoi lasciare</small></span>`}</button>`};
+const filo=()=>{const l=obiettivi();return`<button class="filo" data-a="progetto" aria-label="Il tuo progetto">${l.length?l.map(k=>{const p=progO(k);return`<span class="${p>=100?"ok":p<-15?"ko":""}"><small>${obn(k)}</small><i><u style="width:${p<-15?100:Math.max(4,p)}%"></u></i></span>`}).join(""):`<span class="vu"><small>Scegli che Paese vuoi lasciare</small></span>`}</button>`};
 const rigaO=k=>{const p=progO(k);return`<div class="ob"><div><b>${OBI[k]}</b><small>${testoO(k)}${p>=100?", <span class=\"ok\">fatto</span>":p<-15?", <span class=\"ko\">peggio di quando hai cominciato</span>":", "+Math.max(0,p)+"% della strada"}</small></div>${barra(Math.max(0,p),colO(p))}</div>`};
 const latoObi=()=>`<section class="pan"><h2>Il tuo progetto</h2><button class="lob" data-a="progetto">${obiettivi().map(k=>{const p=progO(k);return`<span class="al2"><small>${obn(k)}</small>${barra(Math.max(0,p),colO(p))}<b class="${p>=80?"ok":p<-15?"ko":""}">${p<-15?"giù":Math.max(0,p)}</b></span>`}).join("")||"Scegli gli obiettivi"}</button></section>`;
 const sceltaBatt=()=>{const b=battaglie(),n=obiettivi().length,sg=suggeriti().slice(0,4);return`<p class="nt"><b>${n} di ${BATT}</b> ${n?"scelti":": scegline almeno uno"}</p><div class="ins batt">${Object.keys(OBI).sort((x,y)=>sg.includes(y)-sg.includes(x)).map(k=>`<button data-a="batt" data-id="${k}" aria-pressed="${!!b[k]}" ${n>=BATT&&!b[k]?"disabled":""}><b>${OBI[k]}</b><small>${sg.includes(k)?"Consigliato. ":""}Oggi: ${testoO(k)}</small></button>`).join("")}</div>`};
 function impegni(){const l=obiettivi();return l.length?l.map(rigaO).join("")+say("Al voto si guarda a che punto è ciascuno.","nt"):say("Nessun obiettivo scelto.","nt")}
 /* Una sola schermata: scelta, strumento, riuscita */
-const strumTx=(r,s)=>{const v=s?s.via:viaMigliore(r),x=strumento(r,v),k=perObi(r);return`${k.length?`<p class="pro7">Serve a: ${k.map(z=>minu(OBI[z])).join(", ")}</p>`:""}<details class="str"><summary>${VIE[v].n}<small>${s?"cambia strumento":"strumento consigliato"}</small></summary>${s?vie(r,s):`<p class="cq">${x.t}. Riuscita ${x.q}, rischio Consulta ${x.c}. Dopo averla scelta puoi cambiarlo qui.</p>`}</details><button class="${s?"sec":"cta"} pre7" data-a="sel" data-id="${r.id}">${s?"Scelta, tocca per toglierla":"Presenta"}</button>`};
+const prezzoTx=r=>{const p=prezzoDi(r);return p.length?`<p class="prz7"><b>Il prezzo.</b> ${maiu(elenco(p))}.</p>`:""};
+const strumTx=(r,s)=>{const v=s?s.via:viaMigliore(r),x=strumento(r,v),k=perObi(r);return`${prezzoTx(r)}${k.length?`<p class="pro7">Serve a: ${k.map(z=>minu(OBI[z])).join(", ")}</p>`:""}<details class="str"><summary>${VIE[v].n}<small>${s?"cambia strumento":"strumento consigliato"}</small></summary>${s?vie(r,s):`<p class="cq">${x.t}. Riuscita ${x.q}, rischio Consulta ${x.c}. Dopo averla scelta puoi cambiarlo qui.</p>`}</details><button class="${s?"sec":"cta"} pre7" data-a="sel" data-id="${r.id}">${s?"Scelta, tocca per toglierla":"Presenta"}</button>`};
 function treTx(){const l=pronte();S.sel.forEach(x=>{if(!l.some(r=>r.id==x.id))l.unshift(R(x.id))});
-  return l.length?`<div class="mazzo">${l.map(r=>r.ds?carta(r).replace("</header>",`</header><p class="sb">Risponde a: ${DOI(r.ds).n}</p>`):carta(r)).join("")}</div>`:say("Nessuna proposta adatta, per ora. Guarda nel Laboratorio.","nt")}
+  return l.length?`<div class="mazzo">${l.map(r=>carta(r).replace("</header>",`</header><p class="sb pf7">${PRO7[r.id]||"Già scelta"}${r.ds?". Risponde a: "+DOI(r.ds).n:""}</p>`)).join("")}</div>`:say("Nessuna proposta adatta, per ora. Guarda nel Laboratorio.","nt")}
 /* Deleghe */
 const delegheTx=()=>`<h2>Deleghe</h2><p class="nt">Ciò che tocca il tuo progetto, le crisi, le vicende e gli alleati resta sempre a te. Con un ministro bravo le cose vanno meglio.</p><div class="ins tre">${DLG.map((t,j)=>`<button data-a="dlg" data-v="${j}" aria-pressed="${livD()==j}"><b>${t}</b></button>`).join("")}</div>${(S.fatte||[]).length?`<h3>Ultime decisioni dei ministri</h3>${S.fatte.slice(-6).reverse().map(x=>`<div class="pp dl7"><span>${x.t}</span><small class="${x.e>0?"ok":x.e<0?"ko":""}">${x.n}: ${minu(x.s)}${x.e<0?", gestita male":x.e>0?", gestita bene":""}</small></div>`).join("")}`:""}`;
 const lineeTx=(m,a)=>m.via||!LIN[a]||S.scr=="squadra"?"":`<details class="str"><summary>Linea e deleghe</summary><div class="ins">${LIN[a].map((l,j)=>`<button data-a="linea7" data-id="${a}" data-v="${j}" aria-pressed="${(m.li||0)==j}" ${m.lt==oram()?"disabled":""}><b>${l.n}</b><small>${l.d}</small></button>`).join("")}</div><button class="sec" data-a="chiede7" data-id="${a}" aria-pressed="${!!m.ch}">${m.ch?"Oggi chiede sempre a te":"Oggi decide sulle cose minori"}</button></details>`;
@@ -3986,7 +4027,7 @@ V.news=()=>{
 /* La finestra per proporre: tre idee adatte, un tocco per presentare */
 function finestraLegge(k){
   const q=S.prn||[],l=k?rispL(k):inGov()?pronte().filter(r=>!q.some(x=>x.id==r.id)):[],at=S.evl.some(d=>d.a===null),po=inGov()?postiL():2-q.length;
-  const c=r=>{const s=q.some(x=>x.id==r.id),v=viaMigliore(r);return`<article class="pl7"><h3>${r.n}</h3><p>${r.d}</p>${inGov()?chips(effetti(r),r.t):""}${inGov()?`<p class="cq">Strumento consigliato: ${minu(VIE[v].n)}.</p>${aulaTx(r)}`:""}<button class="${s?"sec":"cta"}" data-a="presenta7" data-id="${r.id}" data-k="${k||""}" ${!s&&po<1?"disabled":""}>${s?"Pronta, tocca per toglierla":"Presenta"}</button></article>`};
+  const c=r=>{const s=q.some(x=>x.id==r.id),v=viaMigliore(r);return`<article class="pl7">${!k&&PRO7[r.id]?`<p class="sb pf7">${PRO7[r.id]}</p>`:""}<h3>${r.n}</h3><p>${r.d}</p>${inGov()?chips(effetti(r),r.t):""}${inGov()?`<p class="cq">Strumento consigliato: ${minu(VIE[v].n)}.</p>${aulaTx(r)}${prezzoTx(r)}`:""}<button class="${s?"sec":"cta"}" data-a="presenta7" data-id="${r.id}" data-k="${k||""}" ${!s&&po<1?"disabled":""}>${s?"Pronta, tocca per toglierla":"Presenta"}</button></article>`};
   apri(`<h2>${k?"Leggi per rispondere: "+minuN(nodo(k).n):"Proponi una legge"}</h2>${k?`<p class="nt">${nodo(k).x}</p>`:""}${q.length?`<div class="pl">${q.map(x=>c(R(x.id))).join("")}</div>`:""}${po<1&&!q.length?say("In Parlamento ci sono già abbastanza testi: aspetta che se ne liberi uno.","nt"):""}<div class="pl">${l.map(c).join("")||(q.length?"":say(inGov()?"Nessuna proposta adatta, per ora.":"Per ora non hai una proposta su questo tema.","nt"))}</div>${q.length?`<p class="nt">Partono appena il tempo riprende a scorrere.</p>`:""}<button class="sec" data-a="agenda7">${inGov()?"Apri tutta l’agenda":"Apri le tue mosse"}</button>${at?`<p class="nt">C’è una decisione in attesa: se apri l’agenda adesso, passa senza risposta.</p>`:""}<button class="${q.length?"cta":"sec"}" data-a="chiudid">Torna al giornale</button>`)}
 let rispC=null;
 const rispL=k=>{const t=k+oram();if(!rispC||rispC.t!=t)rispC={t,l:rispondiA(k).map(r=>r.id)};return rispC.l.map(R).filter(r=>r&&!(S.prn||[]).some(x=>x.id==r.id))};
