@@ -1590,7 +1590,8 @@ function fisc(c=S.c){const int=S.ind.debt*S.rate,rev=c.tax+4.9+S.M.rev,prim=9.2+
 function consenso(){let a=0,b=0;for(const g of GK){S.gr[g]=cl(S.gr[g],4,82);if(GR[g].t)b+=pg(g)*S.gr[g];else a+=pg(g)*S.gr[g]}S.ind.cons=cl(.6*a+.4*b,8,68)}
 /* Scarti dalla media: la somma pesata è zero, quindi chi guadagna è compensato da chi perde */
 function scarti(m){const o={};for(const t of[0,1]){const l=GK.filter(g=>GR[g].t==t),v=sum(l.map(g=>pg(g)*((m&&m[g])||0)));l.forEach(g=>o[g]=((m&&m[g])||0)-v)}return o}
-function gruppi(c,m,s=1){const d=scarti(m);for(const g of GK){const x=c+d[g]*s;S.gr[g]+=x*.6;S.gm[g]+=x*.26}consenso()}
+/* Chi è già molto apprezzato sorprende meno: oltre un certo punto le buone notizie rendono la metà o un terzo */
+function gruppi(c,m,s=1){if(c>0&&inGov()){const u=sum(GK.map(g=>pg(g)*S.gm[g]*(GR[g].t?.4:.6)));c*=cl(1.15-u*.5,.2,1)}const d=scarti(m);for(const g of GK){const x=c+d[g]*s;S.gr[g]+=x*.6;S.gm[g]+=x*.26}consenso()}
 /* Sondaggi dei partiti: la maggioranza si divide il consenso, gli altri il resto (3% liste minori) */
 const ALTRI=3;
 function quote(){const o={},ps=parts(),op=Object.keys(S.w).filter(k=>!ps.includes(k)&&S.w[k]>0),a=sum(ps.map(k=>S.w[k])),b=sum(op.map(k=>S.w[k]));ps.forEach(k=>o[k]=S.w[k]/a*S.ind.cons);op.forEach(k=>o[k]=S.w[k]/b*(100-ALTRI-S.ind.cons));return o}
@@ -1661,7 +1662,7 @@ function manovraFx(){const d={},gr={};BU.forEach(([k])=>{d[k]=S.c[k]-S.c0[k];for
 /* Ciò che è nel progetto riceve uffici, soldi e controlli: rende di più, tanto più se gli obiettivi sono pochi */
 const cura7=(k,p)=>{if(p.gv||typeof obiettivi=="undefined")return 1;const l=obiettivi();return(l.includes(k)?.7+(1.9-.15*l.length)*regime7(k):.55)*(k=="san"||k=="cas"?1.3:1)};
 /* Il bilancio dello Stato si vede nel Paese: punti sul nodo per ogni punto di PIL spostato */
-const BIN={san:{san:-18},istr:{gio:13,fid:3},wel:{nas:7,sal:4,cas:-6},inv:{cas:-9,exp:5,cli:-6},dif:{sic:-9},pen:{pia:-6},tax:{sal:-3,exp:-2.5}};
+const BIN={san:{san:-18},istr:{gio:13,fid:3},wel:{nas:7,sal:4,cas:-6},inv:{cas:-9,exp:5,cli:-6,gas:-5},dif:{sic:-9,mig:-7},pen:{pia:-6},tax:{sal:-3,exp:-2.5}};
 function bilancioVivo(c0,c1){const m={};for(const k in BIN){const d=c1[k]-c0[k];if(Math.abs(d)>.04)for(const n in BIN[k])m[n]=(m[n]||0)+BIN[k][n]*d}onda("Legge di bilancio",m,1,.92)}
 const FORZA=1.3; /* quanto una riforma sposta davvero il pezzo di Paese che tocca */
 /* La manovra si presenta ora, ma vale solo se passa in Parlamento */
@@ -1723,7 +1724,7 @@ function tick(){
   /* elettori: contano gli scostamenti da ciò a cui ci si è abituati */
   const ab=S.ab=S.ab||{u:6.5,inf:3,g:.6,n:{}};ab.u+=.05*H*(cl(i.u,3.5,9)-ab.u);ab.inf+=.04*H*(cl(i.inf,1.6,4)-ab.inf);ab.g+=.05*H*(cl(i.g,-.2,2.2)-ab.g);for(const k in NO)ab.n[k]=(ab.n[k]||0)+.045*H*(male(k)*.75-(ab.n[k]||0));
   const an=opp?ora()-S.gv.da:ora()-S.gov,us=opp?0:Math.min(9,an*USURA*(an>30?.72:1)),med={u:0,inf:0,g:0,spr:0,mis:0,nod:{}};
-  const mer=opp?0:merito();const base=opp?40.2+Math.min(3.6,an*.13)+(S.cred-50)*.06:(S.coal=="cd"?43.2:37.9),v0=opp?-.62:1,W=g=>pg(g)*(GR[g].t?.4:.6);
+  const mer=opp?0:merito();const base=opp?40.2+Math.min(3.6,an*.13)+(S.cred-50)*.06:(S.coal=="cd"?43.9:40.4),v0=opp?-.62:1,W=g=>pg(g)*(GR[g].t?.4:.6);
   for(const g of GK){const q=GR[g],w=W(g),e={u:-1.7*q.u*(i.u-ab.u),inf:-q.i*(i.inf-ab.inf),g:2.2*q.g*(i.g-ab.g),spr:-.03*Math.max(0,i.spr-140)};let t=0;
     for(const k in e){t+=e[k]*v0;med[k]+=e[k]*v0*w}
     const z=S.gx[g].i;for(const k in z){const v=cl(ab.n[k]-male(k),-32,32)*z[k]*.11*v0;t+=v;med.nod[k]=(med.nod[k]||0)+v*w}
@@ -1735,7 +1736,7 @@ function tick(){
   consenso();
   for(const k in S.ranc)S.ranc[k]*=pz(.975);
   if(opp)parts().forEach(k=>{const d=dist(k,media(S.ps));S.par[k]+=.1*H*(56-2*d+.7*(i.cons-41)-(S.ranc[k]||0)*.8-S.par[k])+rn(2)*H2});
-  else parts().forEach(k=>{const d=sum(AX.map(([a])=>Math.abs(S.ax[a]-pos(k)[a])))/5;S.par[k]+=.1*H*((S.coal=="cd"?56:48.5)-2.8*d+.5*(i.cons-43)+(capo().p[k]||0)*.35+M.coh+quotaMin(k)*1.5+P.all-(S.ranc[k]||0)*.7+umore(k)-S.par[k])-.15*H+rn(2.4)*H2});
+  else parts().forEach(k=>{const d=sum(AX.map(([a])=>Math.abs(S.ax[a]-pos(k)[a])))/5;S.par[k]+=.1*H*((S.coal=="cd"?64:48.5)-2.8*d+.5*(i.cons-43)+(capo().p[k]||0)*.35+M.coh+quotaMin(k)*1.5+P.all-(S.ranc[k]||0)*.7+umore(k)-S.par[k])-.15*H+rn(2.4)*H2});
   segna("all",[["cons",.5*(i.cons-43)],["mis",M.coh],...P._all.filter(y=>y[0]!="cons")]);
   for(const k in S.rel)S.rel[k]+=.05*H*(({az:50,mi:54,fn:20}[k]||(NP[k]?44:32))-S.rel[k]);
   S.qui+=(.05*(60-S.qui)+P.qui*.2)*H;S.ue+=(.05*(55-S.ue)+P.ue*.25-(S.def>4?1:0)+X.ue*.05)*H;segna("ue",P._ue);segna("qui",P._qui);segna("con",P._con);
@@ -1775,6 +1776,9 @@ const deriva=k=>(DERIVA[k]||0)*(6*(1-Math.exp(-ora()/12))*7+Math.min(170,ora())*
 /* Portare un problema alla normalità è politica, andare molto oltre è raro: le spinte buone si esauriscono prima */
 /* Un obiettivo appena scelto parte piano: uffici, bandi e cantieri vanno a regime in circa tre anni e mezzo */
 const regime7=k=>{const b=S.bat&&S.bat[k];return b&&inGov()?cl(.1+(ora()-(b.d0||b.da||ora()))/22,.1,1):0};
+/* Quanto le leggi in vigore sostengono davvero un obiettivo: da 0 a 1 */
+const PESO7={mig:1.4,gas:1.7,nas:1.4,sal:1.4,sic:1.3,exp:.5};
+const spinta7=k=>{const b=S.bat&&S.bat[k];return b&&b.h?regime7(k)*Math.min(1,b.h/3):0};
 const smorza=(k,v)=>{const s=S.rz.v[k]-50;return v*s>0?v*cl(1-Math.abs(s)/(s*NO[k].p>0?20+13*regime7(k):42),.08,1):v};
 /* Un passo del rizoma. Restituisce le spinte verso gli indicatori */
 function rizoma(H=1,X={rz:{}}){
@@ -1782,9 +1786,11 @@ function rizoma(H=1,X={rz:{}}){
   const cau={};LI.forEach(([a,b,w])=>(cau[b]=cau[b]||[]).push([a,D[a]*w*.62]));
   for(const a in S.mondo)AT[a].k.forEach(([k,w])=>(cau[k]=cau[k]||[]).push(["@"+a,(S.mondo[a].r-50)*w]));
   for(const k in NO){
-    const b=baseN(k),l=cau[k]||[],m=z.m[k]||0,t0=(b-50)+sum(l.map(x=>x[1]))+m+(X.rz[k]||0)+deriva(k),t=50+36*Math.tanh(t0/36);
+    const b=baseN(k),q7=spinta7(k),pr7=q7*NO[k].p*Math.max(3.5,6.5-.4*obiettivi().length)*(PESO7[k]||1);
+    /* chi ha un piano in funzione subisce meno gli scossoni che arrivano da fuori */
+    const l=(cau[k]||[]).map(x=>x[1]*NO[k].p<0?[x[0],x[1]*(1-.4*q7)]:x),m=z.m[k]||0,t0=(b-50)+sum(l.map(x=>x[1]))+m+pr7+(X.rz[k]||0)+deriva(k),t=50+36*Math.tanh(t0/36);
     z.v[k]=cl(z.v[k]+.25*H*(t-z.v[k])+rn(1.1)*Math.sqrt(H),4,96);z.m[k]=m*Math.pow(.978,H);
-    segna(k,l.concat([["ref",m],["lea",b-NO[k].b],["min",X.rz[k]||0],["tem",deriva(k)]]));
+    segna(k,l.concat([["ref",m+pr7],["lea",b-NO[k].b],["min",X.rz[k]||0],["tem",deriva(k)]]));
     if(pieno()||!z.h[k])(z.h[k]=z.h[k]||[]).push(Math.round(z.v[k]));if(z.h[k].length>14)z.h[k].shift();
   }
   for(const k in SP){P[k]=sum((cau[k]||[]).map(x=>x[1]));P["_"+k]=cau[k]||[]}
@@ -3340,8 +3346,8 @@ function pronte(){
     return{r,ko:(z=="ko"?1:0)+(veto(it)?1:0),z,al,u:utileO(r),c:r.fx.c||0,ne:Math.max(0,(f.sp||0)-(f.rev||0)),d:d?scade(r.ds):99,pr:S.mem.some(m=>m.id==r.id&&m.st=="att")||S.rich&&S.rich.id==r.id?1:0}});
   const o=[],prendi=(nome,v)=>{const x=l.filter(x=>!o.some(y=>y==x.r||y.ds&&y.ds==x.r.ds)&&(o.length<1||l.length<6||!o.some(y=>y.ar==x.r.ar))).map(x=>[v(x),x.r]).filter(x=>x[0]>-50).sort((a,b)=>b[0]-a[0])[0];if(x){o.push(x[1]);PRO7[x[1].id]=nome}};
   const urg=l.some(x=>x.d<=2);
-  prendi("Per il tuo progetto",x=>x.u-x.ko*.4+x.pr*.5);
-  if(urg)prendi("La più urgente",x=>x.d>2?-99:-x.d-x.ko*2+x.c*.3);else prendi("La più popolare",x=>x.c-x.ko*.4);
+  prendi("Per il tuo progetto",x=>x.u+x.al*.2+x.c*.3-x.ko*.6+x.pr*.5);
+  if(urg)prendi("La più urgente",x=>x.d>2?-99:-x.d-x.ko*2+x.c*.3);else prendi("La più popolare",x=>x.c*1.3+x.al*.3-x.ko*.6);
   prendi("Quella che unisce gli alleati",x=>x.al+(x.z=="ok"?1:0)-x.ko*3+x.pr);
   while(o.length<3&&o.length<l.length){const n=o.length;prendi("Un’altra strada",x=>-x.ko);if(o.length==n)break}
   return o}
@@ -3395,7 +3401,7 @@ function carriera(){return S.car=S.car||{da:ora()>1?1:ora(),leg:1,g:0,o:0,v0:nul
 function progetto(){
   const c=carriera();inGov()?c.g++:c.o++;if(!c.v0)c.v0=Object.fromEntries(Object.keys(OBI).map(k=>[k,d10(misO(k))]));
   /* La cabina di regia: se ci sono leggi che servono all'obiettivo, ogni bimestre gli uffici le fanno rendere un po' di più */
-  if(inGov()){const ob=obiettivi();for(const k of ob)if(NO[k]){const h=sum(S.att.filter(a=>a.id&&!a.gv&&R(a.id)).map(a=>Math.max(0,aiutoO(R(a.id),k))*(a.q||.7)));if(h>.8)onda("Il tuo progetto",{[k]:NO[k].p*(2.3-.17*ob.length)*regime7(k)*Math.min(1,h/4)},1,.9)}}
+  if(inGov()){const ob=obiettivi();for(const k of ob)if(NO[k]){const h=sum(S.att.filter(a=>a.id&&!a.gv&&R(a.id)).map(a=>Math.max(0,aiutoO(R(a.id),k))*(a.q||.7)));S.bat[k].h=h>.8?d10(h):0;if(h>.8)onda("Il tuo progetto",{[k]:NO[k].p*(2.3-.17*ob.length)*regime7(k)*Math.min(1,h/4)},1,.9)}}
   for(const k of obiettivi()){const b=S.bat[k];if(!b.ok&&inGov()&&progO(k)>=100&&ora()-b.da>5){b.ok=ora();gruppi(.2);S.cred+=2;lampo("Il tuo progetto","ist","Obiettivo raggiunto: "+minu(OBI[k]),percheO(k,1)+" Ora bisogna non tornare indietro.",7.3);registro("so","Obiettivo raggiunto",OBI[k]+".")}}
   if(ora()%6==1){const f=S.fo;if(f&&inGov()&&ora()-f.da==6&&S.b>2&&obiettivi().length)S.bila={y:anno()-1,l:obiettivi().map(k=>{const d=(f.v[k]===undefined?misO(k):f.v[k])-misO(k),s=d>1.2?1:d<-1.2?-1:0;return[k,s,percheO(k,s),progO(k)]}),c:d10(S.ind.cons-f.c),n:S.leggi-(f.n||0)};
     S.fo={da:ora(),v:Object.fromEntries(Object.keys(OBI).map(k=>[k,d10(misO(k))])),c:S.ind.cons,n:S.leggi}}}
