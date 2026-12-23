@@ -48,7 +48,7 @@ const app=navigator.standalone===true||matchMedia("(display-mode: standalone)").
 $("installa").hidden=app;
 function stato(t,c){$("stato").className="stato "+(c||"");$("stato").lastChild.textContent=t}
 function partite(){try{const x=JSON.parse(localStorage.getItem("legislatura-locale-1"));$("p-loc").textContent=x&&x.e&&x.e.n?`Riprendi ${x.e.n}, bimestre ${x.b} di 24`:"Nuova partita"}catch(e){}
-try{const x=JSON.parse(localStorage.getItem("legislatura-nazionale-2"));$("p-naz").textContent=x&&x.coal&&x.b?`Riprendi ${x.coal=="cl"?"Campo Largo":"Centrodestra"}${x.mode=="opp"?" all’opposizione":""}, ${x.leg>1?x.leg+"ª legislatura, ":""}bimestre ${x.b} di 30`:"Nuova partita"}catch(e){}
+try{const x=JSON.parse(localStorage.getItem("legislatura-nazionale-2"));$("p-naz").textContent=x&&x.coal&&x.b?`Riprendi ${x.coal=="cl"?"Campo Largo":"Centrodestra"}${x.mode=="opp"?" all’opposizione":""}, ${x.leg>1?x.leg+"ª legislatura, ":""}mese ${(x.b-1)*2+(x.mm||1)} di 60`:"Nuova partita"}catch(e){}
 }
 partite();addEventListener("pageshow",partite);
 /* Uso senza internet: la scritta verde compare solo se ogni file è davvero in memoria */
