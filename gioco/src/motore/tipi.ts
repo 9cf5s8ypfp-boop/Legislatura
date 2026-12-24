@@ -1,0 +1,392 @@
+/* I tipi del gioco: che forma hanno una legge, un partito, una vicenda e una partita.
+   Se un contenuto non rispetta questa forma, il correttore lo segnala prima che si giochi. */
+
+/** Cinque assi da -10 a +10: economia (Stato/mercato), Europa (sovranità/integrazione),
+ *  società (diritti civili/ordine e tradizione), ambiente (industria/ecologia), difesa (disarmo/deterrenza). */
+export type Asse = "e" | "u" | "s" | "a" | "d";
+export type Assi = Partial<Record<Asse, number>>;
+export type Posizione = Record<Asse, number>;
+
+/** Le voci del Paese: da 0 a 100, più alto è sempre meglio. */
+export type Voce =
+  | "sanita" | "scuola" | "salari" | "casa" | "sicurezza" | "migranti" | "territorio" | "energia"
+  | "industria" | "giovani" | "nascite" | "giustizia" | "uffici" | "sud" | "fiducia" | "dialogo"
+  | "digitale" | "difesa";
+/** Le tensioni del mondo: da 0 a 100, più alto è sempre peggio. */
+export type Tensione = "est" | "golfo" | "dazi" | "asia" | "sahel" | "gas" | "bolla" | "tassi";
+export type Gruppo = "gio" | "ope" | "imp" | "pub" | "aut" | "ipr" | "pre" | "pen";
+export type Potere = "sindacati" | "imprese" | "quirinale" | "bruxelles" | "regioni" | "magistratura" | "stampa" | "piattaforme" | "patrimoni" | "chiesa" | "movimenti";
+export type Corrente = "polar" | "conflitto" | "identita" | "pace" | "ecologia" | "diritti" | "rabbia" | "tecno";
+export type NodoEconomia = "crescita" | "lavoro" | "prezzi" | "spread" | "deficit";
+export type NodoFuori = "usa" | "vicini";
+/** Ogni cosa che conta è un nodo della stessa rete. */
+export type Nodo = Voce | Tensione | Potere | Corrente | NodoEconomia | NodoFuori | Gruppo;
+export interface Legame { da: Nodo; a: Nodo; forza: number; ritardo: number; perche: string }
+export type Area =
+  | "conti" | "lavoro" | "sanita" | "scuola" | "casa" | "sicurezza" | "giustizia" | "migranti" | "ambiente"
+  | "energia" | "imprese" | "famiglia" | "diritti" | "istituzioni" | "europa" | "difesa" | "digitale" | "sud";
+
+export type VoceSpesa = "san" | "scu" | "pen" | "wel" | "inv" | "dif" | "sic" | "imp" | "alt";
+export type VoceEntrata = "irpef" | "iva" | "societa" | "patrimoni";
+
+/** Che cosa deve esserci prima perché una legge funzioni. */
+export type Precondizione =
+  | { t: "uffici"; v: number }
+  | { t: "potere"; k: Potere; v: number }
+  | { t: "voce"; k: Voce; v: number }
+  | { t: "paese"; v: number }
+  | { t: "spread"; v: number }
+  | { t: "legge"; k: string };
+
+export interface Legge {
+  id: string;
+  area: Area;
+  nome: string;
+  /** Che cosa fa, in una o due frasi. */
+  cosa: string;
+  /** La spiegazione lunga: per imparare giocando. */
+  spiega: string;
+  /** Che cosa può andare storto. */
+  rischio: string;
+  taglia: 1 | 2 | 3;
+  assi: Assi;
+  /** Miliardi l'anno a regime: positivo costa, negativo fa incassare. */
+  costo: number;
+  /** Mesi prima che l'effetto sia pieno. */
+  mesi: number;
+  /** Effetti a regime sulle voci del Paese. */
+  effetti: Partial<Record<Voce, number>>;
+  /** Correnti della società che la legge accende o spegne. */
+  correnti?: Partial<Record<Corrente, number>>;
+  /** Fastidi immediati, che passano. */
+  subito?: Partial<Record<Voce, number>>;
+  crescita?: number;
+  gruppi: Partial<Record<Gruppo, number>>;
+  poteri?: Partial<Record<Potere, number>>;
+  pre: Precondizione[];
+  costituzionale?: boolean;
+  /** Probabilità che la Corte costituzionale la bocci. */
+  corte?: number;
+  /** Cambia la legge elettorale. */
+  sistema?: string;
+  /** Regola speciale letta dal motore. */
+  regola?: "referendum" | "sfiducia" | "monocamerale" | "premierato" | "sedicenni";
+  /** Leggi che non possono convivere con questa. */
+  contro?: string[];
+}
+
+export interface Condizione {
+  /** voce, tensione, potere o numero dei conti */
+  k: string;
+  min?: number;
+  max?: number;
+}
+export interface Effetto {
+  voci?: Partial<Record<Voce, number>>;
+  mondo?: Partial<Record<Tensione, number>>;
+  gruppi?: Partial<Record<Gruppo, number>>;
+  poteri?: Partial<Record<Potere, number>>;
+  correnti?: Partial<Record<Corrente, number>>;
+  assi?: Assi;
+  /** miliardi una volta sola */
+  una?: number;
+  /** miliardi ogni anno */
+  costo?: number;
+  capitale?: number;
+  crescita?: number;
+  spread?: number;
+  /** consenso generale */
+  consenso?: number;
+}
+export interface Scelta {
+  nome: string;
+  esito: string;
+  eff: Effetto;
+  /** Se c'è, la scelta riesce solo quando la condizione è vera; altrimenti vale `male`. */
+  prova?: Condizione;
+  male?: { esito: string; eff: Effetto };
+  /** Vicenda che ne nasce e dopo quanti mesi. */
+  poi?: [string, number];
+  /** Azione particolare eseguita dal motore. */
+  speciale?: string;
+}
+export interface Vicenda {
+  id: string;
+  area: Area;
+  titolo: string;
+  testo: string;
+  peso: number;
+  /** Il nodo della rete da cui nasce. */
+  nodo: Nodo;
+  se?: Condizione[];
+  /** Arriva solo come seguito di un'altra scelta. */
+  seguito?: boolean;
+  /** Mesi minimi prima che si ripeta; se manca, capita una volta sola. */
+  ogni?: number;
+  /** Per chi: di solito chi governa. */
+  ruolo?: "governo" | "opposizione" | "tutti";
+  dal?: number;
+  scelte: Scelta[];
+}
+
+export interface PartitoBase {
+  id: string;
+  nome: string;
+  sigla: string;
+  idea: string;
+  pos: Posizione;
+  colore: string;
+  sondaggio: number;
+  polo: "cl" | "cd" | null;
+  antisistema?: boolean;
+  /** Priorità del partito: voci che guarda per prime. */
+  temi: Voce[];
+  /** Radicamento per area: Nord, Centro, Sud. */
+  aree: [number, number, number];
+}
+export interface Partito {
+  id: string;
+  nome: string;
+  sigla: string;
+  colore: string;
+  pos: Posizione;
+  polo: string | null;
+  antisistema: boolean;
+  temi: Voce[];
+  aree: [number, number, number];
+  /** Le sue idee: corrente di pensiero, leggi volute, linee rosse, veti, ala interna, nodi che lo nutrono. */
+  idea: { corrente: string; vuole: string[]; mai: string[]; maiCon: string[]; ala: [string, number, Assi]; vive: Partial<Record<Nodo, number>> };
+  leader: string;
+  /** Spinta del momento, in scala logaritmica: 0 è il punto di partenza. */
+  spinta: number;
+  /** Quanto il partito vota unito, 0-100. */
+  unita: number;
+  /** Rapporto con chi gioca, 0-100. */
+  fiducia: number;
+  camera: number;
+  senato: number;
+  /** Peso di partenza, in punti percentuali. */
+  base: number;
+  nato: number;
+  /** Ultima richiesta rimasta aperta. */
+  richiesta?: { voce: Voce; scade: number };
+  ultimatum?: number;
+}
+
+export type Forza = "prudente" | "piena" | "radicale";
+export type Via = "ordinaria" | "decreto" | "delega" | "costituzionale";
+export type Copertura = "deficit" | "tagli" | "imposte" | "patrimoni" | "fondi";
+export type Fase = "cantiere" | "commissione" | "camera" | "senato" | "camera2" | "senato2" | "referendum";
+
+export interface Iter {
+  legge: string;
+  forza: Forza;
+  via: Via;
+  copertura: Copertura;
+  fase: Fase;
+  /** mesi passati in questa fase */
+  mesi: number;
+  /** precondizioni preparate: chiave -> punti guadagnati */
+  prep: Record<string, number>;
+  /** concessioni ai partiti: id -> punti di favore */
+  concessioni: Record<string, number>;
+  /** quota della legge rimasta dopo gli emendamenti, da 0 a 1 */
+  resto: number;
+  fiducia: boolean;
+  autore: "io" | "governo";
+  presentata: number;
+  emendamento?: Emendamento;
+  /** gruppi esentati con un emendamento */
+  esenti: Gruppo[];
+  /** mesi persi per ostruzionismo */
+  ostacoli: number;
+  voti?: { camera?: Voto; senato?: Voto };
+  abroga?: boolean;
+}
+export interface Emendamento {
+  partito: string;
+  tipo: "alza" | "attenua" | "copertura" | "esenta";
+  testo: string;
+  /** L'idea da cui nasce: senza un motivo di idee l'emendamento non esiste. */
+  perche: string;
+  copertura?: Copertura;
+  gruppo?: Gruppo;
+}
+export interface Voto {
+  ramo: "camera" | "senato";
+  si: number;
+  no: number;
+  ast: number;
+  serve: number;
+  passa: boolean;
+  gruppi: { id: string; si: number; no: number; ast: number }[];
+  mese: number;
+  legge: string;
+  finale?: string;
+}
+export interface InVigore {
+  legge: string;
+  forza: Forza;
+  /** 0-1: quanto è arrivata nella vita delle persone */
+  attuata: number;
+  /** 0-1.1: quanto funziona davvero */
+  resa: number;
+  dal: number;
+  autore: "io" | "governo";
+  copertura: Copertura;
+  resto: number;
+  mancanti: string[];
+  /** mese in cui la Corte decide */
+  corte?: number;
+  esenti: Gruppo[];
+}
+export interface Memoria {
+  /** effetto che svanisce nel tempo su un gruppo */
+  g: Gruppo;
+  v: number;
+  perche: string;
+}
+export interface Conti {
+  pil: number;
+  crescita: number;
+  inflazione: number;
+  disoccupazione: number;
+  debito: number;
+  spread: number;
+  /** costo medio del debito, % */
+  costo: number;
+  spese: Record<VoceSpesa, number>;
+  entrate: Record<VoceEntrata, number>;
+  altreEntrate: number;
+  /** una tantum dell'anno, in % del Pil */
+  una: number;
+  /** spinta di bilancio ancora in corso */
+  impulso: number;
+  /** fase della procedura europea, 0-3 */
+  procedura: number;
+  correzione: number;
+  ultimoDeficit: number;
+}
+export interface Fatto {
+  tipo: string;
+  peso: number;
+  dati: Record<string, string | number>;
+}
+export interface Articolo {
+  sezione: string;
+  titolo: string;
+  testo: string;
+  /** Il nodo della rete da cui nasce la notizia: apre «Perché è successo?». */
+  nodo?: Nodo;
+  perche?: string;
+  /** Materia della legge con cui si può rispondere. */
+  area?: Area;
+  grande?: boolean;
+}
+export interface Governo {
+  nome: string;
+  premier: string;
+  partiti: string[];
+  dal: number;
+  tecnico: boolean;
+  /** consenso all'insediamento, per le pagelle */
+  avvio: number;
+}
+export interface Ministro {
+  nome: string;
+  ruolo: string;
+  partito: string;
+  /** 1 adatto, 0 prestato da un'altra materia */
+  adatto: boolean;
+  dal: number;
+}
+export interface Obiettivo {
+  voce: Voce | "debito" | "lavoro" | "crescita";
+  da: number;
+}
+export interface Risultato {
+  mese: number;
+  voti: Record<string, number>;
+  camera: Record<string, number>;
+  senato: Record<string, number>;
+  affluenza: number;
+  sistema: string;
+  prima: Record<string, number>;
+}
+export type Momento =
+  | { t: "giornale"; numero: Articolo[]; mese: number }
+  | { t: "vicenda"; id: string }
+  | { t: "voto"; voto: Voto; legge: string; esito: string }
+  | { t: "manovra" }
+  | { t: "campagna" }
+  | { t: "elezioni"; r: Risultato }
+  | { t: "formazione"; motivo: string }
+  | { t: "emendamento"; legge: string }
+  | { t: "crisi"; partito: string; motivo: string }
+  | { t: "pagella"; anno: number; fine: boolean }
+  | { t: "avviso"; titolo: string; testo: string }
+  | { t: "congresso" }
+  | { t: "referendum"; legge: string; tipo: "costituzionale" | "abrogativo"; si: number; affluenza: number; passa: boolean };
+
+export interface Stato {
+  v: 8;
+  caso: number;
+  mese: number;
+  legislatura: number;
+  inizioLeg: number;
+  scadenza: number;
+  io: { partito: string; nome: string; leadership: number };
+  ruolo: "governo" | "opposizione";
+  capitale: number;
+  partiti: Record<string, Partito>;
+  ministri: Partial<Record<Area, Ministro>>;
+  governo: Governo;
+  governi: { nome: string; dal: number; al: number }[];
+  voci: Record<Voce, number>;
+  /** livello a cui le persone sono abituate */
+  abitudine: Record<Voce, number>;
+  mondo: Record<Tensione, number>;
+  correnti: Record<Corrente, number>;
+  /** quanto è vivo ogni legame della rete: 1 normale, sopra si è rafforzato, sotto si è allentato */
+  vivi: Record<string, number>;
+  /** legami dormienti che si sono accesi durante la partita */
+  accesi: string[];
+  /** scostamenti degli ultimi mesi: servono ai legami che agiscono in ritardo */
+  tracce: number[][];
+  /** spinte di passaggio su qualunque nodo */
+  spinte: Record<string, number>;
+  leaderMondo: Record<string, { nome: string; or: number; dal: number }>;
+  conti: Conti;
+  poteri: Record<Potere, number>;
+  giudizio: Record<Gruppo, number>;
+  memorie: Memoria[];
+  iter: Iter[];
+  vigore: InVigore[];
+  bocciate: { legge: string; mese: number }[];
+  sistema: string;
+  regole: string[];
+  presidente: { nome: string; dal: number };
+  obiettivi: Obiettivo[];
+  viste: Record<string, number>;
+  arrivi: { id: string; mese: number }[];
+  coda: Momento[];
+  fatti: Fatto[];
+  usati: Record<string, number>;
+  /** ultimo livello raccontato dai giornali */
+  storiaVoci?: Partial<Record<Voce, number>>;
+  storia: { m: number; c: number; d: number; s: number; def: number; q: Record<string, number> }[];
+  diario: { m: number; t: string }[];
+  campagna: { tema?: Voce; tono?: string; alleati: string[]; punti: number } | null;
+  /** promesse fatte dall'opposizione */
+  programma: string[];
+  firme: { legge: string; punti: number; di: string } | null;
+  /** Compattezza di chi sta di fronte a te, 0-100: cresce quando sbagli. */
+  fronte: number;
+  /** Da quando governa la stessa area politica: rivincere le elezioni non cancella la stanchezza degli elettori. */
+  potere: number;
+  manovra: { spese: Record<VoceSpesa, number>; entrate: Record<VoceEntrata, number> } | null;
+  /** tentativi falliti di formare un governo in questa crisi */
+  tentativi: string[];
+  statistiche: { approvate: number; bocciate: number; forzate: number; mesiGoverno: number; vittorie: number; sconfitte: number };
+  fine?: boolean;
+}

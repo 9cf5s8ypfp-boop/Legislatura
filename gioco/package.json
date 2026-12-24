@@ -1,0 +1,23 @@
+{
+  "name": "legislatura",
+  "version": "8.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "gioca": "vite",
+    "costruisci": "vite build",
+    "tipi": "tsc -p .",
+    "prove": "vitest run"
+  },
+  "devDependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource-variable/newsreader": "^5.3.1",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "svelte": "^5.63.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}

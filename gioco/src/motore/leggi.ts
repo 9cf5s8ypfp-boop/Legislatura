@@ -1,0 +1,118 @@
+/* Le leggi: precondizioni, preparazione, resa. Niente è vietato, ma tutto ha un prezzo visibile prima. */
+import { LEGGI } from "../contenuti/leggi";
+import { POTERI, VOCI, MINISTERI, GRUPPI } from "../contenuti/paese";
+import { tra } from "./caso";
+import { quadro, tenuta, tettoDeficit } from "./conti";
+import { FORZE } from "./paese";
+import type { Area, Copertura, Forza, Gruppo, InVigore, Iter, Legge, Stato, Via, Voce } from "./tipi";
+
+export const VIE: Record<Via, { nome: string; cosa: string }> = {
+  ordinaria: { nome: "Disegno di legge", cosa: "Commissione, Camera e Senato: circa quattro mesi. Gli alleati possono chiedere modifiche." },
+  decreto: { nome: "Decreto-legge", cosa: "Vale subito, ma il Parlamento deve convertirlo in due mesi. Serve una vera urgenza." },
+  delega: { nome: "Legge delega", cosa: "Il Parlamento fissa i principi, poi il governo scrive i dettagli. Più lenta, scritta meglio." },
+  costituzionale: { nome: "Riforma costituzionale", cosa: "Quattro voti in Parlamento e, senza i due terzi, il referendum." },
+};
+export const ministeroDi = (a: Area): Area => MINISTERI.find((m) => m[2].includes(a))?.[0] ?? "istituzioni";
+/** Quanto gli uffici sanno fare in una materia: conta anche il ministro. */
+export function capacita(S: Stato, a: Area): number {
+  const m = S.ruolo == "governo" ? S.ministri[ministeroDi(a)] : undefined;
+  return S.voci.uffici + (m ? (m.adatto ? 7 : -5) : 0) - Math.max(0, S.vigore.filter((v) => v.attuata < 0.95).length - 5) * 1.6;
+}
+/** Quanto una legge risponde a un'emergenza vera. */
+export function urgenza(S: Stato, L: Legge): number {
+  let u = 0;
+  for (const k in L.effetti) { const e = L.effetti[k as Voce]!; if (e > 2) u = Math.max(u, (50 - S.voci[k as Voce]) * 2.6 + e * 2 - (S.spinte[k] ?? 0) * 3); }
+  return tra(u + (L.taglia == 3 ? -20 : L.taglia == 1 ? 8 : 0) - L.mesi * 0.5, 0, 100);
+}
+/** Quanto la legge piace nel Paese: -10 / +10. */
+export function gradimento(L: Legge, forza: Forza = "piena"): number {
+  let t = 0; for (const g in L.gruppi) t += L.gruppi[g as Gruppo]! * GRUPPI[g as Gruppo].peso;
+  return t * FORZE[forza].assi;
+}
+export interface Requisito { chiave: string; nome: string; ok: boolean; vale: number; serve: number; come: string; conseguenza: string; preparabile: boolean }
+type Bozza = Pick<Iter, "legge" | "forza" | "via" | "copertura" | "prep"> & { abroga?: boolean };
+
+export function requisiti(S: Stato, b: Bozza): Requisito[] {
+  const L = LEGGI[b.legge]!, r: Requisito[] = [], f = FORZE[b.forza], P = b.prep;
+  if (b.abroga) return r;
+  const costo = L.costo * f.costo * (S.conti.pil / 2330);
+  if (costo > 0.4) {
+    const q = quadro(S), t = tenuta(S, b.copertura, costo), nuovo = q.deficit + ((costo * (1 - t)) / S.conti.pil) * 100, max = tettoDeficit(S);
+    r.push({ chiave: "soldi", nome: "Soldi veri", ok: b.copertura == "deficit" ? nuovo <= max : t > 0.75, vale: Math.round((b.copertura == "deficit" ? nuovo : t * 100) * 10) / 10, serve: b.copertura == "deficit" ? max : 75, come: b.copertura == "deficit" ? "Scegli un’altra copertura o riduci il deficit nella manovra" : "Questa copertura è già molto usata: scegline un’altra", conseguenza: "Sale lo spread, il Quirinale chiede chiarimenti, i rigoristi votano no", preparabile: false });
+  }
+  for (const x of L.pre) {
+    if (x.t == "uffici") { const s = x.v + f.soglia - (b.via == "delega" ? 8 : 0), v = capacita(S, L.area) + (P.uffici ?? 0); r.push({ chiave: "uffici", nome: "Uffici pronti", ok: v >= s, vale: v, serve: s, come: "Prepara i decreti attuativi, scegli un ministro adatto, investi nei ministeri", conseguenza: "La legge passa ma resta in gran parte sulla carta", preparabile: true }); }
+    if (x.t == "potere") { const s = x.v + f.soglia * 0.7, v = S.poteri[x.k] + (P["potere:" + x.k] ?? 0); r.push({ chiave: "potere:" + x.k, nome: "Accordo: " + POTERI[x.k].nome.toLowerCase(), ok: v >= s, vale: v, serve: s, come: "Apri un tavolo prima di andare in aula", conseguenza: x.k == "sindacati" ? "Scioperi e modifiche in aula" : x.k == "regioni" ? "Ricorsi e applicazione a macchia di leopardo" : x.k == "bruxelles" ? "Procedura di infrazione e fondi fermi" : x.k == "magistratura" ? "Ricorsi e giudici che la applicano a fatica" : x.k == "quirinale" ? "Rinvio alle Camere" : x.k == "imprese" ? "Investimenti fermi e pressione sugli alleati" : "Una campagna contro di te", preparabile: true }); }
+    if (x.t == "voce") { const s = x.v + f.soglia * 0.5, v = S.voci[x.k] + (P["voce:" + x.k] ?? 0); r.push({ chiave: "voce:" + x.k, nome: VOCI[x.k].nome + " abbastanza solida", ok: v >= s, vale: v, serve: s, come: "Migliora prima questa voce, oppure prova la legge in poche province", conseguenza: "Mancano le basi: l’effetto si dimezza", preparabile: true }); }
+    if (x.t == "paese") { const s = x.v + f.soglia * 0.6, v = 48 + gradimento(L, b.forza) * 9 + (S.voci.fiducia - 41) * 0.4 - (S.correnti.polar - 57) * 0.15 + (P.paese ?? 0); r.push({ chiave: "paese", nome: "Paese convinto", ok: v >= s, vale: v, serve: s, come: "Spiega la legge nelle piazze e in televisione", conseguenza: "Proteste, e il consenso scende", preparabile: true }); }
+    if (x.t == "spread") r.push({ chiave: "spread", nome: "Mercati tranquilli", ok: S.conti.spread <= x.v, vale: S.conti.spread, serve: x.v, come: "Riduci il deficit e tieni unita la maggioranza", conseguenza: "Lo spread sale ancora", preparabile: false });
+    if (x.t == "legge") { const c = S.vigore.find((v) => v.legge == x.k); r.push({ chiave: "legge:" + x.k, nome: "Prima: " + (LEGGI[x.k]?.nome ?? x.k), ok: !!c && c.attuata > 0.5, vale: c ? c.attuata * 100 : 0, serve: 50, come: "Approva e fai funzionare prima quella legge", conseguenza: "Manca il pezzo su cui poggia: funziona a metà", preparabile: false }); }
+  }
+  if (b.via == "decreto") { const u = urgenza(S, L) + (S.poteri.quirinale - 55) * 0.5; r.push({ chiave: "urgenza", nome: "Urgenza riconosciuta", ok: u >= 40, vale: u, serve: 40, come: "Usa un disegno di legge, oppure aspetta che il problema sia evidente", conseguenza: "Il Presidente può rifiutare la firma", preparabile: false }); }
+  return r;
+}
+export const mancanti = (S: Stato, b: Bozza) => requisiti(S, b).filter((x) => !x.ok);
+
+/** Quanto funzionerà la legge una volta approvata. */
+export function resaPrevista(S: Stato, b: Bozza): number {
+  const L = LEGGI[b.legge]!; let v = 1;
+  for (const m of mancanti(S, b)) {
+    if (m.chiave == "uffici") v -= tra((m.serve - m.vale) * 0.022, 0.12, 0.42);
+    else if (m.chiave.startsWith("voce")) v -= 0.25;
+    else if (m.chiave.startsWith("legge")) v -= 0.35;
+    else if (m.chiave == "potere:regioni" || m.chiave == "potere:bruxelles" || m.chiave == "potere:magistratura") v -= 0.18;
+    else if (m.chiave.startsWith("potere")) v -= 0.1;
+    else if (m.chiave == "paese") v -= 0.05;
+  }
+  if (b.via == "delega") v += 0.1;
+  if (b.via == "decreto") v -= 0.08;
+  if (L.taglia == 3) v -= 0.04;
+  return tra(v + (capacita(S, L.area) - 45) * 0.004, 0.15, 1.1);
+}
+/** Forza politica necessaria per presentarla. */
+export const prezzo = (S: Stato, b: Bozza) => {
+  const L = LEGGI[b.legge]!; const aperte = S.iter.filter((i) => i.autore == "io").length;
+  return Math.max(3, L.taglia * 5 + FORZE[b.forza].politica + (b.via == "decreto" ? 6 : b.via == "costituzionale" ? 8 : 0) + Math.max(0, aperte - 1) * 3);
+};
+export const PREPARA = 4;
+export function guadagnoPrep(S: Stato, chiave: string): number {
+  if (chiave.startsWith("potere:")) return 7 + (S.poteri[chiave.slice(7) as keyof Stato["poteri"]] > 40 ? 2 : 0);
+  if (chiave == "uffici") return 8;
+  if (chiave == "paese") return 6 + (S.poteri.stampa - 45) * 0.08;
+  return 5;
+}
+export const attivaLegge = (S: Stato, id: string) => S.vigore.find((v) => v.legge == id);
+/** Perché una legge non si può nemmeno presentare: solo ostacoli di fatto. */
+export function impedimento(S: Stato, id: string, abroga = false): string {
+  const L = LEGGI[id]!;
+  if (abroga) return attivaLegge(S, id) ? (S.iter.some((i) => i.legge == id) ? "È già in Parlamento" : "") : "Non è in vigore";
+  if (S.iter.some((i) => i.legge == id)) return "È già in Parlamento";
+  if (attivaLegge(S, id)) return "È già in vigore";
+  if (L.sistema && L.sistema == S.sistema) return "È già il sistema in vigore";
+  const b = S.bocciate.find((x) => x.legge == id && S.mese - x.mese < 10);
+  if (b) return "Bocciata da poco: le Camere non la riesaminano prima di " + (10 - (S.mese - b.mese)) + " mesi";
+  return "";
+}
+export const vieAmmesse = (L: Legge, abroga = false): Via[] => (L.costituzionale ? ["costituzionale"] : L.sistema || abroga ? ["ordinaria"] : L.taglia == 3 ? ["ordinaria", "delega"] : ["ordinaria", "decreto", "delega"]);
+
+export function consigliaCopertura(S: Stato, id: string, forza: Forza): Copertura {
+  const L = LEGGI[id]!, c = L.costo * FORZE[forza].costo; if (c <= 0.4) return "deficit";
+  const pos = S.partiti[S.io.partito]!.pos, l: [Copertura, number][] = [["tagli", pos.e * 0.8], ["imposte", -pos.e * 0.5 - 2], ["patrimoni", -pos.e], ["fondi", pos.u * 0.5 + 1]];
+  const ok = l.filter(([k]) => tenuta(S, k, c) > 0.9).sort((a, b) => b[1] - a[1]);
+  return ok[0]?.[0] ?? "deficit";
+}
+export function entraInVigore(S: Stato, it: Iter, avvio = 0.05): InVigore {
+  const man = mancanti(S, it).map((m) => m.chiave);
+  const L = LEGGI[it.legge]!;
+  if (L.contro) S.vigore = S.vigore.filter((v) => !L.contro!.includes(v.legge));
+  const v: InVigore = { legge: it.legge, forza: it.forza, attuata: avvio, resa: resaPrevista(S, it), dal: S.mese, autore: it.autore, copertura: it.copertura, resto: it.resto, mancanti: man, esenti: it.esenti };
+  S.vigore.push(v);
+  return v;
+}
+/** I decreti attuativi: la legge entra poco alla volta nella vita delle persone. */
+export function attua(S: Stato) {
+  for (const v of S.vigore) {
+    const L = LEGGI[v.legge]!; if (v.attuata >= 1) continue;
+    v.attuata = Math.min(1, v.attuata + (1 / Math.max(2, L.mesi)) * tra(capacita(S, L.area) / 48, 0.45, 1.5) * (S.governo.tecnico ? 1.1 : 1));
+  }
+}
