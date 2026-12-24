@@ -61,7 +61,7 @@ export function favore(S: Stato, p: Partito, it: Iter): { v: number; ala: number
   }
   /* Un alleato d'accordo con la legge non la affossa: segnala il problema, ma resta. Chi è già contrario ne approfitta. */
   const mn = mancanti(S, it), soldi = mn.some((x) => x.chiave == "soldi");
-  if (mn.length) m.push({ testo: soldi ? "Mancano i soldi" + (mn.length > 1 ? ` e altre ${mn.length - 1} condizioni` : "") : mn.length == 1 ? "Manca una precondizione" : `Mancano ${mn.length} precondizioni`, v: -(mn.length * (idea > 1 ? 0.62 : dentro ? 1.05 : 1.1) + (soldi ? 0.8 : 0)) });
+  if (mn.length) m.push({ testo: soldi ? "Mancano i soldi" + (mn.length > 1 ? ` e altre ${mn.length - 1} condizioni` : "") : mn.length == 1 ? "Manca una precondizione" : `Mancano ${mn.length} precondizioni`, v: -(mn.length * (idea > 1 ? 1 : dentro ? 1.5 : 1.2) + (soldi ? 1 : 0)) });
   if (L.svolta && !it.abroga) { const paura = L.svolta * (suo ? 0.7 : p.nato > -99 && p.antisistema ? 0.5 : dentro ? 1.25 : 1.6); m.push({ testo: "Teme per le garanzie democratiche", v: -paura }); }
   const ratifica = dentro && S.ordine ? Math.max(0, 48 - S.ordine.g.camere) * 0.09 : 0; if (ratifica > 0.2) m.push({ testo: "Un Parlamento debole ratifica", v: ratifica });
   const fretta = it.autore == "io" && dentro && !it.abroga ? affanno(S) : 0; if (fretta > 0) m.push({ testo: "Troppe riforme insieme", v: -Math.min(1.8, fretta * 0.2) });

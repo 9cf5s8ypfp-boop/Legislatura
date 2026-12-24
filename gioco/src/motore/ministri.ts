@@ -19,7 +19,7 @@ export const spintaUffici = (m: Pick<Ministro, "adatto" | "ruolo">) => (m.adatto
 export function pesoMinistro(S: Stato, a: Area, m: Ministro): PesoMinistro {
   const p = S.partiti[m.partito], o: PesoMinistro = { uffici: spintaUffici(m), poteri: {}, spread: 0 }, l = LETTURA[a];
   if (p && l) for (const k in l[1]) { const v = Math.round((l[1][k as Potere]! * p.pos[l[0]]) / 8); if (Math.abs(v) >= 1) o.poteri[k as Potere] = v; }
-  if (a == "conti") o.spread = !p ? -14 : p.antisistema ? 26 : p.pos.u < -3 ? 12 : p.pos.e < -6 ? 8 : p.pos.u > 5 && p.pos.e > 0 ? -7 : 0;
+  if (a == "conti") o.spread = !p ? -14 : (p.antisistema ? 22 : p.pos.u < -6 || p.pos.e < -6 ? 11 : p.pos.u > 5 && p.pos.e > 0 ? -5 : 0) - (esperto(m) && m.adatto ? 7 : 0);
   if (a == "europa" && p && p.pos.u < -3) o.spread = 6;
   return o;
 }
