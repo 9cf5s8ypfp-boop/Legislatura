@@ -57,6 +57,9 @@ export function favore(S: Stato, p: Partito, it: Iter): { v: number; ala: number
   /* Un alleato d'accordo con la legge non la affossa: segnala il problema, ma resta. Chi è già contrario ne approfitta. */
   const mn = mancanti(S, it), soldi = mn.some((x) => x.chiave == "soldi");
   if (mn.length) m.push({ testo: soldi ? "Mancano i soldi" + (mn.length > 1 ? ` e altre ${mn.length - 1} condizioni` : "") : mn.length == 1 ? "Manca una precondizione" : `Mancano ${mn.length} precondizioni`, v: -(mn.length * (idea > 1 ? 0.62 : dentro ? 1.05 : 1.1) + (soldi ? 0.8 : 0)) });
+  /* il patto firmato alla nascita del governo vale anche in aula */
+  const patto = it.autore == "io" && !it.abroga && dentro ? S.patti?.find((x) => x.stato == "aperto" && x.legge == L.id) : undefined;
+  if (patto && patto.tipo == "fai") m.push({ testo: "È scritta nel patto di governo", v: patto.p == p.id ? 1.5 : 0.8 }); else if (patto && patto.p == p.id) m.push({ testo: "Avevi promesso di non farla", v: -2.2 });
   const cons = consenso(S);
   if (dentro && Math.abs(cons - 44) > 2) m.push({ testo: cons > 44 ? "Il governo è popolare" : "Il governo è in calo", v: tra((cons - 44) * 0.05, -1.2, 0.7) });
   if (it.concessioni[p.id]) m.push({ testo: it.concessioni[p.id]! > 0 ? "Ha ottenuto qualcosa" : "Si è sentito ignorato", v: it.concessioni[p.id]! });

@@ -10,7 +10,8 @@ import { accordo, consenso, distanza, haMaggioranza, seggi, vicinanza } from "./
 import { peso } from "./paese";
 import { scarto, spingi, valore } from "./rete";
 import { contaFiducia } from "./conte";
-import type { Area, Asse, Fatto, Governo, Gruppo, Ministro, Momento, Partito, Stato, Voce } from "./tipi";
+import { unitaDaFazioni } from "./fazioni";
+import type { Area, Asse, Assi, Fatto, Governo, Gruppo, Ministro, Momento, Partito, Stato, Voce } from "./tipi";
 
 export const fatto = (S: Stato, tipo: string, p: number, dati: Fatto["dati"] = {}) => { S.fatti.push({ tipo, peso: p, dati }); };
 export const nota = (S: Stato, t: string) => { S.diario.unshift({ m: S.mese, t }); S.diario.length = Math.min(S.diario.length, 160); };
@@ -70,6 +71,7 @@ export function umore(S: Stato, p: Partito): { v: number; motivi: { testo: strin
   m.push({ testo: "Distanza di idee", v: 9 - distanza(p.pos, io.pos) * 2.1 });
   const t = somma(p.temi.map((k) => S.voci[k] - S.abitudine[k])) * 0.9; m.push({ testo: t >= 0 ? "I suoi temi migliorano" : "I suoi temi peggiorano", v: tra(t, -14, 12) });
   const l = somma(S.vigore.filter((v) => v.autore == "io" && S.mese - v.dal < 30).map((v) => tra(accordo(p, LEGGI[v.legge]!, v), -6, 4) * 1.5 * Math.max(0.3, 1 - (S.mese - v.dal) / 30))); m.push({ testo: l >= 0 ? "Le leggi recenti gli piacciono" : "Le leggi recenti lo mettono in difficoltà", v: tra(l, -18, 14) });
+  for (const [stato, testo, x] of [["mantenuto", "Hai rispettato il patto di governo", 4], ["tradito", "Hai tradito il patto di governo", -10]] as const) { const n = (S.patti ?? []).filter((y) => y.p == p.id && y.stato == stato && S.mese - (y.chiuso ?? 0) < 36).length; if (n) m.push({ testo, v: x * Math.min(2, n) }); }
   if (S.ruolo == "governo" && S.governo.partiti.includes(p.id)) {
     const d = ministeriDi(S, p.id) - (spettano(S)[p.id] ?? 1); if (d) m.push({ testo: d > 0 ? "Ha più ministeri del dovuto" : "Ha meno ministeri del dovuto", v: tra(d * 4, -12, 6) });
     const c = consenso(S); m.push({ testo: c >= 44 ? "Il governo è popolare" : "Teme di affondare con il governo", v: tra((c - 44) * 0.9, -14, 7) });
@@ -85,7 +87,7 @@ export function muoviAlleati(S: Stato) {
     p.unita = tra(p.unita + (68 - p.unita) * 0.03 + campana(S) * 0.8, 20, 96);
     p.spinta = p.spinta * 0.985 + campana(S) * 0.012;
   }
-  const io = S.partiti[S.io.partito]!; io.spinta = io.spinta * 0.985 + campana(S) * 0.01; io.unita = tra(io.unita + (52 + S.io.leadership * 0.3 - io.unita) * 0.04, 20, 96);
+  const io = S.partiti[S.io.partito]!; io.spinta = io.spinta * 0.985 + campana(S) * 0.01; io.unita = tra(io.unita + (unitaDaFazioni(S) + S.io.leadership * 0.3 - io.unita) * 0.04, 20, 96);
   if (S.ruolo != "governo") return;
   for (const id of S.governo.partiti) {
     const p = S.partiti[id]; if (!p || id == S.io.partito) continue;
@@ -219,8 +221,8 @@ export function nuovoLeader(S: Stato, p: Partito): string {
   const c = (EREDI[p.id] ?? []).filter((n) => !usati.has(n) && !S.usati["ex:" + n] && anno(S) - (NATI[n] ?? 1974) < 72);
   return c.length ? c[Math.min(c.length - 1, Math.floor(caso(S) * Math.min(5, c.length)))]! : pesca(S, NOMI[0]!) + " " + pesca(S, NOMI[1]!);
 }
-export function cambiaLeader(S: Stato, p: Partito, motivo: string) {
-  const v = p.leader; S.usati["ex:" + v] = S.mese; p.leader = nuovoLeader(S, p); p.spinta += 0.05 + caso(S) * 0.06; p.unita = tra(p.unita - 5, 20, 96); p.fiducia = tra(p.fiducia * 0.5 + 25, 5, 90);
+export function cambiaLeader(S: Stato, p: Partito, motivo: string, nuovo?: string) {
+  const v = p.leader; S.usati["ex:" + v] = S.mese; p.leader = nuovo ?? nuovoLeader(S, p); p.spinta += 0.05 + caso(S) * 0.06; p.unita = tra(p.unita - 5, 20, 96); p.fiducia = tra(p.fiducia * 0.5 + 25, 5, 90);
   fatto(S, "leader", 6, { p: p.nome, vecchio: v, nuovo: p.leader, motivo }); nota(S, `${p.leader} guida ora ${p.nome} al posto di ${v}.`);
 }
 export function muoviPartiti(S: Stato) {
@@ -232,7 +234,7 @@ export function muoviPartiti(S: Stato) {
   }
   const vivi = Object.values(S.partiti);
   /* scissioni: un partito grande e diviso perde l'ala che non si riconosce più */
-  const f = vivi.filter((p) => q[p.id]! > 9 && p.unita < 47);
+  const f = vivi.filter((p) => q[p.id]! > 9 && p.unita < 47 && p.id != S.io.partito);
   if (f.length && vivi.length < 19 && caso(S) < 0.06) scinde(S, pesca(S, f));
   /* un movimento nasce dove una corrente è forte e nessuno la rappresenta davvero */
   if (vivi.length < 18) for (const c of CULLE) {
@@ -251,15 +253,17 @@ function crea(S: Stato, nome: string, pos: Partito["pos"], base: number, x: Part
   n.leader = nuovoLeader(S, n); S.partiti[id] = n; return n;
 }
 const nomeLibero = (S: Stato, k: keyof typeof NUOVI) => NUOVI[k].filter((n) => !Object.values(S.partiti).some((p) => p.nome == n) && !S.usati["nome:" + n])[0];
-export function scinde(S: Stato, p: Partito) {
-  const teso = S.correnti.polar > 52, d = p.pos.s > 2 ? (teso || caso(S) < 0.5 ? "destra" : "centro") : p.pos.e < 0 ? (teso || caso(S) < 0.5 ? "sinistra" : "centro") : "centro", nome = nomeLibero(S, d); if (!nome) return;
-  S.usati["nome:" + nome] = 1; const quota = 0.14 + caso(S) * 0.14, dir = d == "sinistra" ? { e: -4, s: -2, d: -2 } : d == "destra" ? { u: -4, s: 2.5 } : { e: 3, u: 2 };
+export function scinde(S: Stato, p: Partito, x?: { quota: number; capo: string; assi: Assi; nome: string }) {
+  const teso = S.correnti.polar > 52, d = x ? versoDi(p, x.assi) : p.pos.s > 2 ? (teso || caso(S) < 0.5 ? "destra" : "centro") : p.pos.e < 0 ? (teso || caso(S) < 0.5 ? "sinistra" : "centro") : "centro", nome = nomeLibero(S, d) ?? x?.nome; if (!nome) return;
+  S.usati["nome:" + nome] = 1; const quota = x?.quota ?? 0.14 + caso(S) * 0.14, dir = x ? x.assi : d == "sinistra" ? { e: -4, s: -2, d: -2 } : d == "destra" ? { u: -4, s: 2.5 } : { e: 3, u: 2 };
   const pos = { ...p.pos }; for (const a in dir) pos[a as Asse] = tra(pos[a as Asse] + (dir as unknown as Record<string, number>)[a]!, -10, 10);
-  const n = crea(S, nome, pos, p.base * quota, { idea: { ...structuredClone(p.idea), corrente: d == "centro" ? "Riformismo" : p.idea.corrente + ", ala radicale", maiCon: d == "centro" ? [] : [...p.idea.maiCon], mai: d == "centro" ? p.idea.mai.slice(0, 3) : [...p.idea.mai] }, temi: [...p.temi], aree: [...p.aree], antisistema: p.antisistema, camera: Math.round(p.camera * quota), senato: Math.round(p.senato * quota), fiducia: Math.max(15, p.fiducia - 18), spinta: p.spinta + 0.15 });
+  const n = crea(S, nome, pos, p.base * quota, { idea: { ...structuredClone(p.idea), corrente: d == "centro" ? "Riformismo" : p.idea.corrente + ", ala radicale", maiCon: d == "centro" ? [] : [...p.idea.maiCon], mai: d == "centro" ? p.idea.mai.slice(0, 3) : [...p.idea.mai] }, temi: [...p.temi], aree: [...p.aree], antisistema: p.antisistema, camera: Math.round(p.camera * quota), senato: Math.round(p.senato * quota), fiducia: Math.max(15, p.fiducia - 18), spinta: p.spinta + 0.15 }); if (x) n.leader = x.capo;
   p.base *= 1 - quota; p.camera -= n.camera; p.senato -= n.senato; p.unita = tra(p.unita + 22, 20, 90);
   fatto(S, "scissione", 9, { p: p.nome, nuovo: n.nome, leader: n.leader, n: n.camera }); nota(S, `Scissione in ${p.nome}: nasce ${n.nome}.`);
   if (S.governo.partiti.includes(p.id) && !haMaggioranza(S)) { if (S.ruolo == "governo" && n.fiducia > 40 && haMaggioranza(S, [...S.governo.partiti, n.id])) S.governo.partiti.push(n.id); else cade(S, `La scissione in ${p.nome} toglie i numeri alla maggioranza.`); }
 }
+/** Da che parte va chi se ne va: conta la direzione delle sue idee rispetto al partito. */
+const versoDi = (p: Partito, a: Assi) => { const v = (a.s ?? 0) + (a.e ?? 0) * 0.8 - (a.u ?? 0) * 0.5; return p.pos.s > 0 ? (v > 0 ? "destra" : "centro") : v < 0 ? "sinistra" : "centro"; };
 /** Un partito nuovo prende idee, elettori e linee rosse dalla corrente che lo ha generato. */
 export function nasceDa(S: Stato, c: Culla) {
   const nome = c.nomi.find((n) => !S.usati["nome:" + n]); if (!nome) return; S.usati["nome:" + nome] = 1; S.usati["culla:" + c.nodo] = S.mese;

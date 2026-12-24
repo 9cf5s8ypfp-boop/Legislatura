@@ -336,6 +336,14 @@ export interface Europee { mese: number; liste: { id: string; nome: string; part
 export type Quote = Partial<Record<Gruppo, Record<string, number>>>;
 /** Un voto che si segue scheda per scheda: fiducia, congresso, Quirinale. Il risultato è già deciso, qui si racconta. */
 export interface Conta { titolo: string; turno: string; soglia: number; voci: { nome: string; n: number; colore?: string }[]; esito: string }
+/** Un impegno preso alla nascita del governo: una legge da fare o una da non toccare. */
+export interface Patto { p: string; tipo: "fai" | "non"; legge: string; dal: number; entro: number; stato: "aperto" | "mantenuto" | "tradito" | "sciolto"; chiuso?: number; rinviato?: boolean; avvisato?: boolean }
+/** Una corrente dentro il partito di chi gioca. */
+export interface Fazione { nome: string; capo: string; peso: number; base: number; assi: Assi; cosa: string; umore: number; posti: number; promessa?: { legge: string; entro: number } }
+/** Il ritratto del Paese all'inizio di una legislatura: serve a raccontare che cosa è cambiato. */
+export interface Ritratto { m: number; voci: Record<Voce, number>; correnti: Record<Corrente, number>; debito: number; spread: number; lavoro: number; statistiche: Stato["statistiche"]; voti: Record<string, number>; partiti: string[]; regioni: number }
+export interface Capitolo { n: number; titolo: string; dal: number; al: number; parti: { t: string; x: string }[] }
+
 export type Momento =
   | { t: "giornale"; numero: Articolo[]; mese: number }
   | { t: "vicenda"; id: string }
@@ -352,7 +360,10 @@ export type Momento =
   | { t: "crisi"; partito: string; motivo: string }
   | { t: "pagella"; anno: number; fine: boolean }
   | { t: "avviso"; titolo: string; testo: string }
-  | { t: "congresso" }
+  | { t: "congresso"; sfidante?: string }
+  | { t: "patto"; p: string; legge: string }
+  | { t: "fazione"; nome: string; tipo: "richiesta" | "attacco" | "strappo"; legge?: string }
+  | { t: "racconto"; c: Capitolo }
   | { t: "spoglio"; conte: Conta[]; esito: string }
   | { t: "referendum"; legge: string; tipo: "costituzionale" | "abrogativo"; si: number; affluenza: number; passa: boolean; soglia?: number };
 
@@ -426,4 +437,8 @@ export interface Stato {
   campagnaEuropea?: { linea: string; capolista: boolean; insieme?: string };
   europa?: { mese: number; seggi: Record<string, number>; voti: Record<string, number> };
   fine?: boolean;
+  patti?: Patto[];
+  fazioni?: Fazione[];
+  ritratto?: Ritratto;
+  capitoli?: Capitolo[];
 }

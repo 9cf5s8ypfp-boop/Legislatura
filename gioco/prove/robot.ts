@@ -10,6 +10,8 @@ import { accordo, passera } from "../src/motore/parlamento";
 import { agisciAlleato, azioniAlleato, giocaMossa, mosse } from "../src/motore/politica";
 import { avanti, nuovaPartita } from "../src/motore/partita";
 import { campagna, congresso, opzioniGoverno, provaGoverno, rinuncia } from "../src/motore/tempo";
+import { rispondiFazione, scelteFazione } from "../src/motore/fazioni";
+import { rispondiPatto } from "../src/motore/trattativa";
 import { rispondi, vicendaDi } from "../src/motore/vicende";
 import { inBilico, intenzioni } from "../src/motore/elezioni";
 import { voteTerritori } from "../src/motore/territori";
@@ -28,9 +30,11 @@ export function decidi(S: Stato, st: Stile) {
     else if (m.t == "campagna") campagna(S, (Object.keys(VOCI) as Voce[]).sort((a, b) => (S.voci[b] - S.abitudine[b] - S.voci[a] + S.abitudine[a]) * (S.ruolo == "governo" ? 1 : -1))[0]!, "piazza", st == "nulla" ? [] : inBilico(S, voteTerritori(S, intenzioni(S)), S.partiti[S.io.partito]!.polo ?? "solo:" + S.io.partito).slice(0, 5).map((x) => x.t));
     else if (m.t == "candidature") { if (st != "nulla" && S.tornata) S.tornata.impegno = S.tornata.regioni[0]; }
     else if (m.t == "versoeuropa") preparaEuropee(S, S.partiti[S.io.partito]!.pos.u > 3 ? "integra" : S.partiti[S.io.partito]!.pos.u < -2 ? "italia" : "giudizio", st == "attento", compagni(S).find((p) => accettaLista(S, p))?.id);
-    else if (m.t == "congresso") congresso(S, true);
+    else if (m.t == "congresso") congresso(S, true, m.sfidante);
+    else if (m.t == "patto") rispondiPatto(S, m, st == "attento" && !impedimento(S, m.legge) ? "avvia" : st == "nulla" ? "salta" : "tempo");
+    else if (m.t == "fazione") { const l = scelteFazione(S, m); if (l.length) rispondiFazione(S, m, l[1]!.no || st == "nulla" ? 2 : st == "attento" ? 1 : Math.floor(caso(S) * 3)); }
     else if (m.t == "crisi") { const p = S.partiti[m.partito]; if (p && st != "nulla") agisciAlleato(S, m.partito, "vertice"); }
-    else if (m.t == "formazione") { const o = opzioniGoverno(S)[0]; if (o && o.prob > 0.15) { if (!provaGoverno(S, o).ok && !S.coda.some((x) => x.t == "formazione") && S.tentativi.length < 3 && S.tentativi.length) S.coda.unshift(m); } else rinuncia(S); }
+    else if (m.t == "formazione") { const o = opzioniGoverno(S)[0]; if (o && o.prob > 0.15) { const r = provaGoverno(S, o, st == "nulla" ? {} : undefined); if (r.aperta) S.coda.unshift(m); } else rinuncia(S); }
   }
 }
 function meglio(S: Stato, id: string) { const v = vicendaDi(S, id); let b = 0, m = -1e9; v.scelte.forEach((c, i) => { let t = 0; const e = c.eff; for (const k in e.voci) t += (e.voci as Record<string, number>)[k]!; for (const k in e.gruppi) t += (e.gruppi as Record<string, number>)[k]! * 0.6; for (const k in e.poteri) t += (e.poteri as Record<string, number>)[k]! * 0.3; for (const k in e.correnti) t -= (e.correnti as Record<string, number>)[k]! * 0.4; t -= (e.costo ?? 0) * 3 + (e.una ?? 0); if (e.assi) for (const p of S.governo.partiti) t += accordo(S.partiti[p]!, { assi: e.assi, id: "" } as never, { forza: "piena", resto: 1 }) * 0.8; if (t > m) { m = t; b = i; } }); return b; }

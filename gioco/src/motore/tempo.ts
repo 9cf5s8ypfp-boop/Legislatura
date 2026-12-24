@@ -14,6 +14,9 @@ import { consenso, distanza, haMaggioranza } from "./parlamento";
 import { accoda, cambiaLeader, coalizioneVincente, fatto, governoAltrui, governoAutomatico, governoMinoranza, governoTecnico, insedia, maggioranze, muoviAlleati, muoviPartiti, nota, ricordaTutti, scioglie, type Maggioranza } from "./politica";
 import { conteQuirinale } from "./conte";
 import { legame, muoviRete, spingi } from "./rete";
+import { muoviFazioni, nomeCapo } from "./fazioni";
+import { firma, firmera, muoviPatti, tavoli, tuttoSi, type Risposte, type Tavolo } from "./trattativa";
+import { foto, racconta } from "./racconto";
 import { pescaVicenda } from "./vicende";
 import { giornale } from "./notizie";
 import { europeeIn, votaEuropee } from "./europee";
@@ -24,7 +27,7 @@ export function unMese(S: Stato) {
   S.mese++; const m = ((S.mese % 12) + 12) % 12, gov = S.ruolo == "governo", prima = { ...S.voci };
   if (m == 0) entraManovra(S);
   for (const n of muoviRete(S)) { const [t, c] = n.split(/:(.*)/), l = legame(c!); if (l && t != "spento" && (t == "nuovo" || caso(S) < 0.25)) fatto(S, "legame", t == "nuovo" ? 5 : 3, { t: t!, da: l.da, a: l.a, perche: l.perche, nodo: l.a }); }
-  muoviConti(S); attua(S); muoviGiudizi(S); avanzaIter(S); pesoRegioni(S); muoviAlleati(S); muoviPartiti(S); muoviMondo(S);
+  muoviConti(S); attua(S); muoviGiudizi(S); avanzaIter(S); pesoRegioni(S); muoviAlleati(S); muoviPatti(S); muoviPartiti(S); muoviFazioni(S); muoviMondo(S);
   if (gov) { S.statistiche.mesiGoverno++; if (S.mese - S.governo.dal > 1) { muoviOpposizione(S); contromosse(S); } } else { governoAltrui(S); attaccaTe(S); }
   /* la forza politica torna un po' alla volta: dipende dal consenso, dalla guida e dai poteri */
   const c = consenso(S), io = S.partiti[S.io.partito]!; S.capitale = tra(S.capitale + (gov ? 5.2 + (c - 43) * 0.09 : 5.5 + (43 - c) * 0.05) + (S.io.leadership - 50) * 0.035, 0, 100);
@@ -33,7 +36,7 @@ export function unMese(S: Stato) {
   calendario(S, m, gov);
   if (S.mese % 3 == 0 || caso(S) < 0.34) for (const k in prima) { const d = S.voci[k as Voce] - (S.storiaVoci?.[k as Voce] ?? S.voci[k as Voce]); if (Math.abs(d) > 3.2) { fatto(S, d > 0 ? "voce_su" : "voce_giu", 5, { tema: VOCI[k as Voce].nome, cosa: VOCI[k as Voce].cosa.toLowerCase(), nodo: k, area: VOCI[k as Voce].area }); (S.storiaVoci ??= {})[k as Voce] = S.voci[k as Voce]; } }
   if (!S.storiaVoci) S.storiaVoci = { ...S.voci };
-  if (!S.coda.some((x) => x.t == "formazione" || x.t == "elezioni" || x.t == "vicenda") && S.scadenza - S.mese > 1 && S.mese - (S.usati.vicenda ?? -9) > 1 && caso(S) < (gov ? 0.42 : 0.24)) { const v = pescaVicenda(S); if (v) { S.usati.vicenda = S.mese; S.coda.push({ t: "vicenda", id: v }); } }
+  if (!S.coda.some((x) => x.t == "formazione" || x.t == "elezioni" || x.t == "vicenda" || x.t == "fazione" || x.t == "patto") && S.scadenza - S.mese > 1 && S.mese - (S.usati.vicenda ?? -9) > 1 && caso(S) < (gov ? 0.42 : 0.24)) { const v = pescaVicenda(S); if (v) { S.usati.vicenda = S.mese; S.coda.push({ t: "vicenda", id: v }); } }
   const q = intenzioni(S), C = S.conti; S.storia.push({ m: S.mese, c: +c.toFixed(1), d: +((C.debito / C.pil) * 100).toFixed(1), s: Math.round(C.spread), def: +C.ultimoDeficit.toFixed(2), q: Object.fromEntries(Object.entries(q).map(([k, v]) => [k, +v.toFixed(1)])) });
   if (S.mese % 12 == 0) S.storia = S.storia.filter((x) => S.mese - x.m < 60 || x.m % 6 == 0); /* gli anni lontani si riassumono */
   giornale(S);
@@ -80,38 +83,43 @@ export function campagna(S: Stato, tema: Voce, tono: string, luoghi: string[] = 
   return v > 0.02 ? "La campagna funziona: il tema è credibile e i sondaggi salgono." : v > -0.01 ? "Una campagna normale. Gli indecisi restano indecisi." : "La campagna non convince: su questo tema il Paese non ti crede.";
 }
 export function vota(S: Stato) {
-  const primo = S.legislatura == 19, gov = S.ruolo == "governo", gruppi = Object.fromEntries((Object.keys(GRUPPI) as Gruppo[]).map((g) => [g, Object.fromEntries(Object.entries(votoGruppo(S, g)).map(([p, v]) => [p, +v.toFixed(1)]))])) as Quote, r: Risultato = { ...elezioni(S), gruppi, scorso: S.ultime }, io = S.partiti[S.io.partito]!; S.legislatura++; S.inizioLeg = S.mese; S.scadenza = S.mese + 60; S.campagna = null; S.iter = S.iter.filter((i) => i.fase == "cantiere"); S.coda = S.coda.filter((x) => !["crisi", "emendamento", "formazione", "vicenda", "campagna"].includes(x.t));
+  const primo = S.legislatura == 19, gov = S.ruolo == "governo", gruppi = Object.fromEntries((Object.keys(GRUPPI) as Gruppo[]).map((g) => [g, Object.fromEntries(Object.entries(votoGruppo(S, g)).map(([p, v]) => [p, +v.toFixed(1)]))])) as Quote, r: Risultato = { ...elezioni(S), gruppi, scorso: S.ultime }, io = S.partiti[S.io.partito]!, capitolo = primo ? undefined : racconta(S); S.legislatura++; S.inizioLeg = S.mese; S.scadenza = S.mese + 60; S.campagna = null; S.iter = S.iter.filter((i) => i.fase == "cantiere"); S.coda = S.coda.filter((x) => !["crisi", "emendamento", "formazione", "vicenda", "campagna", "fazione", "patto"].includes(x.t));
   const mio = io.polo ?? "solo:" + io.id, b = blocchi(S, r.voti), vinto = b[0]!.id == mio && somma(b[0]!.partiti.map((p) => S.partiti[p]!.camera)) >= 201; if (vinto) S.statistiche.vittorie++; else S.statistiche.sconfitte++;
   S.io.leadership = tra(S.io.leadership + (vinto ? 14 : gov ? -18 : -7), 5, 95); if (S.governi.at(-1)?.dal != S.governo.dal) S.governi.push({ nome: S.governo.nome, dal: S.governo.dal, al: S.mese });
   S.ultime = { voti: r.voti, gruppi }; S.fatti = S.fatti.filter((f) => f.tipo != "campagna");
-  S.coda.push({ t: "elezioni", r }); if (gov && !primo) S.coda.push({ t: "pagella", anno: 2028 + Math.floor(S.mese / 12), fine: true });
+  S.coda.push({ t: "elezioni", r }); if (capitolo) { capitolo.parti.push({ t: "Poi si votò", x: `${b[0]!.partiti.length > 1 ? "La coalizione formata da " + b[0]!.partiti.map((p) => S.partiti[p]!.nome).join(", ").replace(/, ([^,]*)$/, " e $1") : S.partiti[b[0]!.partiti[0]!]!.nome} arrivò in testa con il ${b[0]!.voti.toFixed(1).replace(".", ",")} per cento, e votò il ${r.affluenza.toFixed(0)} per cento degli elettori. ${vinto ? "Il Paese aveva scelto di continuare questa storia con te." : gov ? "Chi aveva governato consegnò le chiavi. Come sempre, qualcuno disse che la storia avrebbe dato ragione agli sconfitti." : "Tu restavi in campo, con un’altra occasione da costruire."}` }); (S.capitoli ??= []).push(capitolo); S.coda.push({ t: "racconto", c: capitolo }); }
    S.tentativi = []; S.coda.push({ t: "formazione", motivo: "Le nuove Camere si sono insediate." }); nota(S, `Elezioni: ${b[0]!.partiti.map((p) => S.partiti[p]!.sigla).join(", ")} in testa con il ${b[0]!.voti.toFixed(1).replace(".", ",")}%.`);
   const primi = b[0]!.partiti.filter((p) => S.partiti[p]!.camera > 0), n = somma(primi.map((p) => S.partiti[p]!.camera)), g = primi.reduce((x, y) => (S.partiti[x]!.camera > S.partiti[y]!.camera ? x : y), primi[0] ?? io.id);
   fatto(S, n >= 201 ? "voto_vinto" : "voto_stallo", 10, { p: S.partiti[g]!.nome, leader: S.partiti[g]!.leader, n, voti: b[0]!.voti.toFixed(1).replace(".", ","), aff: r.affluenza.toFixed(1).replace(".", ",") });
   for (const p of Object.values(S.partiti)) p.spinta *= 0.6; S.fronte = 38;
+  S.ritratto = foto(S);
   if (primo) S.abitudine = { ...S.voci }; /* il bilancio del governo uscente si chiude con il voto */
 }
 
 /* ---------- Formare un governo ---------- */
-export interface Opzione extends Maggioranza { id: string; prob: number; ostacolo?: string; motivi: string[] }
+export interface Opzione extends Maggioranza { id: string; prob: number; ostacolo?: string; motivi: string[]; /** disponibilità di ogni alleato prima della trattativa */ basi: Record<string, number>; /** quanto conta avere meno seggi di un alleato che vuole Palazzo Chigi */ guida: number; tavoli: Tavolo[] }
 export function opzioniGoverno(S: Stato): Opzione[] {
   const io = S.partiti[S.io.partito]!, v = coalizioneVincente(S);
   /* chi ha vinto con la propria coalizione non deve ricominciare a trattare: resta da decidere chi la guida */
   if (v?.includes(io.id)) {
     const primo = S.partiti[v.find((p) => p != io.id) ?? io.id]!, tocca = primo.camera <= io.camera, prob = tocca ? 1 : tra(0.05 + (io.camera / primo.camera) * 0.8 + (S.io.leadership - 50) * 0.012, 0.03, 0.9);
-    return [{ partiti: v, camera: somma(v.map((p) => S.partiti[p]!.camera)), senato: somma(v.map((p) => S.partiti[p]!.senato)), ampiezza: 0, valore: 10, id: v.join("+"), prob, motivi: [...Object.values(S.partiti).filter((p) => p.polo && p.polo == io.polo && p.camera > 0 && !v.includes(p.id)).map((p) => `${p.nome} resta fuori: un alleato ha messo il veto.`), ...(tocca ? [] : [`${primo.nome} ha più seggi di te. Se la spunta, il premier è ${primo.leader} e tu resti nella maggioranza.`])] }];
+    const ts = tavoli(S, v), basi = Object.fromEntries(ts.map((t) => [t.p, tra(0.98 + (S.partiti[t.p]!.fiducia - 55) * 0.004, 0.8, 1.05)]));
+    return [{ partiti: v, basi, guida: prob, tavoli: ts, camera: somma(v.map((p) => S.partiti[p]!.camera)), senato: somma(v.map((p) => S.partiti[p]!.senato)), ampiezza: 0, valore: 10, id: v.join("+"), prob: probabilita({ basi, guida: prob, tavoli: ts }, tuttoSi(ts)), motivi: [...Object.values(S.partiti).filter((p) => p.polo && p.polo == io.polo && p.camera > 0 && !v.includes(p.id)).map((p) => `${p.nome} resta fuori: un alleato ha messo il veto.`), ...(tocca ? [] : [`${primo.nome} ha più seggi di te. Se la spunta, il premier è ${primo.leader} e tu resti nella maggioranza.`])] }];
   }
   return maggioranze(S, io.id).map((m) => {
-    const altri = m.partiti.filter((p) => p != io.id).map((p) => S.partiti[p]!), grande = Math.max(0, ...altri.map((p) => p.camera)), polo = !!io.polo && altri.every((p) => p.polo == io.polo), motivi: string[] = []; let prob = 1;
-    for (const p of altri) { const d = distanza(p.pos, io.pos), x = tra(0.62 + (p.fiducia - 45) * 0.012 - Math.max(0, d - 3) * 0.12 + (polo ? 0.3 : 0), 0.04, 0.99); if (x < 0.5) motivi.push(`${p.nome}: ${d > 4 ? "idee lontane" : "non si fida"}`); prob *= x; }
+    const altri = m.partiti.filter((p) => p != io.id).map((p) => S.partiti[p]!), grande = Math.max(0, ...altri.map((p) => p.camera)), polo = !!io.polo && altri.every((p) => p.polo == io.polo), motivi: string[] = [], basi: Record<string, number> = {}, ts = tavoli(S, m.partiti);
+    for (const p of altri) { const d = distanza(p.pos, io.pos), x = tra(0.62 + (p.fiducia - 45) * 0.012 - Math.max(0, d - 3) * 0.12 + (polo ? 0.3 : 0), 0.04, 0.99); if (x < 0.5) motivi.push(`${p.nome}: ${d > 4 ? "idee lontane" : "non si fida"}`); basi[p.id] = x; }
     const ostacolo = grande > io.camera * 1.15 && !(polo && S.io.leadership >= 42) ? "Il partito più grande vuole Palazzo Chigi" : undefined;
-    return { ...m, id: m.partiti.join("+"), prob: ostacolo ? 0 : prob, ostacolo, motivi }; }).filter((o) => !S.tentativi.includes(o.id)).sort((a, b) => b.prob - a.prob).slice(0, 4);
+    return { ...m, id: m.partiti.join("+"), basi, guida: 1, tavoli: ts, prob: ostacolo ? 0 : probabilita({ basi, guida: 1, tavoli: ts }, tuttoSi(ts)), ostacolo, motivi }; }).filter((o) => !S.tentativi.includes(o.id)).sort((a, b) => b.prob - a.prob).slice(0, 4);
 }
-export function provaGoverno(S: Stato, o: Opzione): { ok: boolean; testo: string } {
-  const io = S.partiti[S.io.partito]!; if (caso(S) < o.prob) { for (const p of o.partiti) if (p != io.id) S.partiti[p]!.fiducia = tra(S.partiti[p]!.fiducia * 0.6 + 26, 38, 85); chiudiCrisi(S); insedia(S, o.partiti, io.leader); return { ok: true, testo: `Nasce il governo ${S.governo.nome}.` }; }
-  if (coalizioneVincente(S)?.includes(io.id)) { rinuncia(S); return { ok: false, testo: "Gli alleati scelgono un altro nome. " + posto(S) }; }
+/** Il prodotto di tutti i sì: basta un alleato che non firma e il governo non nasce. */
+export const probabilita = (o: Pick<Opzione, "basi" | "guida" | "tavoli">, ris: Risposte) => o.tavoli.reduce((t, x) => t * firmera(o.basi[x.p] ?? 0.5, x, ris[x.p]), o.guida);
+export function provaGoverno(S: Stato, o: Opzione, ris: Risposte = tuttoSi(o.tavoli)): { ok: boolean; testo: string; aperta?: boolean } {
+  const io = S.partiti[S.io.partito]!; if (!o.ostacolo && caso(S) < probabilita(o, ris)) { for (const p of o.partiti) if (p != io.id) S.partiti[p]!.fiducia = tra(S.partiti[p]!.fiducia * 0.6 + 26, 38, 85); chiudiCrisi(S); insedia(S, o.partiti, io.leader); firma(S, o.tavoli, ris); return { ok: true, testo: `Nasce il governo ${S.governo.nome}.` }; }
+  const freddo = [...o.tavoli].sort((a, b) => firmera(o.basi[a.p]!, a, ris[a.p]) - firmera(o.basi[b.p]!, b, ris[b.p]))[0], chi = freddo ? S.partiti[freddo.p]!.nome : "un alleato";
+  if (coalizioneVincente(S)?.includes(io.id)) { S.tentativi.push("tavolo"); S.capitale = tra(S.capitale - 4, 0, 100); if (S.tentativi.length < 2 && o.guida == 1) return { ok: false, aperta: true, testo: `${chi} lascia il tavolo. Hai un’altra possibilità, poi sceglieranno un altro nome.` }; rinuncia(S); return { ok: false, testo: "Gli alleati scelgono un altro nome. " + posto(S) }; }
   S.tentativi.push(o.id); S.capitale = tra(S.capitale - 6, 0, 100); if (S.tentativi.length >= 3) { rinuncia(S); return { ok: false, testo: "Tre tentativi falliti: il Quirinale affida l’incarico ad altri." }; }
-  return { ok: false, testo: "La trattativa si rompe: " + (o.motivi[0] ?? "un alleato chiede troppo") + "." };
+  return { ok: false, aperta: true, testo: `La trattativa si rompe: ${chi} non firma.` };
 }
 /** Dove si trova chi gioca quando a formare il governo è stato un altro. */
 export const posto = (S: Stato) => `Nasce il governo ${S.governo.nome}. ${S.governo.partiti.includes(S.io.partito) ? "Il tuo partito è nella maggioranza, ma non la guidi tu." : "Tu sei all’opposizione."}`;
@@ -123,11 +131,12 @@ export function rinuncia(S: Stato) {
   /* nessuna maggioranza: si torna a votare, intanto resta chi c'era per gli affari correnti */
   if (S.ruolo == "governo" && !haMaggioranza(S)) S.ruolo = "opposizione"; scioglie(S, 4); S.coda.push({ t: "campagna" });
 }
-export function congresso(S: Stato, resto: boolean): string {
-  const io = S.partiti[S.io.partito]!; if (resto) { S.capitale = tra(S.capitale - 15, 0, 100); const vince = caso(S) < 0.45 + (io.unita - 50) * 0.01, scarto = 0.6 + caso(S) * 7, si = vince ? 50 + scarto : 50 - scarto, erede = vince ? "Lista degli sfidanti" : "Chi ti sfida";
+export function congresso(S: Stato, resto: boolean, sfidante?: string): string {
+  const f = S.fazioni?.find((x) => x.nome == sfidante);
+  const io = S.partiti[S.io.partito]!; if (resto) { S.capitale = tra(S.capitale - 15, 0, 100); const vince = caso(S) < 0.45 + (io.unita - 50) * 0.01 - (f ? (f.peso - 20) * 0.008 : 0), scarto = 0.6 + caso(S) * 7, si = vince ? 50 + scarto : 50 - scarto, erede = f ? f.capo : vince ? "Lista degli sfidanti" : "Chi ti sfida";
     const conta: Conta = { titolo: "Il congresso: " + io.nome, turno: "Voto degli iscritti, in percentuale", soglia: 50, voci: [{ nome: io.leader, n: +si.toFixed(1), colore: io.colore }, { nome: erede, n: +(100 - si).toFixed(1) }], esito: vince ? "Resti alla guida." : "Il partito cambia guida." };
-    accoda(S, { t: "spoglio", conte: [conta], esito: "" }); if (vince) { S.io.leadership = 44; io.unita = tra(io.unita - 6, 20, 96); return "Hai vinto il congresso di misura. Gli sconfitti non se ne vanno, aspettano."; } }
-  const v = S.governo.premier == io.leader; cambiaLeader(S, io, "congresso"); S.io.nome = io.leader; S.io.leadership = 54; io.unita = tra(io.unita + 8, 20, 96); if (v) { S.governo.premier = io.leader; }
+    accoda(S, { t: "spoglio", conte: [conta], esito: "" }); if (vince) { if (f) { f.peso = tra(f.peso - 7, 4, 42); f.umore = tra(f.umore + 6, 2, 98); } S.io.leadership = 44; io.unita = tra(io.unita - 6, 20, 96); return "Hai vinto il congresso di misura. Gli sconfitti non se ne vanno, aspettano."; } }
+  const v = S.governo.premier == io.leader; cambiaLeader(S, io, "congresso", resto && f ? f.capo : undefined); for (const x of S.fazioni ?? []) x.umore = tra(x.umore * 0.5 + (x == f ? 45 : 26), 5, 95); if (f && io.leader == f.capo) f.capo = nomeCapo(S); S.io.nome = io.leader; S.io.leadership = 54; io.unita = tra(io.unita + 8, 20, 96); if (v) { S.governo.premier = io.leader; }
   return `${io.leader} guida ora il partito. Da qui in poi giochi con la sua leadership.`;
 }
 

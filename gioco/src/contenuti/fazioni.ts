@@ -1,0 +1,20 @@
+/* Le correnti dentro i partiti: tradizioni di pensiero reali, capi di fantasia. Il secondo numero è il peso tra i parlamentari. */
+import type { Assi } from "../motore/tipi";
+export type Seme = [string, number, Assi, string];
+export const FAZIONI: Record<string, Seme[]> = {
+  pd: [["Riformisti", 26, { e: 4, d: 3 }, "crescita, Europa e un partito che parli alle imprese"], ["Sinistra del lavoro", 20, { e: -4, d: -3 }, "salari, sindacato e meno spese militari"], ["Cattolici democratici", 13, { s: 4, d: -1 }, "famiglia, parrocchie e volontariato"]],
+  m5: [["Movimento delle origini", 24, { u: -4, s: 2 }, "due mandati, democrazia diretta e nessuna alleanza stabile"], ["Pacifisti", 18, { d: -4 }, "nessuna arma e trattative subito"], ["Progressisti", 15, { s: -3, e: -2 }, "un campo unico con la sinistra"]],
+  av: [["Verdi europei", 30, { u: 4, e: 2 }, "un partito ecologista di governo, come in Germania"], ["Sinistra sociale", 24, { e: -3, d: -3 }, "patrimoniale, scuola pubblica e lotta alle disuguaglianze"], ["Territori in comune", 12, { a: 3, u: -1 }, "comitati, vertenze locali e sindaci"]],
+  pe: [["Federalisti", 28, { u: 2, e: -2 }, "Stati Uniti d’Europa prima di tutto"], ["Liberisti", 20, { e: 4 }, "meno tasse e meno Stato"], ["Radicali", 16, { s: -3 }, "referendum, carceri e fine vita"]],
+  iv: [["Cattolici riformisti", 24, { s: 3, e: -2 }, "terzo settore e famiglia"], ["Industriali", 20, { e: 3, a: -3 }, "cantieri, energia e imprese"], ["Ponte a sinistra", 14, { e: -3, s: -2 }, "un’alleanza larga con i progressisti"]],
+  az: [["Popolari", 24, { s: 3 }, "un centro moderato, vicino ai popolari europei"], ["Nuclearisti", 18, { a: -3, e: 2 }, "energia, industria e tecnologia"], ["Liberalsocialisti", 14, { e: -3, s: -2 }, "sanità pubblica e diritti"]],
+  fdi: [["Destra sociale", 26, { e: -5 }, "Stato forte, case popolari e sindacati nazionali"], ["Conservatori liberali", 20, { e: 3, u: 3 }, "conti in ordine e buoni rapporti con l’Europa"], ["Identitari", 16, { s: 3, u: -4 }, "confini, tradizione e meno Bruxelles"]],
+  fi: [["Moderati", 26, { s: -4, e: -1 }, "diritti civili, garantismo e toni bassi"], ["Azzurri del Sud", 20, { e: -3 }, "investimenti, ponte e pubblico impiego"], ["Falchi liberali", 14, { e: 3, u: -2 }, "meno tasse subito, anche in deficit"]],
+  le: [["Governatori del Nord", 30, { u: 6, s: -3, e: 2 }, "autonomia, imprese e toni meno urlati"], ["Sovranisti", 22, { u: -3, s: 2 }, "fuori dalle regole europee"], ["Lega sociale", 14, { e: -4 }, "pensioni anticipate e aiuti a chi lavora"]],
+  nm: [["Centristi", 26, { s: -2, u: 2 }, "un grande centro, anche con altri"], ["Amministratori", 20, { e: -2 }, "sindaci, opere e bilanci locali"], ["Cattolici intransigenti", 14, { s: 3 }, "vita e famiglia senza sconti"]],
+  fn: [["Movimentisti", 26, { e: -4, d: -3 }, "contro banche, basi militari e grandi imprese"], ["Governisti", 20, { u: 3, s: -3 }, "un posto nella coalizione, qualunque sia il prezzo"], ["Puri", 16, { s: 2, u: -2 }, "nessun compromesso con nessuno"]],
+  sn: [["Civici", 26, { e: 1 }, "buona amministrazione, senza etichette"], ["Autonomisti", 20, { u: -2, e: -3 }, "un Sud con poteri e tasse proprie"], ["Giovani del ritorno", 14, { s: -3, a: 3 }, "ambiente, università e diritti"]],
+  pp: [["Municipalisti", 26, { a: 2, u: 2 }, "case del popolo, comitati e città ribelli"], ["Ortodossi", 22, { e: -2, u: -3 }, "proprietà pubblica e niente alleanze"], ["Fronte largo", 14, { e: 3, u: 3 }, "accordi con chi può battere la destra"]],
+  dp: [["Nazionali", 28, { s: 3 }, "prima l’Italia, poi il resto"], ["Popolari sociali", 22, { e: -3, s: -3 }, "salari e pensioni, senza guerre culturali"], ["Trattativisti", 12, { u: 4 }, "restare in Europa, cambiandola"]],
+};
+export const CAPI: [string[], string[]] = [["Ettore", "Livia", "Corrado", "Ilaria", "Saverio", "Ottavia", "Renzo", "Bianca", "Fulvio", "Agnese", "Tullio", "Costanza", "Oscar", "Delia", "Nereo", "Viola"], ["Valsangiacomo", "Montecorvi", "Bragadello", "Serravezza", "Roccaspina", "Altamare", "Ronchivecchi", "Tagliaferro", "Castelnovi", "Buonaspina", "Malaspiga", "Quattrofonti", "Belriguardo", "Pontecorona", "Sassolungo", "Terranera"]];

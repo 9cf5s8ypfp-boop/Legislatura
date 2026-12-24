@@ -10,6 +10,7 @@ import { metaGruppo } from "./giudizio";
 import { iniziali } from "./mondo";
 import { consenso, distanza } from "./parlamento";
 import { camereSciolte, formaSquadra, media } from "./politica";
+import { iniziaFazioni } from "./fazioni";
 import { ideeEpoteri } from "./rete";
 import { giornale } from "./notizie";
 import { presidentiIniziali } from "./regionali";
@@ -44,12 +45,12 @@ export function nuovaPartita(a: Avvio): Stato {
   const scarto = 44 - consenso(S); for (const g in GRUPPI) S.giudizio[g as Gruppo] += scarto;
   /* i pesi di partenza si regolano finché i sondaggi calcolati coincidono con quelli veri di dicembre 2026 */
   for (let i = 0; i < 40; i++) { const q = intenzioni(S); for (const p of PARTITI) partiti[p.id]!.base *= (p.sondaggio / q[p.id]!) ** 0.8; }
-  formaSquadra(S); S.obiettivi = a.obiettivi.slice(0, 6).map((voce) => ({ voce, da: valoreObiettivo(S, voce) })); media(S, ps); caso(S);
+  iniziaFazioni(S); formaSquadra(S); S.obiettivi = a.obiettivi.slice(0, 6).map((voce) => ({ voce, da: valoreObiettivo(S, voce) })); media(S, ps); caso(S);
   return S;
 }
 /** «Avanti»: i mesi tranquilli scorrono da soli, ci si ferma quando c'è qualcosa da leggere o da decidere. */
 export function avanti(S: Stato, max = 3): number { if (camereSciolte(S)) { vota(S); giornale(S); return 0; } let n = 0; do { unMese(S); n++; } while (!S.coda.length && n < max); return n; }
-export function carica(t: string): Stato | null { try { const S = JSON.parse(t) as Stato; if (!(S && S.v == 8 && S.partiti && S.voci)) return null; S.regioni ??= presidentiIniziali(); S.europa ??= structuredClone(EUROPEE_2024); return S; } catch { return null; } }
+export function carica(t: string): Stato | null { try { const S = JSON.parse(t) as Stato; if (!(S && S.v == 8 && S.partiti && S.voci)) return null; S.regioni ??= presidentiIniziali(); S.europa ??= structuredClone(EUROPEE_2024); S.patti ??= []; if (!S.fazioni) iniziaFazioni(S); return S; } catch { return null; } }
 export const mesi = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
 export const data = (m: number) => `${mesi[((m % 12) + 12) % 12]} ${2028 + Math.floor(m / 12)}`;
 export type { Voce };
