@@ -57,7 +57,7 @@ export const spingiOrdine = (S: Stato, k: Garanzia, v: number) => { const o = or
 /** Quanto il Paese è pronto ad accettare una svolta: paura, rabbia, crisi. Nessuna democrazia crolla in un anno sereno. */
 export function clima(S: Stato): number {
   const C = S.correnti, E = S.conti;
-  return tra(8 + Math.max(0, C.polar - 50) * 0.8 + Math.max(0, C.rabbia - 48) * 0.8 + Math.max(0, C.conflitto - 46) * 0.5 + Math.max(0, 44 - S.voci.fiducia) * 0.9 + Math.max(0, E.disoccupazione - 7) * 2.5 + Math.max(0, -E.crescita) * 6 + Math.max(0, E.spread - 180) * 0.05 + Math.max(0, 64 - democrazia(S)) * 0.6, 0, 100);
+  return tra(11 + Math.max(0, C.polar - 48) * 0.95 + Math.max(0, C.rabbia - 46) * 0.95 + Math.max(0, C.conflitto - 44) * 0.6 + Math.max(0, 44 - S.voci.fiducia) * 0.9 + Math.max(0, E.disoccupazione - 7) * 2.5 + Math.max(0, -E.crescita) * 6 + Math.max(0, E.spread - 180) * 0.05 + Math.max(0, 64 - democrazia(S)) * 0.6, 0, 100);
 }
 export interface Argine { nome: string; v: number; cosa: string }
 export const viciniLiberi = (S: Stato) => ["ger", "fra", "gbr", "spa", "pol"].filter((k) => (S.regimi?.[k]?.l ?? 3) >= 2).length;
@@ -96,7 +96,8 @@ let veri: Set<string> | undefined;
 export const eReale = (nome: string) => (veri ??= new Set([...Object.values(EREDI).flat(), ...Object.values(PERSONE).flat().map((x) => x.nome)])).has(nome);
 export const inventato = (p?: Partito) => !!p && p.nato > -99 && !p.storico && !eReale(p.leader);
 const SCALA = ["emergenza", "informazioneunica", "giudicigoverno", "acerbo", "guardia", "pienipoteri", "scioglimentopartiti", "partitounico"], SCALA_ROSSA = ["emergenza", "grandinazionalizzazioni", "informazioneunica", "giudicigoverno", "pianificazione", "consigli", "pienipoteri", "partitounico"];
-export function prossimaSvolta(S: Stato, p: Partito): string | undefined { return (p.pos.e < -6 ? SCALA_ROSSA : SCALA).find((l) => !S.vigore.some((v) => v.legge == l) && !S.iter.some((i) => i.legge == l) && !S.bocciate.some((b) => b.legge == l && S.mese - b.mese < 14) && LEGGI[l]!.pre.every((x) => (x.t == "legge" ? S.vigore.some((v) => v.legge == x.k) : x.t == "clima" ? clima(S) >= x.v - 4 : true))); }
+export function svolteAperte(S: Stato, p: Partito): string[] { return (p.pos.e < -6 ? SCALA_ROSSA : SCALA).filter((l) => !S.vigore.some((v) => v.legge == l) && !S.iter.some((i) => i.legge == l) && !S.bocciate.some((b) => b.legge == l && S.mese - b.mese < 14) && LEGGI[l]!.pre.every((x) => (x.t == "legge" ? S.vigore.some((v) => v.legge == x.k) : x.t == "clima" ? clima(S) >= x.v - 4 : true))); }
+export const prossimaSvolta = (S: Stato, p: Partito): string | undefined => svolteAperte(S, p)[0];
 
 export function muoviOrdine(S: Stato) {
   const o = ordineDi(S), E = S.conti;

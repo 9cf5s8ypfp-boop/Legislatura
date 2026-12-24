@@ -55,16 +55,18 @@ export const tettoDeficit = (S: Stato) => (S.conti.procedura >= 2 ? 2.4 : S.cont
 export function spreadAtteso(S: Stato, def = quadro(S).deficit, deb = quadro(S).debito): number {
   const C = S.conti, uniti = Math.min(...S.governo.partiti.map((p) => (p == S.io.partito ? 60 : (S.partiti[p]?.fiducia ?? 50))), 60);
   return tra(
-    96 + spintaRete(S, "spread") * 3.4 + (deb - 138) * 1.5 + Math.max(0, def - 3) * 24 + Math.max(0, def - 4) * 30 + Math.max(0, deb - 145) * 2.4 +
-      C.procedura * 22 + Math.max(0, 45 - uniti) * 0.9 - (S.governo.tecnico ? 15 : 0), 25, 700);
+    96 + spintaRete(S, "spread") * 3.4 + (deb > 138 ? (deb - 138) * 1.5 : (deb - 138) * 0.8) + Math.max(0, def - 3) * 24 + Math.max(0, def - 4) * 30 + Math.max(0, deb - 145) * 2.4 +
+      C.procedura * 22 + Math.max(0, 45 - uniti) * 0.9 - (S.governo.tecnico ? 15 : 0), 45, 700);
 }
 /** Un mese di economia: ogni numero ha una meta che dipende dalla rete, e una contabilità che non perdona. */
 export function muoviConti(S: Stato) {
   const C = S.conti, q = quadro(S);
   const leggi = somma(S.vigore.map((x) => (LEGGI[x.legge]!.crescita ?? 0) * x.attuata * x.resa * FORZE[x.forza].effetto * x.resto));
-  const meta = 0.65 + spintaRete(S, "crescita") / 11 + Math.tanh(leggi) * 1.1 + C.impulso * 0.6 - Math.max(0, C.spread - 220) * 0.004;
+  /* un Paese maturo non cresce al cinque per cento e non si dimezza: agli estremi ogni spinta vale meno */
+  const morbido = (x: number, su: number, giu: number) => (x > 0 ? su * Math.tanh(x / su) : giu * Math.tanh(x / giu));
+  const meta = 0.65 + morbido(spintaRete(S, "crescita") / 11 + Math.tanh(leggi) * 1.1 + C.impulso * 0.6 - Math.max(0, C.spread - 220) * 0.004, 1.5, 3);
   C.crescita = tra(C.crescita + (meta - C.crescita) * 0.16 + campana(S) * 0.09, -9, 5);
-  C.disoccupazione = tra(C.disoccupazione + (6.4 - spintaRete(S, "lavoro") / 7 - C.disoccupazione) * 0.08 + campana(S) * 0.03, 3.2, 24);
+  C.disoccupazione = tra(C.disoccupazione + (6.4 - morbido(spintaRete(S, "lavoro") / 7, 2.6, 7) - C.disoccupazione) * 0.08 + campana(S) * 0.03, 3.2, 24);
   C.inflazione = tra(C.inflazione + (2.1 + spintaRete(S, "prezzi") / 8 + (C.entrate.iva - 7.1) * 1.2 + C.impulso * 0.25 - C.inflazione) * 0.12 + campana(S) * 0.07, -1, 14);
   C.pil *= 1 + (C.crescita + C.inflazione * 0.9) / 1200;
   C.debito += ((q.deficit / 100) * C.pil) / 12;

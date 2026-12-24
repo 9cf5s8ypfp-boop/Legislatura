@@ -76,16 +76,16 @@ export function resaPrevista(S: Stato, b: Bozza): number {
   if (b.via == "delega") v += 0.1;
   if (b.via == "decreto") v -= 0.08;
   if (L.taglia == 3) v -= 0.04;
-  if (!b.abroga) v -= Math.min(0.35, affanno(S) * 0.035); /* chi corre troppo si trova uffici e Camere senza fiato */
+  if (!b.abroga) v -= Math.min(0.6, affanno(S) * 0.09); /* chi corre troppo si trova uffici e Camere senza fiato */
   return tra(v + (capacita(S, L.area) - 45) * 0.004, 0.15, 1.1);
 }
 /** Quanto avanza una precondizione con una mossa. */
 export function guadagnoPrep(S: Stato, chiave: string): number {
-  if (chiave.startsWith("potere:")) return 11 + (S.poteri[chiave.slice(7) as keyof Stato["poteri"]] > 40 ? 3 : 0);
-  if (chiave == "uffici") return 12;
+  if (chiave.startsWith("potere:")) return 8 + (S.poteri[chiave.slice(7) as keyof Stato["poteri"]] > 40 ? 3 : 0);
+  if (chiave == "uffici") return 9;
   if (chiave == "clima") return 8;
-  if (chiave == "paese") return 11 + (S.poteri.stampa - 45) * 0.08;
-  return 8;
+  if (chiave == "paese") return 8 + (S.poteri.stampa - 45) * 0.08;
+  return 6;
 }
 export const attivaLegge = (S: Stato, id: string) => S.vigore.find((v) => v.legge == id);
 /** Perché una legge non si può nemmeno presentare: solo ostacoli di fatto. */
@@ -125,7 +125,7 @@ export function entraInVigore(S: Stato, it: Iter, avvio = 0.05): InVigore {
 /** I decreti attuativi: la legge entra poco alla volta nella vita delle persone. */
 export function attua(S: Stato) {
   for (const v of S.vigore) {
-    const L = LEGGI[v.legge]!; if (v.attuata >= 1) continue;
+    const L = LEGGI[v.legge]!; if (v.attuata >= 1) { if (S.mese - v.dal > 84) v.resa = Math.max(Math.min(v.resa, 0.4), v.resa * 0.9965); continue; } /* le leggi invecchiano: dopo sette anni rendono un po' meno ogni mese, finché non si riscrivono */
     v.attuata = Math.min(1, v.attuata + (1 / Math.max(2, L.mesi)) * tra(capacita(S, L.area) / 48, 0.45, 1.5) * (S.governo.tecnico ? 1.1 : 1));
   }
 }

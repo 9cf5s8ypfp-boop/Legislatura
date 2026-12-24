@@ -4,6 +4,7 @@ import { campana, logistica, oltre, somma, tra } from "./caso";
 import { FORZE } from "./paese";
 import { gradimento, mancanti } from "./leggi";
 import { affanno } from "./fatica";
+import { clima } from "./ordine";
 import { compattezza } from "./coalizione";
 import { GRUPPI } from "../contenuti/paese";
 import { VERSI } from "../contenuti/idee";
@@ -62,9 +63,9 @@ export function favore(S: Stato, p: Partito, it: Iter): { v: number; ala: number
   /* Un alleato d'accordo con la legge non la affossa: segnala il problema, ma resta. Chi è già contrario ne approfitta. */
   const mn = mancanti(S, it), soldi = mn.some((x) => x.chiave == "soldi");
   if (mn.length) m.push({ testo: soldi ? "Mancano i soldi" + (mn.length > 1 ? mn.length == 2 ? " e un’altra condizione" : ` e altre ${mn.length - 1} condizioni` : "") : mn.length == 1 ? "Manca una precondizione" : `Mancano ${mn.length} precondizioni`, v: -(mn.length * (idea > 1 ? 1 : dentro ? 1.5 : 1.2) + (soldi ? 1 : 0)) });
-  if (L.svolta && !it.abroga) { const paura = L.svolta * (suo ? 0.7 : p.nato > -99 && p.antisistema ? 0.5 : dentro ? 1.25 : 1.6); m.push({ testo: "Teme per le garanzie democratiche", v: -paura }); }
+  if (L.svolta && !it.abroga) { const paura = L.svolta * tra(1 - (clima(S) - 48) / 45, 0.4, 1) * (suo ? 0.7 : p.nato > -99 && p.antisistema ? 0.5 : dentro ? 1.25 : 1.6); m.push({ testo: "Teme per le garanzie democratiche", v: -paura }); }
   const ratifica = dentro && S.ordine ? Math.max(0, 48 - S.ordine.g.camere) * 0.09 : 0; if (ratifica > 0.2) m.push({ testo: "Un Parlamento debole ratifica", v: ratifica });
-  const fretta = it.autore == "io" && dentro && !it.abroga ? affanno(S) : 0; if (fretta > 0) m.push({ testo: "Troppe riforme insieme", v: -Math.min(1.8, fretta * 0.2) });
+  const fretta = it.autore == "io" && dentro && !it.abroga ? affanno(S) : 0; if (fretta > 0) m.push({ testo: "Troppe riforme insieme", v: -Math.min(2.4, fretta * 0.35) });
   /* il patto firmato alla nascita del governo vale anche in aula */
   const patto = it.autore == "io" && !it.abroga && dentro ? S.patti?.find((x) => x.stato == "aperto" && x.legge == L.id) : undefined;
   if (patto && patto.tipo == "fai") m.push({ testo: "È scritta nel patto di governo", v: patto.p == p.id ? 1.5 : 0.8 }); else if (patto && patto.p == p.id) m.push({ testo: "Avevi promesso di non farla", v: -2.2 });

@@ -91,9 +91,11 @@ export function umore(S: Stato, p: Partito): { v: number; motivi: { testo: strin
   if (C?.nome && C.toni) { const v = tra(vicinanza(p.pos, C.toni) * 0.8, -4, 3); if (p.polo && p.polo == io.polo) m.push({ testo: `Il nome «${C.nome}» ${v > 0 ? "gli somiglia" : "non gli somiglia"}`, v }); }
   if (S.ruolo == "governo" && S.governo.partiti.includes(p.id)) {
     const d = ministeriDi(S, p.id) - (spettano(S)[p.id] ?? 1); if (d) m.push({ testo: d > 0 ? "Ha più ministeri del dovuto" : "Ha meno ministeri del dovuto", v: tra(d * 4, -12, 6) });
+    m.push({ testo: "Anni di governo insieme pesano", v: -tra((S.mese - S.governo.dal) * 0.28, 0, 15) });
     const c = consenso(S); m.push({ testo: c >= 44 ? "Il governo è popolare" : "Teme di affondare con il governo", v: tra((c - 44) * 0.9, -14, 7) });
     const q = intenzioni(S)[p.id]! - p.base * 1; if (S.mese - S.governo.dal > 10 && q < -0.7) m.push({ testo: "Perde voti stando al governo", v: tra(q * 2.5, -9, 0) });
   }
+  const db = S.favori.filter((f) => f.chi == p.id && f.verso < 0).length; if (db) m.push({ testo: db > 1 ? `Aspetta da te ${db} favori` : "Aspetta da te un favore", v: -3.5 * db });
   const v = tra(50 + somma(m.map((x) => x.v)), 3, 95); if (Math.abs(p.fiducia - v) > 6) m.push({ testo: p.fiducia < v ? "Torti recenti che non ha ancora perdonato" : "Ti è riconoscente per scelte recenti", v: p.fiducia - v });
   return { v, motivi: m.filter((x) => Math.abs(x.v) >= 0.5).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)) };
 }
@@ -314,7 +316,7 @@ export interface Azione { id: string; nome: string; cosa: string; tipo: "leggi" 
 export function azioniAlleato(S: Stato, p: Partito): Azione[] {
   const dentro = S.governo.partiti.includes(p.id) && S.ruolo == "governo", io = S.partiti[S.io.partito]!;
   const veto = Object.values(S.partiti).find((x) => x != io && x != p && io.polo && x.polo == io.polo && incompatibili(S, x.id, p.id));
-  const l: Azione[] = [{ id: "vertice", nome: "Fai un vertice", cosa: `Fiducia +${Math.round(tra(9 - distanza(p.pos, io.pos) * 0.6, 3, 8))}.`, tipo: "incontri", no: S.usati["vertice:" + p.id] && S.mese - S.usati["vertice:" + p.id]! < 3 ? "Vi siete visti da poco" : undefined }];
+  const l: Azione[] = [{ id: "vertice", nome: "Fai un vertice", cosa: `Fiducia +${Math.round(tra(8 - distanza(p.pos, io.pos) * 0.6, 2, 7))}.`, tipo: "incontri", no: S.usati["vertice:" + p.id] && S.mese - S.usati["vertice:" + p.id]! < 3 ? "Vi siete visti da poco" : undefined }];
   if (dentro) l.push({ id: "caccia", nome: "Mettilo fuori dal governo", cosa: haMaggioranza(S, S.governo.partiti.filter((x) => x != p.id)) ? "Hai i numeri anche senza." : "Senza i suoi voti il governo cade.", tipo: "incontri" });
   else {
     if (S.ruolo == "governo") l.push({ id: "entra", nome: "Invitalo nella maggioranza", cosa: "Porta i suoi voti, chiede ministeri. Gli alleati lontani da lui si irritano.", tipo: "incontri", no: p.camera < 1 ? "Non ha deputati" : S.governo.partiti.some((x) => incompatibili(S, x, p.id)) ? "Un tuo alleato metterebbe il veto" : p.fiducia < 50 ? `Serve un rapporto di 50, ora è ${Math.round(p.fiducia)}` : undefined });
@@ -326,7 +328,7 @@ export function azioniAlleato(S: Stato, p: Partito): Azione[] {
 /** `gratis`: la risposta a un ultimatum non passa dall'agenda. */
 export function agisciAlleato(S: Stato, id: string, az: string, gratis = false): string {
   const p = S.partiti[id]!, a = azioniAlleato(S, p).find((x) => x.id == az), io = S.partiti[S.io.partito]!; if (!a || a.no) return ""; const resa = gratis || a.tipo == "libera" ? 1 : usa(S, a.tipo); if (!resa) return "";
-  if (az == "vertice") { const v = tra(9 - distanza(p.pos, io.pos) * 0.6, 3, 8) * resa; p.fiducia = tra(p.fiducia + v, 0, 98); S.usati["vertice:" + id] = S.mese; return `Il rapporto con ${p.nome} sale di ${Math.round(v)} punti.`; }
+  if (az == "vertice") { const v = tra(8 - distanza(p.pos, io.pos) * 0.6, 2, 7) * resa; p.fiducia = tra(p.fiducia + v, 0, 98); S.usati["vertice:" + id] = S.mese; return `Il rapporto con ${p.nome} sale di ${Math.round(v)} punti.`; }
   if (az == "caccia") { esce(S, id); p.fiducia = 10; return `${p.nome} è fuori dal governo.`; }
   if (az == "entra") {
     S.governo.partiti.push(id); p.polo = io.polo; for (const x of S.governo.partiti) if (x != id && x != S.io.partito) S.partiti[x]!.fiducia -= Math.max(0, distanza(S.partiti[x]!.pos, p.pos) - 3) * 3;

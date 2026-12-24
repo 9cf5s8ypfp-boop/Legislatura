@@ -69,6 +69,9 @@ export function cause(S: Stato, k: Nodo): Causa[] {
     const s = Math.abs(t) > 1 ? (22 * Math.tanh(Math.abs(t) / 22)) / Math.abs(t) : 1; c.forEach((x) => l.push({ ...x, v: x.v * s }));
   }
   if (k in POTERI) { const v = ideeEpoteri(S, k as Potere); if (Math.abs(v) > 0.3) l.push({ nome: "Idee del governo", v, perche: v > 0 ? "la pensate in modo simile" : "la pensate in modo opposto" }); }
+  /* chi perde sempre smette di fidarsi delle regole: più a lungo governa la stessa parte, più il Paese si divide */
+  const anni = (S.mese - S.potere) / 12 - 4, lungo = anni > 0 && !S.governo.tecnico ? ({ polar: 1.7, rabbia: 1, conflitto: 1 } as Partial<Record<Nodo, number>>)[k] : 0;
+  if (lungo) l.push({ nome: "Sempre gli stessi al governo", v: Math.min(9 * lungo, anni * lungo), perche: "chi perde da anni non si sente più rappresentato" });
   const s = S.spinte[k]; if (s) l.push({ nome: "Fatti recenti", v: s, perche: "un effetto che svanisce nel tempo" });
   return l.sort((a, b) => Math.abs(b.v) - Math.abs(a.v));
 }
@@ -98,7 +101,9 @@ function causePaese(S: Stato, k: Voce): Causa[] {
   return l;
 }
 export const spintaRete = (S: Stato, k: Nodo) => cause(S, k).reduce((a, x) => a + x.v, 0);
-export const meta = (S: Stato, k: Nodo) => tra(NODI[k].riposo + spintaRete(S, k), 4, 96);
+/** Più ci si allontana dal punto di riposo, più ogni passo costa: nessun Paese migliora o crolla per sempre. */
+const LARGO = 27;
+export const meta = (S: Stato, k: Nodo) => tra(NODI[k].riposo + LARGO * Math.tanh(spintaRete(S, k) / LARGO), 4, 96);
 
 /** IL POTERE: quanto un nodo riesce a muovere gli altri, da vicino e a due passi, attraverso legami vivi. */
 export function influenze(S: Stato): Record<Nodo, number> {

@@ -2,7 +2,7 @@
 import { LEGGI } from "../contenuti/leggi";
 import { GRUPPI, VOCI, POTERI } from "../contenuti/paese";
 import { caso, pescaPesata, somma, tra } from "./caso";
-import { intenzioni } from "./elezioni";
+import { blocchi, intenzioni } from "./elezioni";
 import { accordo, consenso, distanza, seggi, vicinanza } from "./parlamento";
 import { accoda, cade, fatto, incompatibili, nota, ricorda } from "./politica";
 import { classificaPoteri, scarto, spingi } from "./rete";
@@ -66,6 +66,8 @@ const desiste = (S: Stato, c: Partito, p: Partito) => !c.idea.maiCon.includes(p.
 /** Quando il voto si avvicina chi sta all'opposizione cerca di non correre diviso. */
 export function versoLeUrne(S: Stato) {
   const manca = S.scadenza - S.mese; if (manca > 13 || manca < 2) return; const c = capo(S), q = intenzioni(S); if (!c) return;
+  /* il voto utile: più il governo delude, più chi è scontento sceglie chi può davvero vincere */
+  const b = blocchi(S, q).find((x) => x.partiti.includes(c.id)), sotto = 47 - (b?.voti ?? 47), noia = tra((50 - consenso(S)) / 8, 0, 1.4); if (b && sotto > 0) for (const x of b.partiti) S.partiti[x]!.spinta += sotto * 0.0034 * noia;
   const p = avversari(S).filter((p) => p.id != c.id && p.id != S.io.partito && (!p.polo || p.polo != c.polo) && q[p.id]! > 3 && desiste(S, c, p)).sort((a, b) => q[b.id]! - q[a.id]!)[0];
   if (!p || caso(S) > 0.2 * (S.fronte / 60)) return; c.polo ??= "polo:" + c.id; p.polo = c.polo; fatto(S, "unione_opp", 9, { p: c.nome, altro: p.nome, leader: c.leader }); nota(S, `${c.nome} e ${p.nome} si presentano uniti contro il governo.`);
 }

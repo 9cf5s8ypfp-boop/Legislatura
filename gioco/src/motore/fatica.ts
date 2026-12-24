@@ -6,7 +6,7 @@ import type { Governo, Gruppo, Stato } from "./tipi";
 
 /* ---------- Correre troppo ---------- */
 /** Quante leggi in un anno uffici e Camere reggono senza affanno. */
-export const RITMO = 5;
+export const RITMO = 4;
 export const leggiAnno = (S: Stato) => S.vigore.filter((v) => v.autore == "io" && S.mese - v.dal < 12).length + S.iter.filter((i) => i.autore == "io" && i.fase != "cantiere" && i.via != "decreto").length;
 export const affanno = (S: Stato) => Math.max(0, leggiAnno(S) - RITMO + 1);
 

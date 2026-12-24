@@ -4,7 +4,7 @@ import { VOCI } from "../src/contenuti/paese";
 import { caso } from "../src/motore/caso";
 import { decidiEmendamento, effettiEmendamento } from "../src/motore/emendamenti";
 import { gradimento } from "../src/motore/leggi";
-import { inAula, nuovoIter, prepara, tratta } from "../src/motore/iter";
+import { inAula, mettiFiducia, nuovoIter, prepara, tratta } from "../src/motore/iter";
 import { consigliaCopertura, impedimento, mancanti } from "../src/motore/leggi";
 import { richieste, bilancioDiOggi, presenta, prevede } from "../src/motore/manovra";
 import { accordo, passera } from "../src/motore/parlamento";
@@ -18,17 +18,19 @@ import { crediti, debiti, delega, delegate, ministroPer, bravura, quale, restano
 import { visita, visite } from "../src/motore/visite";
 import { DOSSIER } from "../src/contenuti/dossier";
 import { affanno, alternativa } from "../src/motore/fatica";
-import { prossimaSvolta } from "../src/motore/ordine";
+import { svolteAperte } from "../src/motore/ordine";
 import { rispondiPatto } from "../src/motore/trattativa";
 import { rispondi, vicendaDi } from "../src/motore/vicende";
 import { inBilico, intenzioni } from "../src/motore/elezioni";
 import { voteTerritori } from "../src/motore/territori";
 import { accettaLista, compagni, preparaEuropee } from "../src/motore/europee";
-import type { Obiettivo, Stato, Voce } from "../src/motore/tipi";
+import type { Iter, Obiettivo, Stato, Voce } from "../src/motore/tipi";
 
 export type Stile = "nulla" | "caso" | "avventato" | "medio" | "attento" | "svolta";
 export const diario: Record<string, number> = {};
 /** Il giocatore medio sceglie bene circa una volta su due; l'altra prende la seconda strada, o manda avanti una legge non preparata. */
+/** Quanto passerebbe ponendo la fiducia: sulle leggi costituzionali non si può. */
+const conFiducia = (S: Stato, it: Iter) => passera(S, LEGGI[it.legge]!.costituzionale ? it : { ...it, fiducia: true });
 const testa = (S: Stato, st: Stile): boolean => st == "attento" || st == "svolta" || (st == "medio" && caso(S) < 0.5);
 export function decidi(S: Stato, st: Stile) {
   let giri = 0;
@@ -73,10 +75,10 @@ export function mossa(S: Stato, st: Stile) {
   } else if (st == "caso" && caso(S) < 0.05) { const d = caso(S) < 0.5 ? "nato" : "palestina", L = DOSSIER[d].linee; scegliLinea(S, d, L[Math.floor(caso(S) * L.length)]!.id); }
   for (const it of [...S.iter].filter((i) => i.autore == "io")) {
     const serio = st == "attento" || st == "svolta" || (st == "medio" && (S.mese + it.legge.length) % 2 == 0);
-    if (it.fase == "cantiere") { const mn = mancanti(S, it).filter((x) => x.preparabile); if (serio && mn.length && S.mese - it.presentata < 9) { if (!it.delega && delegate(S).length < 2 && ministroPer(S, it.legge) && bravura(ministroPer(S, it.legge)!) > 0.6) delega(S, it); for (const x of mn) if (libero(S, st, it.legge)) prepara(S, it, x.chiave); } else if (libero(S, st, it.legge) && (st == "caso" || st == "avventato" || passera(S, it) > (st == "medio" ? 0.45 : st == "svolta" && LEGGI[it.legge]!.svolta ? 0.25 : 0.6))) inAula(S, it); else if (S.mese - it.presentata > 14) S.iter = S.iter.filter((x) => x != it); }
+    if (it.fase == "cantiere") { const mn = mancanti(S, it).filter((x) => x.preparabile); if (serio && mn.length && S.mese - it.presentata < 9) { if (!it.delega && delegate(S).length < 2 && ministroPer(S, it.legge) && bravura(ministroPer(S, it.legge)!) > 0.6) delega(S, it); for (const x of mn) if (libero(S, st, it.legge)) prepara(S, it, x.chiave); } else if (libero(S, st, it.legge) && (st == "caso" || st == "avventato" || (st == "svolta" && LEGGI[it.legge]!.svolta ? conFiducia(S, it) > 0.4 : passera(S, it) > (st == "medio" ? 0.45 : 0.6)))) { inAula(S, it); if (st == "svolta" && LEGGI[it.legge]!.svolta && !LEGGI[it.legge]!.costituzionale && passera(S, it) < 0.6) mettiFiducia(S, it); } else if (S.mese - it.presentata > 14) S.iter = S.iter.filter((x) => x != it); }
     else if (serio && passera(S, it) < 0.75) for (const p of S.governo.partiti) if (p != io.id && passera(S, it) < 0.75) { if (crediti(S, p).length) riscuoti(S, it, p); else if (libero(S, st, it.legge) && debiti(S, p).length < 2) tratta(S, it, p); }
   }
-  if (st == "svolta" && !S.iter.some((i) => LEGGI[i.legge]!.svolta && i.autore == "io")) { const l = prossimaSvolta(S, io); if (l && !impedimento(S, l)) S.iter.push(nuovoIter(S, l, { copertura: consigliaCopertura(S, l, "piena") })); }
+  if (st == "svolta" && !S.iter.some((i) => LEGGI[i.legge]!.svolta && i.autore == "io")) { const l = svolteAperte(S, io).filter((l) => !impedimento(S, l)).map((l) => nuovoIter(S, l, { copertura: consigliaCopertura(S, l, "piena") })).map((it) => ({ it, v: conFiducia(S, it) - mancanti(S, it).length * 0.05 })).sort((a, b) => b.v - a.v)[0]; if (l) S.iter.push(l.it); }
   /* chi sta attento tiene il passo di circa cinque leggi l'anno, chi corre no */
   if (S.iter.filter((i) => i.autore == "io").length < 2 && S.scadenza - S.mese > 8 && !(st == "attento" && affanno(S) > 0)) {
     const l = Object.values(LEGGI).filter((L) => !L.sistema && !L.costituzionale && !L.svolta && !impedimento(S, L.id) && accordo(io, L, { forza: "piena", resto: 1 }) > 0.8).map((L) => { const it = nuovoIter(S, L.id, { copertura: consigliaCopertura(S, L.id, "piena") }); return { it, v: sa ? passera(S, it) * 6 - mancanti(S, it).length + caso(S) * 3 : st == "medio" ? caso(S) - (passera(S, it) < 0.4 ? 1 : 0) : caso(S) }; }).sort((a, b) => b.v - a.v);
