@@ -1,56 +1,39 @@
 <script lang="ts">
-  /* Due forme. Con `tema` è uno schermo intero del colore del tema: una domanda, una scena, le risposte.
-     Senza `tema` è un foglio che sale dal basso e lascia vedere dove eri. */
-  import type { Snippet } from "svelte"; import { G, inCorso, stato } from "../gioco.svelte";
-  let { titolo, chiudi, children, piede, scena, testa, tema = "", sopra = "", destra = "", solo = false, beige = false, carta = "" }: { titolo?: string; chiudi?: () => void; children: Snippet; piede?: Snippet; scena?: Snippet; testa?: Snippet; tema?: string; sopra?: string; destra?: string; solo?: boolean; beige?: boolean; carta?: string } = $props();
-  let d: HTMLDivElement; const n = $derived(inCorso() ? stato().coda.length : 0), tot = $derived(G.fatti + n), passi = $derived(!chiudi && tot > 1);
-  $effect(() => { document.documentElement.style.overflow = "hidden"; d.focus({ preventScroll: true }); return () => { queueMicrotask(() => { if (!document.querySelector("[data-foglio]")) document.documentElement.style.overflow = ""; }); }; });
+  /* La plancia: a sinistra la scena, a destra la decisione. Vista, momento e foglio hanno tutti questa forma.
+     Il titolo e i pulsanti restano fermi, scorre solo ciò che sta in mezzo. */
+  import { untrack, type Snippet } from "svelte"; import { G, inCorso, stato } from "../gioco.svelte"; import Testo from "./Testo.svelte"; import Quadro from "./Quadro.svelte"; import { COLORI } from "../temi";
+  let { titolo, chiudi, children, piede, scena, testa, linguette, tema = "", sopra = "", destra = "", didascalia = "", racconto = "", solo = false, beige = false, vista = false, ampia = false, carta = "" }: { titolo?: string; chiudi?: () => void; children: Snippet; piede?: Snippet; scena?: Snippet; testa?: Snippet; linguette?: Snippet; tema?: string; sopra?: string; destra?: string; /** una riga sotto la scena */ didascalia?: string; /** il testo di ciò che è successo, sotto la figura */ racconto?: string; solo?: boolean; beige?: boolean; vista?: boolean; /** dà più posto alla scena */ ampia?: boolean; carta?: string } = $props();
+  let d: HTMLDivElement, c: HTMLDivElement; let altro = $state(false); const n = $derived(inCorso() ? stato().coda.length : 0), tot = $derived(G.fatti + n), passi = $derived(!chiudi && !vista && tot > 1);
+  const quadro = $derived(scena || !tema ? "" : tema == COLORI.aula ? "aula" : beige ? "tavolo" : tema == COLORI.voto ? "voto" : tema == COLORI.rete ? "rete" : tema == COLORI.conti ? "conti" : "");
+  $effect(() => { if (!vista) d.focus({ preventScroll: true }); if (solo) { untrack(() => G.solo++); return () => { untrack(() => G.solo--); }; } });
+  /* quando c'è altro testo sotto, lo si vede: una sfumatura e una freccia */
+  $effect(() => { const guarda = () => { altro = c.scrollHeight - c.scrollTop - c.clientHeight > 14; }; guarda(); c.addEventListener("scroll", guarda, { passive: true }); const o = new ResizeObserver(guarda), m = new MutationObserver(guarda); o.observe(c); m.observe(c, { childList: true, subtree: true, characterData: true }); return () => { o.disconnect(); m.disconnect(); c.removeEventListener("scroll", guarda); }; });
 </script>
 <svelte:window onkeydown={(e) => e.key == "Escape" && chiudi?.()} />
-{#snippet x()}<button class="x" onclick={chiudi} aria-label={tema ? "Indietro" : "Chiudi"}><svg width="22" height="22" viewBox="0 0 20 20" aria-hidden="true"><path d={tema ? "M12.5 3.5L6 10l6.5 6.5" : "M4 4l12 12M16 4L4 16"} fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></button>{/snippet}
-{#if tema}
-  <div data-foglio class="schermo tinta" class:beige class:solo class:sullaltro={!!chiudi} class:conscena={!!scena} style:--tema={tema} role="dialog" aria-modal={solo} aria-label={titolo ?? "Schermata"} tabindex="-1" bind:this={d}>
-    <div class="testa">
-      {#if passi}<div class="passi" aria-hidden="true">{#each { length: Math.min(tot, 12) } as _, i}<i class:f={i <= G.fatti}></i>{/each}</div>{/if}
-      <div class="sopra">{#if chiudi}{@render x()}{/if}<b>{sopra}</b><span>{destra || (passi ? `${Math.min(G.fatti + 1, tot)} di ${tot}` : "")}</span></div>
-      {#if titolo}<h1>{titolo}</h1>{/if}{@render testa?.()}{#if scena}<div class="scena">{@render scena()}</div>{/if}
-    </div>
-    <div class="corpo">{@render children()}</div>
+<div data-foglio={vista ? undefined : ""} class="plancia {carta}" class:sola={!scena && !quadro} class:ampia class:vista class:sopratutto={!!chiudi} style:--tema={tema && !beige ? tema : "#1d3557"} role={vista ? undefined : "dialog"} aria-modal={vista ? undefined : solo} aria-label={titolo ?? "Schermata"} tabindex="-1" bind:this={d}>
+  {#if scena || quadro}<section class="scena"><div class="figura">{#if scena}{@render scena()}{:else}<Quadro tipo={quadro} />{/if}</div>{#if racconto}<p class="racconto"><Testo t={racconto} /></p>{/if}{#if didascalia}<p class="dida">{didascalia}</p>{/if}</section>{/if}
+  <section class="decisione">
+    {#if linguette}<div class="linguette">{@render linguette()}</div>{/if}
+    {#if titolo || chiudi || sopra || passi}<div class="testa">
+      {#if chiudi}<button class="x" onclick={chiudi} aria-label="Indietro"><svg width="22" height="22" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 3.5L6 10l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></button>{/if}
+      <div class="nomi">{#if sopra || destra || passi}<p class="sopra"><span>{sopra}</span><span>{destra || (passi ? `${Math.min(G.fatti + 1, tot)} di ${tot}` : "")}</span></p>{/if}{#if titolo}<h1 class:lungo={titolo.length > 46}>{titolo}</h1>{/if}</div>
+    </div>{:else}<i class="spazio"></i>{/if}
+    <div class="mezzo"><div class="corpo" bind:this={c}>{@render testa?.()}{@render children()}</div>{#if altro}<button class="giu" tabindex="-1" aria-hidden="true" onclick={() => c.scrollBy({ top: c.clientHeight * 0.8, behavior: "smooth" })}><svg width="18" height="18" viewBox="0 0 20 20"><path d="M4 7l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg></button>{/if}</div>
     {#if piede}<footer>{@render piede()}</footer>{/if}
-  </div>
-{:else}
-  <div class="velo" data-foglio>
-    {#if chiudi}<button class="fuori" aria-label="Chiudi" onclick={chiudi} tabindex="-1"></button>{/if}
-    <div class="foglio bianca {carta}" role="dialog" aria-modal="true" aria-label={titolo ?? "Finestra"} tabindex="-1" bind:this={d}>
-      <i class="presa" aria-hidden="true"></i>{#if titolo || chiudi}<header><h1>{titolo ?? ""}</h1>{#if chiudi}{@render x()}{/if}</header>{/if}
-      <div class="corpo">{@render testa?.()}{@render scena?.()}{@render children()}</div>
-      {#if piede}<footer>{@render piede()}</footer>{/if}
-    </div>
-  </div>
-{/if}
+  </section>
+</div>
 <style>
-  .schermo { position: fixed; inset: 0; z-index: 30; overflow-y: auto; overscroll-behavior: contain; outline: none; padding: calc(12px + env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) 0 max(18px, env(safe-area-inset-left)); display: flex; flex-direction: column; animation: entra .24s ease-out; }
-  .solo { z-index: 34; } .sullaltro { z-index: 35; } :global(body:has(.solo)) .sullaltro { bottom: 0 !important; left: 0 !important; } .schermo:not(.solo) { bottom: calc(63px + env(safe-area-inset-bottom)); } .testa, .schermo > .corpo, .schermo > footer { width: 100%; max-width: 620px; margin-inline: auto; }
-  .passi { display: flex; gap: 5px; margin-bottom: 12px; } .passi i { flex: 1; height: 4px; border-radius: 2px; background: currentColor; opacity: .32; } .passi .f { opacity: 1; }
-  .sopra { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; min-height: 26px; font-size: 16px; } .sopra b { flex: 1; font-weight: 700; } .sopra .x { margin: -8px 0 -8px -12px; }
-  .testa { margin-bottom: 16px; } .scena { margin-top: 14px; }
-  .x { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; flex: none; }
-  .schermo > .corpo { flex: 1; padding-bottom: 22px; } .schermo > footer { position: sticky; bottom: 0; padding: 10px 0 14px; display: grid; gap: 8px; background: linear-gradient(transparent, var(--fondo) 14px); z-index: 3; } .solo > footer { padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
-  .velo { position: fixed; inset: 0; z-index: 35; display: flex; align-items: flex-end; justify-content: center; background: rgb(18 24 26 / .52); animation: velo .2s; } .fuori { position: absolute; inset: 0; }
-  .foglio { position: relative; width: 100%; max-width: 640px; max-height: calc(100dvh - 34px - env(safe-area-inset-top)); display: flex; flex-direction: column; border-radius: 26px 26px 0 0; box-shadow: var(--ombra); outline: none; animation: sale .28s cubic-bezier(.2, .8, .2, 1); }
-  .presa { width: 38px; height: 5px; border-radius: 3px; background: var(--riga); margin: 9px auto 0; flex: none; }
-  .salmone { background: var(--salmone); --riga: var(--salmone-riga); --incavo: var(--salmone-riga); }
-  header { display: flex; gap: 12px; align-items: flex-start; padding: 8px 20px 8px; } header h1 { flex: 1; padding-top: 6px; font-size: 28px; } header .x { background: var(--incavo); margin: 0 -6px 0 0; }
-  .foglio > .corpo { overflow-y: auto; overscroll-behavior: contain; padding: 6px 20px 24px; flex: 1; } .foglio:not(:has(footer)) > .corpo { padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
-  .foglio > footer { padding: 12px 20px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--riga); display: grid; gap: 8px; }
-  footer:not(:has(*)) { display: none; }
-  @media (min-width: 640px) and (orientation: landscape) {
-    /* di traverso: a sinistra la domanda e la scena, a destra le risposte */
-    .solo { z-index: 34; } .schermo:not(.solo) { bottom: 0; left: calc(84px + env(safe-area-inset-left)); padding-left: 22px; } .solo { padding-left: max(24px, env(safe-area-inset-left)); }
-    .schermo { display: grid; grid-template-columns: minmax(230px, 38%) minmax(0, 1fr); grid-template-rows: 1fr auto; column-gap: 28px; padding-right: max(20px, env(safe-area-inset-right)); }
-    .testa { position: sticky; top: 0; align-self: start; max-height: calc(100dvh - 24px); overflow-y: auto; scrollbar-width: none; margin: 0; } .schermo > .corpo { grid-column: 2; max-width: none; padding-top: 2px; } .schermo > footer { grid-column: 2; max-width: none; } .testa h1 { font-size: 27px; }
-    .velo { align-items: center; padding: 12px; } .foglio { border-radius: 24px; max-height: calc(100dvh - 24px); }
-  }
-  @media (min-width: 1000px) and (orientation: landscape) { .schermo { padding-top: 28px; } .testa h1 { font-size: 34px; } }
-  @keyframes velo { from { background: transparent; } } @keyframes sale { from { transform: translateY(40px); opacity: 0; } } @keyframes entra { from { opacity: 0; transform: translateY(14px); } }
+  .plancia { position: absolute; inset: 0; z-index: 2; display: grid; grid-template-columns: minmax(200px, 38%) minmax(0, 1fr); gap: 6px; outline: none; background: var(--fondo-gioco); animation: entra .18s ease-out; } .vista { z-index: 1; animation: none; } .sopratutto { z-index: 4; }
+  .ampia { grid-template-columns: minmax(220px, 48%) minmax(0, 1fr); } .sola { grid-template-columns: minmax(0, 1fr); }
+  section { background: var(--c-carta); border-radius: 8px; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .scena { padding: 8px 10px; } .figura { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; overflow-y: auto; scrollbar-width: none; } .figura > :global(svg:only-child) { width: 100%; height: 100%; max-width: none; max-height: 100%; margin: 0; }
+  .figura { min-height: 96px; } .racconto { flex: none; max-height: 56%; overflow-y: auto; font-size: 16px; line-height: 1.3; padding: 6px 4px 2px; } .dida { text-align: center; font-size: 15px; line-height: 1.25; font-weight: 600; padding: 4px 0 2px; }
+  .testa { display: flex; gap: 2px; align-items: flex-start; padding: 9px 14px 6px 16px; } .nomi { flex: 1; min-width: 0; } .x { width: 40px; height: 44px; display: grid; place-items: center; margin: -3px 0 -4px -13px; flex: none; color: var(--accento); }
+  .sopra { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; line-height: 1.2; color: var(--muto); } h1.lungo { font-size: 26px; }
+  .linguette { display: flex; gap: 16px; overflow-x: auto; scrollbar-width: none; padding: 0 16px; border-bottom: 1px solid var(--riga); flex: none; } .linguette :global(button) { min-height: 42px; font-size: 15.5px; font-weight: 600; color: var(--muto); white-space: nowrap; flex: none; } .linguette :global(button[aria-pressed="true"]) { color: var(--testo); font-weight: 750; box-shadow: inset 0 -3px var(--accento); }
+  .spazio { height: 8px; flex: none; } .mezzo { flex: 1; min-height: 0; position: relative; display: flex; } .corpo { flex: 1; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 12px; container-type: inline-size; scrollbar-width: thin; }
+  .giu { position: absolute; right: 0; left: 0; bottom: 0; height: 30px; display: grid; place-items: end center; background: linear-gradient(transparent, var(--c-carta) 75%); color: var(--accento); }
+  footer { display: flex; gap: 8px; padding: 8px 16px 12px; align-items: center; } footer:not(:has(*)) { display: none; } footer > :global(.b), footer > :global(.bs) { flex: 1; } footer > :global(.b.primo) { flex: 1.35; order: -1; } footer > :global(p) { flex: 1; } footer > :global(div) { flex: 1; } footer > :global(.testo-b) { flex: none; padding: 0 6px; }
+  .salmone section { background: var(--salmone); } .salmone { --riga: var(--salmone-riga); --incavo: var(--salmone-riga); } .salmone .giu { background: linear-gradient(transparent, var(--salmone) 75%); }
+  @keyframes entra { from { opacity: 0; transform: translateX(10px); } }
 </style>

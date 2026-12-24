@@ -11,5 +11,5 @@
 <style>
   .testata { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 0 8px; border-bottom: 3px double var(--testo); margin-bottom: 4px; } .testata b { font: 700 36px/1 var(--stampa); letter-spacing: -.02em; }
   article { padding: 14px 0 6px; border-bottom: 1px solid var(--riga); break-inside: avoid; } article:last-child { border: 0; } small { font-size: 14px; font-weight: 650; color: var(--accento); } h3 { font: 650 21px/1.18 var(--stampa); margin: 2px 0 6px; } .grande h3 { font-size: 31px; line-height: 1.06; letter-spacing: -.01em; } p { font: 400 18px/1.42 var(--stampa); } .sotto { flex-wrap: wrap; gap: 0 16px; }
-  @media (min-width: 640px) and (orientation: landscape) { .colonne { columns: 2; column-gap: 26px; } }
+  @media all { .colonne { columns: 2; column-gap: 26px; } }
 </style>

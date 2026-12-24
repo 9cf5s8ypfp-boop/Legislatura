@@ -13,14 +13,14 @@
   });
   const raggio = $derived((voto?.ramo ?? ramo) == "camera" ? 4.1 : 5.6);
 </script>
-<svg viewBox="0 0 400 212" role="img" aria-label={voto ? `${voto.si} sì, ${voto.no} no, ${voto.ast} astenuti` : "I seggi per partito"}>
+<svg viewBox="0 0 400 214" role="img" aria-label={voto ? `${voto.si} sì, ${voto.no} no, ${voto.ast} astenuti` : "I seggi per partito"}>
   {#each seggi as s}
-    <circle cx={s.x} cy={s.y} r={raggio} fill={voto ? (s.v == "si" ? "var(--bene)" : s.v == "no" ? "var(--male)" : "transparent") : umori ? (umori[s.id] == "si" ? "var(--testo)" : umori[s.id] == "forse" ? "var(--forse)" : "var(--riga)") : chiaro ? s.c : acceso(s.c)} stroke={s.v == "ast" ? "var(--muto)" : "none"} opacity={evidenzia.length && !evidenzia.includes(s.id) ? 0.28 : 1} />
+    <circle cx={s.x} cy={s.y} r={raggio} fill={voto ? (s.v == "si" ? "var(--bene)" : s.v == "no" ? "var(--male)" : "transparent") : umori ? (umori[s.id] == "si" ? "var(--c-accento)" : umori[s.id] == "forse" ? "#d9a429" : "#c5cfdb") : chiaro ? s.c : acceso(s.c)} stroke={s.v == "ast" ? "var(--muto)" : "none"} opacity={evidenzia.length && !evidenzia.includes(s.id) ? 0.28 : 1} />
   {/each}
-  <text x="200" y="192" text-anchor="middle" class="num">{centro ?? (voto ? voto.si : seggi.filter((s) => evidenzia.includes(s.id)).length)}</text>
-  <text x="200" y="209" text-anchor="middle" class="sotto">{sotto ?? (voto ? `ne servivano ${voto.serve}` : `maggioranza ${ramo == "camera" ? 201 : 103}`)}</text>
+  <text x="200" y="184" text-anchor="middle" class="num">{centro ?? (voto ? voto.si : seggi.filter((s) => evidenzia.includes(s.id)).length)}</text>
+  <text x="200" y="208" text-anchor="middle" class="sotto">{sotto ?? (voto ? `ne servivano ${voto.serve}` : `maggioranza ${ramo == "camera" ? 201 : 103}`)}</text>
 </svg>
 <style>
-  svg { width: 100%; max-width: 460px; display: block; margin: 0 auto; }
-  text { fill: var(--testo); font: 750 46px var(--serie); } .sotto { font: 500 13px var(--serie); fill: var(--muto); }
+  svg { width: 100%; display: block; margin: 0 auto; }
+  text { fill: var(--testo); font: 750 52px var(--serie); } .sotto { font: 600 18px var(--serie); fill: var(--muto); }
 </style>

@@ -9,35 +9,35 @@
   const parti = () => metti(nuovaPartita({ partito: chi, obiettivi: ob }));
 </script>
 <div class="tutto">
-  {#if passo == 0}
-    <section class="porta">
-      <svg viewBox="0 0 400 190" aria-hidden="true">{#each [0, 1, 2, 3, 4, 5, 6] as r}{#each Array.from({ length: 17 + r * 4 }) as _, i}{@const n = 16 + r * 4}{@const a = (Math.PI * i) / n}<circle cx={200 - Math.cos(a) * (76 + r * 18)} cy={188 - Math.sin(a) * (76 + r * 18)} r="4.6" opacity={0.35 + r * 0.09} />{/each}{/each}</svg>
-      <h1>Legislatura</h1>
-      <p>Maggio 2027. Camere sciolte, l’Italia torna alle urne in anticipo. Ogni scelta muove una rete di persone, idee e poteri, e la rete risponde.</p>
-      <div class="pila">
-        {#if salvataggio}<button class="b primo" onclick={() => metti(salvataggio)}>Continua: {salvataggio.io.nome}, {data(salvataggio.mese)}</button>{/if}
-        {#if salvataggio && conferma}<p class="poco">La partita salvata sarà sostituita appena ne cominci un’altra.</p><button class="b" onclick={() => (passo = 1)}>Sì, nuova partita</button>
+  <section class="scena">
+    {#if passo == 0 || !chi}<svg viewBox="0 0 400 190" aria-hidden="true">{#each [0, 1, 2, 3, 4, 5, 6] as r}{#each Array.from({ length: 17 + r * 4 }) as _, i}{@const n = 16 + r * 4}{@const a = (Math.PI * i) / n}<circle cx={200 - Math.cos(a) * (76 + r * 18)} cy={188 - Math.sin(a) * (76 + r * 18)} r="4.6" fill={i < n * 0.45 ? "#c9525d" : i > n * 0.55 ? "#6f93c9" : "#d9b45c"} />{/each}{/each}</svg><p class="data">Maggio 2027</p>
+    {:else}{@const x = PROTAGONISTI.find((y) => y.partito == chi)!}<i class="segno" style:background={P(chi).colore}></i><h2>{x.nome}</h2><p>{P(chi).nome}</p><p class="prof">{x.profilo}</p><p>Sfida {x.sfida}</p>{/if}
+  </section>
+  <section class="destra">
+    {#if passo == 0}
+      <h1 class="nome">Legislatura</h1>
+      <p class="apre">Camere sciolte, l’Italia torna alle urne in anticipo. Ogni scelta muove una rete di persone, idee e poteri, e la rete risponde.</p>
+      <footer>
+        {#if salvataggio && !conferma}<button class="b primo" onclick={() => metti(salvataggio)}>Continua: {salvataggio.io.nome}, {data(salvataggio.mese)}</button>{/if}
+        {#if salvataggio && conferma}<p class="poco">La partita salvata sarà sostituita appena ne cominci un’altra.</p><button class="b primo" onclick={() => (passo = 1)}>Sì, nuova partita</button><button class="b" onclick={() => (conferma = false)}>No</button>
         {:else}<button class="b" class:primo={!salvataggio} onclick={() => (salvataggio ? (conferma = true) : (passo = 1))}>Nuova partita</button>{/if}
-      </div>
-    </section>
-  {:else if passo == 1}
-    <section class="pila">
-      <button class="testo-b" onclick={() => (passo = 0)}>Indietro</button><h1>Chi vuoi essere?</h1>
-      <p class="poco muto">Guidi un partito fino al voto. Dagli italiani dipende se poi sarai al governo o all’opposizione.</p>
-      <div class="lista">{#each PROTAGONISTI as p}<button aria-pressed={chi == p.partito} class="chi" onclick={() => { chi = p.partito; passo = 2; }}><i style:background={P(p.partito).colore}></i><span><b>{p.nome}</b><small>{P(p.partito).nome}. {IDEE[p.partito]!.corrente}</small><em>{p.profilo}</em><small>Sfida <b>{p.sfida}</b>{p.sfida == "estrema" ? ": si comincia quasi sempre dall’opposizione" : ""}</small></span></button>{/each}</div>
-    </section>
-  {:else}
-    <section class="pila">
-      <button class="testo-b" onclick={() => (passo = 1)}>Indietro</button><h1>Che cosa vuoi cambiare?</h1><p class="muto">Scegli fino a sei obiettivi. Servono a misurare il tuo progetto e non ti impediscono nulla.</p>
-      <div class="ob">{#each voci as [k, n, c]}<button aria-pressed={ob.includes(k)} disabled={ob.length > 5 && !ob.includes(k)} onclick={() => scambia(k)}><b>{n}</b><small>{c}</small></button>{/each}</div>
-      <div class="fondo"><button class="b primo" onclick={parti}>{ob.length ? `Comincia con ${ob.length} ${ob.length == 1 ? "obiettivo" : "obiettivi"}` : "Comincia senza obiettivi"}</button></div>
-    </section>
-  {/if}
+      </footer>
+    {:else if passo == 1}
+      <h1>Chi vuoi essere?</h1>
+      <div class="corpo lista chi1">{#each PROTAGONISTI as p}<button aria-pressed={chi == p.partito} class="chi riga" class:scelto={chi == p.partito} onclick={() => (chi = p.partito)}><i style:background={P(p.partito).colore}></i><span class="cresce"><b>{p.nome}</b><small>{P(p.partito).nome}. {IDEE[p.partito]!.corrente}</small></span><span class="sfida">{p.sfida}</span></button>{/each}</div>
+      <footer><button class="b primo" disabled={!chi} onclick={() => (passo = 2)}>{chi ? `Gioca con ${PROTAGONISTI.find((y) => y.partito == chi)!.nome}` : "Scegli chi guidare"}</button><button class="b" onclick={() => (passo = 0)}>Indietro</button></footer>
+    {:else}
+      <h1>Che cosa vuoi cambiare?</h1><p class="poco muto">Fino a sei obiettivi. Misurano il tuo progetto, non ti impediscono nulla.</p>
+      <div class="corpo ob">{#each voci as [k, n, c]}<button aria-pressed={ob.includes(k)} disabled={ob.length > 5 && !ob.includes(k)} onclick={() => scambia(k)}><b>{n}</b><small>{c}</small></button>{/each}</div>
+      <footer><button class="b primo" onclick={parti}>{ob.length ? `Comincia con ${ob.length} ${ob.length == 1 ? "obiettivo" : "obiettivi"}` : "Comincia senza obiettivi"}</button><button class="b" onclick={() => (passo = 1)}>Indietro</button></footer>
+    {/if}
+  </section>
 </div>
 <style>
-  .tutto { max-width: 620px; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); }
-  .porta { min-height: calc(100dvh - 40px); display: flex; flex-direction: column; justify-content: center; gap: 22px; } .porta svg { width: 100%; fill: var(--accento); } .porta h1 { font-size: clamp(42px, 13vw, 66px); font-weight: 800; line-height: .95; } .porta p { font-size: 18px; max-width: 34em; }
-  .chi { display: flex; gap: 12px; align-items: stretch; } .chi i { width: 6px; border-radius: 3px; flex: none; } .chi span { display: grid; gap: 2px; } small { font-size: 14px; color: var(--muto); display: block; } em { font-style: normal; font-size: 15px; }
-  .ob { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .ob button { background: var(--carta); border-radius: 12px; padding: 11px 13px; border: 2px solid transparent; min-height: 74px; display: grid; align-content: start; } .ob button[aria-pressed="true"] { border-color: var(--accento); background: var(--incavo); } .ob button:disabled { opacity: .5; }
-  .fondo { position: sticky; bottom: 0; padding: 12px 0 calc(8px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--fondo) 30%); }
+  .tutto { grid-column: 1 / -1; grid-row: 1 / -1; display: grid; grid-template-columns: 42% minmax(0, 1fr); gap: 20px; min-height: 0; padding-top: calc(12px + var(--st)); }
+  .scena { background: #14243a; color: #fff; margin: -40px 0 -40px -120px; padding: 40px 28px 40px 120px; display: flex; flex-direction: column; justify-content: center; gap: 6px; } .scena svg { width: 100%; } .scena h2 { font-size: 36px; } .data { font: 700 26px/1 var(--titoli); text-align: center; color: #d9b45c; margin-top: 14px; } .segno { width: 46px; height: 6px; border-radius: 3px; margin-bottom: 8px; } .prof { font-size: 18px; margin: 8px 0; }
+  .destra { display: flex; flex-direction: column; min-height: 0; background: #fff; border-radius: 8px; padding: 14px 18px 12px; } h1 { margin-bottom: 6px; } .nome { font-size: 64px; margin: auto 0 0; } .apre { font-size: 19px; line-height: 1.36; margin: 8px 0 auto; max-width: 30em; }
+  .chi1 { display: block !important; } .corpo { flex: 1; min-height: 0; overflow-y: auto; align-content: start; } footer { display: flex; gap: 8px; padding-top: 10px; align-items: center; } footer .b { flex: 1; } footer .primo { flex: 1.6; } footer p { flex: 1.4; }
+  .chi i { width: 6px; align-self: stretch; border-radius: 3px; flex: none; } .chi.scelto { box-shadow: none; clip-path: none; } small { font-size: 15px; line-height: 1.22; color: var(--muto); display: block; } .sfida { font-weight: 650; font-size: 15px; }
+  .ob { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; grid-auto-rows: max-content; } .ob button { background: #f1f4f8; border-radius: 7px; padding: 8px 10px; min-height: 58px; display: grid; align-content: start; } .ob button[aria-pressed="true"] { background: #1d3557; color: #fff; } .ob button[aria-pressed="true"] small { color: #c9d5e4; } .ob button:disabled { opacity: .5; }
 </style>

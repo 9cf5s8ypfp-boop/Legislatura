@@ -5,4 +5,4 @@
   const dopo = (t: Tattica) => { const n = structuredClone(S), i = n.iter.find((x) => x.legge == legge)!; n.contro!.linee[legge] = { l: t.id, dal: n.mese }; return cento(passera(n, i)); }, oggi = $derived(it ? cento(passera(S, it)) : 0);
 </script>
 {#if it}<div class="pila stretta">{#each tattiche(S, it) as t (t.id)}<button class="scheda" disabled={!!t.no || (t.tipo != "libera" && !quale(S, t.tipo))} onclick={() => { fai((S) => scegliLineaSu(S, legge, t.id)); fatto(); }}><span class="riga"><b class="cresce">{t.nome}</b>{#if t.id != "contro" && Math.abs(dopo(t) - oggi) >= 1}<small class="num {dopo(t) < oggi ? 'si' : 'no'}">passa al {dopo(t)}%</small>{/if}</span><p class="poco">{t.no ?? t.cosa}</p>{#if !t.no && t.tipo != "libera"}<p class="poco muto">Costa {conCosa(S, t.tipo)}</p>{/if}</button>{/each}</div>{/if}
-<style> .pila { margin-top: 10px; } .scheda { border: 1px solid var(--riga); } small { font-size: 14.5px; } </style>
+<style> .pila { margin-top: 4px; } small { font-size: 14.5px; } </style>

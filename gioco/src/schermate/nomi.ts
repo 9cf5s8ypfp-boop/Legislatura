@@ -15,6 +15,6 @@ const spento = (c: string, q = 0.24) => { const v = rgb(c), m = (v[0]! + v[1]! +
 const memo = new Map<string, string>(); const una = (k: string, f: () => string) => { let x = memo.get(k); if (!x) memo.set(k, (x = f())); return x; };
 /** Sotto una scritta bianca. */
 export const pieno = (c: string) => (c[0] != "#" ? c : una("p" + c, () => { let v = spento(c); while (1.05 / (luce(v) + 0.05) < 4.5) v = v.map((x) => x * 0.95); return esa(v); }));
-/** Sullo sfondo scuro della notte del voto. */
-export const acceso = (c: string) => (c[0] != "#" ? c : una("a" + c, () => { let v = spento(c, 0.2); while (luce(v) < 0.2) v = v.map((x) => x + (255 - x) * 0.07); return esa(v); }));
+/** Sulla scheda bianca: spento quanto basta per stare con gli altri, mai così chiaro da sparire. */
+export const acceso = (c: string) => (c[0] != "#" ? c : una("a" + c, () => { let v = spento(c, 0.16); while (luce(v) > 0.5) v = v.map((x) => x * 0.95); return esa(v); }));
 export const minus = (t: string) => t[0]!.toLowerCase() + t.slice(1);
