@@ -5,16 +5,22 @@ import { campana, caso, somma, tra } from "./caso";
 import { distanza } from "./parlamento";
 import { scarto } from "./rete";
 import { nazionale, postiPer, segnoFisso, spinge, voteTerritori, type Spinte, type Voti } from "./territori";
+import { pesoAlternativa } from "./fatica";
+import { vantaggio } from "./ordine";
 import type { Gruppo, Nodo, Partito, Posizione, Risultato, Stato, Voce } from "./tipi";
 
 export { SISTEMI } from "../contenuti/sistemi";
 export const affinita = (p: Posizione, g: Posizione) => -((p.e - g.e) ** 2 + (p.u - g.u) ** 2 * 0.7 + (p.s - g.s) ** 2 * 0.9 + (p.a - g.a) ** 2 * 0.5 + (p.d - g.d) ** 2 * 0.4) / 170;
 /** Voti di ogni partito in un gruppo, prima di normalizzare. */
-function pesoIn(S: Stato, p: Partito, g: Gruppo): number {
+interface Campo { alt: number; van: number }
+const campo = (S: Stato): Campo => ({ alt: pesoAlternativa(S), van: vantaggio(S) });
+function pesoIn(S: Stato, p: Partito, g: Gruppo, C: Campo): number {
   const j = S.giudizio[g] - 45, dentro = S.governo.partiti.includes(p.id);
   let e = 0;
   if (dentro) e = j * (p.id == S.governo.partiti[0] ? 0.027 : 0.017) * (S.governo.tecnico ? 0.5 : 1);
   else e = -j * (p.antisistema ? 0.014 : 0.006);
+  if (dentro) e += C.van; /* dove le garanzie sono deboli il campo è inclinato verso chi governa */
+  else { e -= (S.ricordi?.[p.id]?.[g] ?? 0) * 0.011; if (C.alt) e += p.id == S.io.partito ? C.alt : p.polo && p.polo == S.partiti[S.io.partito]!.polo ? C.alt * 0.6 : 0; }
   e += onda_(S, p);
   return p.base * Math.exp(affinita(p.pos, GRUPPI[g].pos) + p.spinta + e);
 }
@@ -24,16 +30,16 @@ export function affluenza(S: Stato, g: Gruppo) { return tra(GRUPPI[g].vota + (S.
 /** Intenzioni di voto in percentuale. */
 export function intenzioni(S: Stato): Record<string, number> {
   const q: Record<string, number> = {}, ps = Object.values(S.partiti);
-  for (const p of ps) q[p.id] = 0;
+  const C = campo(S); for (const p of ps) q[p.id] = 0;
   for (const g in GRUPPI) {
-    const k = g as Gruppo, w = GRUPPI[k].peso * affluenza(S, k), l = ps.map((p) => pesoIn(S, p, k)), t = somma(l);
+    const k = g as Gruppo, w = GRUPPI[k].peso * affluenza(S, k), l = ps.map((p) => pesoIn(S, p, k, C)), t = somma(l);
     ps.forEach((p, i) => (q[p.id]! += (w * l[i]!) / t));
   }
   const t = somma(Object.values(q)); for (const p in q) q[p] = (q[p]! / t) * 100;
   return q;
 }
 export function votoGruppo(S: Stato, g: Gruppo): Record<string, number> {
-  const ps = Object.values(S.partiti), l = ps.map((p) => pesoIn(S, p, g)), t = somma(l);
+  const ps = Object.values(S.partiti), C = campo(S), l = ps.map((p) => pesoIn(S, p, g, C)), t = somma(l);
   return Object.fromEntries(ps.map((p, i) => [p.id, (l[i]! / t) * 100]));
 }
 export interface Blocco { id: string; partiti: string[]; voti: number }
@@ -95,6 +101,7 @@ export const quotaCollegi = (sistema: string) => ({ mattarellum: 0.75, rosatellu
 export interface Riparto { tot: Voti; uni: Vinto[]; prop: Voti }
 /** Dai voti ai seggi. Con i collegi uninominali servono anche i voti di ogni collegio e il dado di quella notte. */
 export function ripartisci(S: Stato, sistema: string, q: Voti, n: number, V?: Record<string, Voti>, dado = 0): Riparto {
+  if (S.regole.includes("acerbo")) { const prop = conQuota(S, q, n, blocchi(S, q)[0]!, Math.ceil((n * 2) / 3)); return { tot: prop, uni: [], prop }; }
   const u = Math.round(n * quotaCollegi(sistema));
   if (u) {
     const uni = collegi(S, q, V ?? voteTerritori(S, q), dado, u, sistema == "doppioturno" ? "turno" : sistema == "alternativo" ? "alternativo" : "secco"), vinti: Voti = {}; for (const x of uni) vinti[x.p] = (vinti[x.p] ?? 0) + 1;

@@ -25,7 +25,7 @@ const punti = (v: number) => v.toFixed(1).replace(".", ",") + " punti";
 export const voteRegioni = (S: Stato, q: Voti): Record<string, Voti> => regionali(voteTerritori(S, q));
 const capofila = (S: Stato, b: Blocco, q: Voti) => S.partiti[b.partiti.reduce((x, y) => ((q[x] ?? 0) >= (q[y] ?? 0) ? x : y))]!;
 /** Il nome di uno schieramento, con l'articolo. */
-export const nomeBlocco = (S: Stato, b: Blocco, q: Voti) => (b.partiti.length < 2 ? capofila(S, b, q).nome : b.id == "cl" ? "il centrosinistra" : b.id == "cd" ? "il centrodestra" : `l’alleanza di ${capofila(S, b, q).leader}`);
+export const nomeBlocco = (S: Stato, b: Blocco, q: Voti) => (S.coalizione?.nome && b.partiti.length > 1 && b.partiti.includes(S.io.partito) ? S.coalizione.nome : b.partiti.length < 2 ? capofila(S, b, q).nome : b.id == "cl" ? "il centrosinistra" : b.id == "cd" ? "il centrodestra" : `l’alleanza di ${capofila(S, b, q).leader}`);
 export const grande = (t: string) => t[0]!.toUpperCase() + t.slice(1);
 export const coloreBlocco = (S: Stato, b: Blocco, q: Voti) => capofila(S, b, q).colore;
 export const seggiDi = (b: Blocco, s: Voti) => somma(b.partiti.map((p) => s[p] ?? 0));

@@ -3,6 +3,8 @@ import { LEGGI } from "../contenuti/leggi";
 import { campana, logistica, oltre, somma, tra } from "./caso";
 import { FORZE } from "./paese";
 import { gradimento, mancanti } from "./leggi";
+import { affanno } from "./fatica";
+import { compattezza } from "./coalizione";
 import { GRUPPI } from "../contenuti/paese";
 import { VERSI } from "../contenuti/idee";
 import type { Asse, Assi, Iter, Legge, Partito, Posizione, Stato, Voce, Voto } from "./tipi";
@@ -33,6 +35,7 @@ export function accordo(p: Partito, L: Legge, it: { forza: Iter["forza"]; resto:
   let v = tra(vicinanza(pos, assi, f.assi * it.resto), -5, 3);
   if (p.idea.vuole.includes(L.id)) v += 1.8 * segno;
   if (p.idea.mai.includes(L.id)) v -= 4.2 * segno;
+  if (L.svolta && L.svolta > 1 && segno > 0) v = Math.min(v, 0); /* nessuna idea politica rappresentata qui chiede di chiudere la democrazia */
   return v;
 }
 /** Il favore di un partito verso una legge, voce per voce. */
@@ -57,12 +60,16 @@ export function favore(S: Stato, p: Partito, it: Iter): { v: number; ala: number
   /* Un alleato d'accordo con la legge non la affossa: segnala il problema, ma resta. Chi è già contrario ne approfitta. */
   const mn = mancanti(S, it), soldi = mn.some((x) => x.chiave == "soldi");
   if (mn.length) m.push({ testo: soldi ? "Mancano i soldi" + (mn.length > 1 ? ` e altre ${mn.length - 1} condizioni` : "") : mn.length == 1 ? "Manca una precondizione" : `Mancano ${mn.length} precondizioni`, v: -(mn.length * (idea > 1 ? 0.62 : dentro ? 1.05 : 1.1) + (soldi ? 0.8 : 0)) });
+  if (L.svolta && !it.abroga) { const paura = L.svolta * (suo ? 0.7 : p.nato > -99 && p.antisistema ? 0.5 : dentro ? 1.25 : 1.6); m.push({ testo: "Teme per le garanzie democratiche", v: -paura }); }
+  const ratifica = dentro && S.ordine ? Math.max(0, 48 - S.ordine.g.camere) * 0.09 : 0; if (ratifica > 0.2) m.push({ testo: "Un Parlamento debole ratifica", v: ratifica });
+  const fretta = it.autore == "io" && dentro && !it.abroga ? affanno(S) : 0; if (fretta > 0) m.push({ testo: "Troppe riforme insieme", v: -Math.min(1.8, fretta * 0.2) });
   /* il patto firmato alla nascita del governo vale anche in aula */
   const patto = it.autore == "io" && !it.abroga && dentro ? S.patti?.find((x) => x.stato == "aperto" && x.legge == L.id) : undefined;
   if (patto && patto.tipo == "fai") m.push({ testo: "È scritta nel patto di governo", v: patto.p == p.id ? 1.5 : 0.8 }); else if (patto && patto.p == p.id) m.push({ testo: "Avevi promesso di non farla", v: -2.2 });
   const cons = consenso(S);
   if (dentro && Math.abs(cons - 44) > 2) m.push({ testo: cons > 44 ? "Il governo è popolare" : "Il governo è in calo", v: tra((cons - 44) * 0.05, -1.2, 0.7) });
   if (it.concessioni[p.id]) m.push({ testo: it.concessioni[p.id]! > 0 ? "Ha ottenuto qualcosa" : "Si è sentito ignorato", v: it.concessioni[p.id]! });
+  const uniti = it.autore == "io" && !it.abroga ? compattezza(S, p, L.id) : 0; if (uniti) m.push({ testo: uniti >= 1 ? "Ha promesso un voto compatto" : "Disciplina di coalizione", v: uniti >= 1 ? 2.6 : 0.5 });
   if (it.fiducia) m.push({ testo: dentro ? "C’è la fiducia: chi vota no fa cadere il governo" : "C’è la fiducia", v: dentro ? (mai ? 1.2 : 2.1) : -1.6 });
   const v = somma(m.map((x) => x.v)), pos = { ...p.pos }; for (const a in p.idea.ala[2]) pos[a as Asse] = tra(pos[a as Asse] + p.idea.ala[2][a as Asse]!, -10, 10);
   /* l'ala interna vota con le proprie idee; più il partito è unito, più si allinea */

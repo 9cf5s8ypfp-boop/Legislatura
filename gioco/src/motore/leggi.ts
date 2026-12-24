@@ -4,6 +4,8 @@ import { POTERI, VOCI, MINISTERI, GRUPPI } from "../contenuti/paese";
 import { tra } from "./caso";
 import { quadro, tenuta, tettoDeficit } from "./conti";
 import { FORZE } from "./paese";
+import { clima } from "./ordine";
+import { affanno } from "./fatica";
 import type { Area, Copertura, Forza, Gruppo, InVigore, Iter, Legge, Stato, Via, Voce } from "./tipi";
 
 export const VIE: Record<Via, { nome: string; cosa: string }> = {
@@ -45,6 +47,7 @@ export function requisiti(S: Stato, b: Bozza): Requisito[] {
     if (x.t == "potere") { const s = x.v + f.soglia * 0.7, v = S.poteri[x.k] + (P["potere:" + x.k] ?? 0); r.push({ chiave: "potere:" + x.k, nome: "Accordo: " + POTERI[x.k].nome.toLowerCase(), ok: v >= s, vale: v, serve: s, come: "Apri un tavolo prima di andare in aula", conseguenza: x.k == "sindacati" ? "Scioperi e modifiche in aula" : x.k == "regioni" ? "Ricorsi e applicazione a macchia di leopardo" : x.k == "bruxelles" ? "Procedura di infrazione e fondi fermi" : x.k == "magistratura" ? "Ricorsi e giudici che la applicano a fatica" : x.k == "quirinale" ? "Rinvio alle Camere" : x.k == "imprese" ? "Investimenti fermi e pressione sugli alleati" : "Una campagna contro di te", preparabile: true }); }
     if (x.t == "voce") { const s = x.v + f.soglia * 0.5, v = S.voci[x.k] + (P["voce:" + x.k] ?? 0); r.push({ chiave: "voce:" + x.k, nome: VOCI[x.k].nome + " abbastanza solida", ok: v >= s, vale: v, serve: s, come: "Migliora prima questa voce, oppure prova la legge in poche province", conseguenza: "Mancano le basi: l’effetto si dimezza", preparabile: true }); }
     if (x.t == "paese") { const s = x.v + f.soglia * 0.6, v = 48 + gradimento(L, b.forza) * 9 + (S.voci.fiducia - 41) * 0.4 - (S.correnti.polar - 57) * 0.15 + (P.paese ?? 0); r.push({ chiave: "paese", nome: "Paese convinto", ok: v >= s, vale: v, serve: s, come: "Spiega la legge nelle piazze e in televisione", conseguenza: "Proteste, e il consenso scende", preparabile: true }); }
+    if (x.t == "clima") { const v = clima(S) + (P.clima ?? 0); r.push({ chiave: "clima", nome: "Un Paese pronto alla svolta", ok: v >= x.v, vale: v, serve: x.v, come: "Una campagna sulla paura scalda il Paese, e alza polarizzazione e rabbia", conseguenza: "Il Paese reagisce: argini, piazze e alleati si mettono di traverso", preparabile: true }); }
     if (x.t == "spread") r.push({ chiave: "spread", nome: "Mercati tranquilli", ok: S.conti.spread <= x.v, vale: S.conti.spread, serve: x.v, come: "Riduci il deficit e tieni unita la maggioranza", conseguenza: "Lo spread sale ancora", preparabile: false });
     if (x.t == "legge") { const c = S.vigore.find((v) => v.legge == x.k); r.push({ chiave: "legge:" + x.k, nome: "Prima: " + (LEGGI[x.k]?.nome ?? x.k), ok: !!c && c.attuata > 0.5, vale: c ? c.attuata * 100 : 0, serve: 50, come: "Approva e fai funzionare prima quella legge", conseguenza: "Manca il pezzo su cui poggia: funziona a metà", preparabile: false }); }
   }
@@ -63,10 +66,12 @@ export function resaPrevista(S: Stato, b: Bozza): number {
     else if (m.chiave == "potere:regioni" || m.chiave == "potere:bruxelles" || m.chiave == "potere:magistratura") v -= 0.18;
     else if (m.chiave.startsWith("potere")) v -= 0.1;
     else if (m.chiave == "paese") v -= 0.05;
+    else if (m.chiave == "clima") v -= 0.25;
   }
   if (b.via == "delega") v += 0.1;
   if (b.via == "decreto") v -= 0.08;
   if (L.taglia == 3) v -= 0.04;
+  if (!b.abroga) v -= Math.min(0.35, affanno(S) * 0.035); /* chi corre troppo si trova uffici e Camere senza fiato */
   return tra(v + (capacita(S, L.area) - 45) * 0.004, 0.15, 1.1);
 }
 /** Forza politica necessaria per presentarla. */
@@ -78,6 +83,7 @@ export const PREPARA = 4;
 export function guadagnoPrep(S: Stato, chiave: string): number {
   if (chiave.startsWith("potere:")) return 7 + (S.poteri[chiave.slice(7) as keyof Stato["poteri"]] > 40 ? 2 : 0);
   if (chiave == "uffici") return 8;
+  if (chiave == "clima") return 6;
   if (chiave == "paese") return 6 + (S.poteri.stampa - 45) * 0.08;
   return 5;
 }

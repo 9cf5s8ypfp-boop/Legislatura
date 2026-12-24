@@ -36,7 +36,12 @@ export type Precondizione =
   | { t: "voce"; k: Voce; v: number }
   | { t: "paese"; v: number }
   | { t: "spread"; v: number }
+  | { t: "clima"; v: number }
   | { t: "legge"; k: string };
+
+/** Le sei garanzie che tengono in piedi una democrazia, da 0 a 100. */
+export type Garanzia = "voto" | "camere" | "giudici" | "parola" | "piazza" | "divise";
+export type Livello = 0 | 1 | 2 | 3;
 
 export interface Legge {
   id: string;
@@ -70,7 +75,13 @@ export interface Legge {
   /** Cambia la legge elettorale. */
   sistema?: string;
   /** Regola speciale letta dal motore. */
-  regola?: "referendum" | "sfiducia" | "monocamerale" | "premierato" | "sedicenni";
+  regola?: "referendum" | "sfiducia" | "monocamerale" | "premierato" | "sedicenni" | "acerbo" | "rinvio" | "listaunica";
+  /** Effetti sulle garanzie democratiche, quando la legge è a regime. */
+  ordine?: Partial<Record<Garanzia, number>>;
+  /** Quanto sposta il peso dello Stato nell'economia. */
+  pubblico?: number;
+  /** Le leggi che possono cambiare la forma della Repubblica: 1 strappo, 2 svolta, 3 rottura. */
+  svolta?: 1 | 2 | 3;
   /** Leggi che non possono convivere con questa. */
   contro?: string[];
 }
@@ -175,6 +186,8 @@ export interface Partito {
   /** Ultima richiesta rimasta aperta. */
   richiesta?: { voce: Voce; scade: number };
   ultimatum?: number;
+  /** partito della storia d’Italia tornato in vita */
+  storico?: string;
 }
 
 export type Forza = "prudente" | "piena" | "radicale";
@@ -344,7 +357,19 @@ export interface Fazione { nome: string; capo: string; peso: number; base: numbe
 export interface Ritratto { m: number; voci: Record<Voce, number>; correnti: Record<Corrente, number>; debito: number; spread: number; lavoro: number; statistiche: Stato["statistiche"]; voti: Record<string, number>; partiti: string[]; regioni: number }
 export interface Capitolo { n: number; titolo: string; dal: number; al: number; parti: { t: string; x: string }[] }
 
+/** Il nome è libero; la linea comune e le regole hanno un prezzo e un effetto. */
+export interface Coalizione { nome?: string; /** quando il nome è cambiato l'ultima volta e quante volte */ dal?: number; cambi?: number; toni?: Assi; temi: Voce[]; livelli?: Partial<Record<Voce, number>>; temiDal?: number; stile: "libera" | "collegiale" | "disciplina"; stileDal?: number }
+
+/** Dove si trova la Repubblica: garanzie, peso dello Stato, forma di governo, forza di chi resiste. */
+export interface Ordine { g: Record<Garanzia, number>; spinte: Partial<Record<Garanzia, number>>; pubblico: number; livello: Livello; dal: number; resistenza: number; storia: { m: number; nome: string }[] }
+/** La forma di governo di un altro Paese; `crisi` dice che si sta indebolendo. */
+export interface RegimeEstero { l: Livello; tipo?: string; dal: number; crisi?: boolean }
+export type IdDossier = "palestina" | "nato";
+
 export type Momento =
+  | { t: "squadra" }
+  | { t: "svolta"; da: Livello; a: Livello; nome: string; tipo?: "plebiscito" | "liberazione"; n?: number }
+  | { t: "tappa"; d: IdDossier; id: string }
   | { t: "giornale"; numero: Articolo[]; mese: number }
   | { t: "vicenda"; id: string }
   | { t: "voto"; voto: Voto; legge: string; esito: string }
@@ -441,4 +466,15 @@ export interface Stato {
   fazioni?: Fazione[];
   ritratto?: Ritratto;
   capitoli?: Capitolo[];
+  ordine?: Ordine;
+  regimi?: Record<string, RegimeEstero>;
+  /** la linea scelta su ogni grande questione e il punto a cui è arrivata */
+  linee?: Record<IdDossier, { id: string; dal: number }>;
+  tappe?: Record<IdDossier, { id: string; dal: number; prima?: string[] }>;
+  /** la coalizione di chi gioca: nome scelto, temi in comune, regole tra alleati */
+  coalizione?: Coalizione;
+  /** chi ha promesso di votare compatto, e su quale legge */
+  compatti?: { p: string; legge: string }[];
+  /** che cosa ricordano gli elettori dei governi passati: partito, gruppo, delusione */
+  ricordi?: Record<string, Partial<Record<Gruppo, number>>>;
 }

@@ -7,10 +7,11 @@ import { pescaPesata, tra } from "./caso";
 import { distanza, haMaggioranza, vicinanza } from "./parlamento";
 import { conteQuirinale } from "./conte";
 import { accoda, anno, cade, fatto, media, nota, ricorda, ricordaTutti } from "./politica";
+import { clima, democrazia, GARANZIE, ordineDi, spingiOrdine } from "./ordine";
 import { NODI, scarto, spingi, valore } from "./rete";
 import type { Condizione, Effetto, Gruppo, Nodo, Potere, Scelta, Stato, Vicenda } from "./tipi";
 
-export const vera = (S: Stato, c: Condizione) => { const v = c.k == "leadership" ? S.io.leadership : valore(S, c.k as Nodo); return v >= (c.min ?? -1e9) && v <= (c.max ?? 1e9); };
+export const vera = (S: Stato, c: Condizione) => { const v = c.k == "leadership" ? S.io.leadership : c.k == "democrazia" ? democrazia(S) : c.k == "clima" ? clima(S) : c.k == "resistenza" ? (S.ordine?.resistenza ?? 0) : valore(S, c.k as Nodo); return v >= (c.min ?? -1e9) && v <= (c.max ?? 1e9); };
 /** Le vicende che nascono dalle regole: Quirinale ed Europa. */
 function quirinale(S: Stato): Vicenda {
   const pos = media(S, S.governo.partiti), lato = pos.s + pos.e > 0 ? "d" : "s", e = (x: [string, string, number]) => anno(S) - x[2] < 82 && anno(S) - x[2] >= 50 && !S.usati["ex:" + x[0]] && x[0] != S.presidente.nome;
@@ -60,6 +61,8 @@ export function rispondi(S: Stato, id: string, i: number): { ok: boolean; esito:
   if (c.speciale) speciale(S, c.speciale, ok, i, r.esito); nota(S, `${V.titolo}: ${c.nome.toLowerCase()}.`); return { ok, esito: r.esito };
 }
 function speciale(S: Stato, k: string, ok: boolean, i: number, esito: string) {
+  if (k.startsWith("ordine:")) { const [, g, n] = k.split(":"); for (const x of g == "tutto" ? Object.keys(GARANZIE) : [g!]) spingiOrdine(S, x as keyof typeof GARANZIE, +n!); return; }
+  if (k.startsWith("resiste:")) { const o = ordineDi(S); o.resistenza = tra(o.resistenza + +k.slice(8), 0, 100); return; }
   const io = S.partiti[S.io.partito]!;
   if (k.startsWith("pres:")) { const [, a, b] = k.split(":"), n = ok ? a! : (b ?? a!); S.usati["ex:" + n] = S.mese; accoda(S, conteQuirinale(S, n, ok ? (["mio", "largo", "stallo"] as const)[i]! : "franchi", esito, a)); S.presidente = { nome: n, dal: S.mese }; fatto(S, "presidente", 9, { leader: n, nodo: "quirinale" }); }
   if (k == "correggi") { const C = S.conti; for (const s of ["alt", "san", "inv"] as const) C.spese[s] -= 0.17; C.impulso -= 0.5; C.procedura = Math.max(1, C.procedura); C.correzione = S.mese; }

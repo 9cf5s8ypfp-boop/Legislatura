@@ -7,6 +7,7 @@ import { affluenza } from "./elezioni";
 import { attivaLegge, entraInVigore, gradimento, guadagnoPrep, mancanti, PREPARA, prezzo } from "./leggi";
 import { accordo, vota } from "./parlamento";
 import { reazioneEstera } from "./mondo";
+import { ordineDi, vantaggio } from "./ordine";
 import { cade, fatto, nota, ricorda, ricordaTutti } from "./politica";
 import { spingi } from "./rete";
 import type { Copertura, Forza, Gruppo, Iter, Nodo, Potere, Stato, Via } from "./tipi";
@@ -16,10 +17,10 @@ export const nomeIter = (it: Iter) => (it.abroga ? "Cancellare: " : "") + LEGGI[
 /** Prepara una precondizione. Una volta al mese per ognuna. */
 export function prepara(S: Stato, it: Iter, chiave: string): boolean {
   const k = `prep:${it.legge}:${chiave}`; if (S.capitale < PREPARA || S.usati[k] == S.mese) return false;
-  S.capitale -= PREPARA; S.usati[k] = S.mese; it.prep[chiave] = (it.prep[chiave] ?? 0) + guadagnoPrep(S, chiave); return true;
+  S.capitale -= PREPARA; S.usati[k] = S.mese; it.prep[chiave] = (it.prep[chiave] ?? 0) + guadagnoPrep(S, chiave); if (chiave == "clima") { spingi(S, "polar", 2.5); spingi(S, "rabbia", 1.5); spingi(S, "fiducia", -1.5); } return true;
 }
 export function inAula(S: Stato, it: Iter): string {
-  const c = prezzo(S, it); if (S.capitale < c) return "Non hai abbastanza forza politica"; S.capitale -= c; it.fase = "commissione"; it.mesi = 0; it.presentata = S.mese; if (!S.iter.includes(it)) S.iter.push(it);
+  const c = prezzo(S, it); if (S.capitale < c) return "Non hai abbastanza forza politica"; S.capitale -= c; it.fase = "commissione"; it.mesi = S.coalizione?.stile == "collegiale" && S.ruolo == "governo" ? -1 : 0; it.presentata = S.mese; if (!S.iter.includes(it)) S.iter.push(it);
   if (it.via == "decreto") {
     if (mancanti(S, it).some((m) => m.chiave == "urgenza")) { S.poteri.quirinale = tra(S.poteri.quirinale - 4, 3, 97); if (caso(S) < 0.6) { it.via = "ordinaria"; nota(S, `Il Quirinale rifiuta il decreto «${nomeIter(it)}».`); fatto(S, "decreto_no", 7, { legge: nomeIter(it), leader: S.presidente.nome, nodo: "quirinale" }); return "Il Presidente non firma: l’urgenza non c’è. La legge prosegue come disegno ordinario."; } }
     const v = entraInVigore(S, it, 0.35); subito(S, it, v.mancanti); it.fase = "camera"; it.mesi = -1; return "Il decreto è in vigore. Il Parlamento ha due mesi per convertirlo.";
@@ -52,6 +53,7 @@ function subito(S: Stato, it: Iter, man: string[]) {
     if (m == "potere:chiesa") { ricorda(S, "pen", -3, `La Chiesa contro «${L.nome}»`); spingi(S, "polar", 2); }
     if (m == "potere:stampa" || m == "potere:piattaforme") { ricordaTutti(S, -1.2, "Una campagna contro il governo"); spingi(S, "polar", 2); }
     if (m == "potere:movimenti") spingi(S, "conflitto", 5);
+    if (m == "clima") { spingi(S, "conflitto", 8); ricordaTutti(S, -2.5, `La paura per «${L.nome}»`); const o = ordineDi(S); if (o.livello < 2) o.resistenza += 6; }
     if (m == "uffici") ricordaTutti(S, -0.7, `«${L.nome}» promessa e non applicata`);
     if (m.startsWith("voce:") || m.startsWith("legge:")) ricordaTutti(S, -0.8, `«${L.nome}» senza le basi per funzionare`);
   }
@@ -59,12 +61,13 @@ function subito(S: Stato, it: Iter, man: string[]) {
 }
 function approva(S: Stato, it: Iter) {
   const L = LEGGI[it.legge]!; S.iter = S.iter.filter((x) => x != it);
-  if (it.abroga) { S.vigore = S.vigore.filter((v) => v.legge != it.legge); for (const k in L.poteri) spingi(S, k as Nodo, -L.poteri[k as Potere]! * 0.6); fatto(S, "abrogata", 7, { legge: L.nome }); nota(S, `Cancellata «${L.nome}».`); if (it.autore == "io") S.statistiche.approvate++; return; }
+  if (it.abroga) { S.vigore = S.vigore.filter((v) => v.legge != it.legge); if (L.regola) S.regole = S.regole.filter((r) => r != L.regola); for (const k in L.poteri) spingi(S, k as Nodo, -L.poteri[k as Potere]! * 0.6); fatto(S, "abrogata", 7, { legge: L.nome }); nota(S, `Cancellata «${L.nome}».`); if (it.autore == "io") S.statistiche.approvate++; return; }
   let v = attivaLegge(S, it.legge);
   if (!v) { v = entraInVigore(S, it); subito(S, it, v.mancanti); } else v.resto = it.resto;
   if (L.sistema) { S.sistema = L.sistema; S.vigore = S.vigore.filter((x) => x == v || !LEGGI[x.legge]!.sistema); }
   if (L.regola && !S.regole.includes(L.regola)) S.regole.push(L.regola);
-  if (L.corte && !L.costituzionale) { const p = L.corte * (it.forza == "radicale" ? 1.4 : it.forza == "prudente" ? 0.6 : 1) * (it.via == "decreto" ? 1.2 : 1); if (caso(S) < p) v.corte = S.mese + 7 + Math.floor(caso(S) * 12); }
+  if (L.regola == "rinvio") { S.scadenza += 24; S.regole = S.regole.filter((r) => r != "rinvio"); nota(S, "Le elezioni sono rinviate di due anni."); }
+  if (L.corte && !L.costituzionale) { const p = L.corte * tra((ordineDi(S).g.giudici - 15) / 55, 0, 1.3) * (it.forza == "radicale" ? 1.4 : it.forza == "prudente" ? 0.6 : 1) * (it.via == "decreto" ? 1.2 : 1); if (caso(S) < p) v.corte = S.mese + 7 + Math.floor(caso(S) * 12); }
   if (it.autore == "io") { S.statistiche.approvate++; if (v.mancanti.length) S.statistiche.forzate++; S.capitale = tra(S.capitale + 2, 0, 100); S.io.leadership = tra(S.io.leadership + (L.taglia == 3 ? 3 : 1), 0, 100); if (S.programma.includes(L.id)) { S.programma = S.programma.filter((x) => x != L.id); ricordaTutti(S, 1.5, "Una promessa mantenuta"); } }
   for (const p of Object.values(S.partiti)) if (p.richiesta && it.autore == "io" && (L.effetti[p.richiesta.voce] ?? 0) > 2) { p.richiesta = undefined; p.fiducia = tra(p.fiducia + 11, 0, 98); nota(S, `${p.nome} ottiene la risposta che chiedeva.`); }
   reazioneEstera(S, L.id);
@@ -95,8 +98,8 @@ export function avanzaIter(S: Stato) {
     if (!ultimo) { it.fase = it.fase == "camera" ? "senato" : it.fase == "senato" ? "camera2" : "senato2"; continue; }
     if (cost) { const due = (it.voti.camera?.si ?? 0) >= 267 && v.si >= 134; if (due) approva(S, it); else { it.fase = "referendum"; fatto(S, "ref_indetto", 7, { legge: LEGGI[it.legge]!.nome }); } continue; }
     /* la firma del Presidente non è scontata */
-    const soldi = mancanti(S, it).some((m) => m.chiave == "soldi"), risc = (soldi ? 0.32 : 0) + Math.max(0, 38 - S.poteri.quirinale) * 0.008;
-    if (mio && !S.usati["rinvio:" + it.legge] && caso(S) < risc) { S.usati["rinvio:" + it.legge] = S.mese; it.fase = "camera"; it.mesi = -1; it.concessioni = Object.fromEntries(Object.entries(it.concessioni).map(([k, x]) => [k, x * 0.6])); fatto(S, "rinvio", 8, { legge: LEGGI[it.legge]!.nome, leader: S.presidente.nome, motivo: soldi ? "mancano le coperture" : "ci sono dubbi di legittimità", nodo: soldi ? "deficit" : "quirinale" }); nota(S, `Il Quirinale rinvia «${LEGGI[it.legge]!.nome}» alle Camere.`); continue; }
+    const soldi = mancanti(S, it).some((m) => m.chiave == "soldi"), risc = (soldi ? 0.32 : 0) + Math.max(0, 38 - S.poteri.quirinale) * 0.008 + (LEGGI[it.legge]!.svolta && ordineDi(S).livello > 1 ? 0.35 : 0);
+    if (mio && !S.usati["rinvio:" + it.legge] && caso(S) < risc) { S.usati["rinvio:" + it.legge] = S.mese; it.fase = "camera"; it.mesi = -1; it.concessioni = Object.fromEntries(Object.entries(it.concessioni).map(([k, x]) => [k, x * 0.6])); fatto(S, "rinvio", 8, { legge: LEGGI[it.legge]!.nome, leader: S.presidente.nome, motivo: LEGGI[it.legge]!.svolta ? "tocca le garanzie della Costituzione" : soldi ? "mancano le coperture" : "ci sono dubbi di legittimità", nodo: soldi ? "deficit" : "quirinale" }); nota(S, `Il Quirinale rinvia «${LEGGI[it.legge]!.nome}» alle Camere.`); continue; }
     approva(S, it);
   }
   for (const v of [...S.vigore]) if (v.corte && S.mese >= v.corte) { v.corte = undefined; const L = LEGGI[v.legge]!; if (caso(S) < 0.45) { S.vigore = S.vigore.filter((x) => x != v); fatto(S, "corte", 8, { legge: L.nome, come: "la cancella", area: L.area, nodo: "magistratura" }); } else { v.resto *= 0.6; fatto(S, "corte", 7, { legge: L.nome, come: "ne cancella una parte", area: L.area, nodo: "magistratura" }); } if (v.autore == "io") { S.io.leadership = tra(S.io.leadership - 4, 0, 100); ricordaTutti(S, -1.4, "Una legge cancellata dalla Corte"); } nota(S, `La Corte costituzionale interviene su «${L.nome}».`); }
@@ -106,7 +109,7 @@ export function avanzaIter(S: Stato) {
 function consulta(S: Stato, legge: string, tipo: "costituzionale" | "abrogativo", it?: Iter, di?: string) {
   const L = LEGGI[legge]!; let piace = 0, tot = 0;
   for (const g in GRUPPI) { const G = GRUPPI[g as Gruppo], a = G.peso * affluenza(S, g as Gruppo), x = (L.gruppi[g as Gruppo] ?? 0) * 0.35 + (S.giudizio[g as Gruppo] - 47) * 0.045; piace += a * (1 / (1 + Math.exp(-x))); tot += a; }
-  const fav = tra((piace / tot) * 100 + campana(S) * 3 - (tipo == "costituzionale" ? 2.5 + (S.correnti.polar - 57) * 0.1 : 0), 12, 88), aff = tipo == "costituzionale" ? tra(56 + (S.correnti.polar - 57) * 0.5 + campana(S) * 4, 35, 75) : tra(33 + Math.abs(gradimento(L)) * 5 + (S.correnti.rabbia - 55) * 0.4 + campana(S) * 5, 16, 68);
+  const fav = tra((piace / tot) * 100 + campana(S) * 3 + vantaggio(S) * 18 - (tipo == "costituzionale" ? 2.5 + (L.svolta ?? 0) * 3 + (S.correnti.polar - 57) * 0.1 : 0), 12, 88), aff = tipo == "costituzionale" ? tra(56 + (S.correnti.polar - 57) * 0.5 + campana(S) * 4, 35, 75) : tra(33 + Math.abs(gradimento(L)) * 5 + (S.correnti.rabbia - 55) * 0.4 + campana(S) * 5, 16, 68);
   if (tipo == "costituzionale") { const passa = fav > 50; S.coda.push({ t: "referendum", legge, tipo, si: fav, affluenza: aff, passa }); if (passa && it) { approva(S, it); S.io.leadership = tra(S.io.leadership + 8, 0, 100); } else { S.iter = S.iter.filter((x) => x != it); S.bocciate.push({ legge, mese: S.mese }); if (it?.autore == "io") { S.io.leadership = tra(S.io.leadership - 16, 0, 100); ricordaTutti(S, -3.5, "Il referendum perso"); S.statistiche.bocciate++; } } fatto(S, "referendum", 9, { legge: L.nome, si: Math.round(fav), esito: passa ? "Vincono i sì" : "Vincono i no" }); return; }
   const soglia = S.regole.includes("referendum") ? 35 : 50, si = 100 - fav, passa = si > 50 && aff > soglia; S.coda.push({ t: "referendum", legge, tipo, si, affluenza: aff, passa, soglia });
   if (passa) { S.vigore = S.vigore.filter((v) => v.legge != legge); ricordaTutti(S, -2.5, "Una legge cancellata dagli elettori"); const p = di ? S.partiti[di] : undefined; if (p) p.spinta += 0.06; }

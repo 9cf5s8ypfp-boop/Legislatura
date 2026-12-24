@@ -1,6 +1,8 @@
 /* Le elezioni regionali: chi si candida, chi vince, che cosa cambia a Roma. Un solo turno, vince chi ha un voto in più. */
 import { AUTONOMISTI, COGNOMI_CANDIDATI, NOMI_CANDIDATI, PRESIDENTI, TORNATE } from "../contenuti/regionali";
 import { REGIONI } from "../contenuti/regioni";
+import { CANDIDATI, FINE_GENERAZIONE } from "../contenuti/candidati";
+import { NATI, PERSONE } from "../contenuti/persone";
 import { campana, caso, pesca, somma, tra } from "./caso";
 import { blocchi, intenzioni } from "./elezioni";
 import { consenso } from "./parlamento";
@@ -22,7 +24,13 @@ export function regioniAmiche(S: Stato): number { const g = S.governo.partiti; r
 /** Ogni mese: presidenti amici tengono più calmi i rapporti tra Stato e Regioni, presidenti avversari li tendono. */
 export function pesoRegioni(S: Stato) { if (S.regioni) spingi(S, "regioni", (regioniAmiche(S) - 0.5) * 0.9); }
 
-const nomeNuovo = (S: Stato) => { for (let i = 0; i < 20; i++) { const n = pesca(S, NOMI_CANDIDATI) + " " + pesca(S, COGNOMI_CANDIDATI); if (!Object.values(S.regioni!).some((p) => p.nome == n)) return n; } return "Lista civica"; };
+/** Un nome vero, finché ce ne sono: prima chi fa politica in quella Regione, poi i politici nazionali del partito, infine la fantasia. */
+function nomeNuovo(S: Stato, id: string, p: string): string {
+  const via = new Set([...Object.values(S.regioni!).map((x) => x.nome), ...Object.values(S.partiti).map((x) => x.leader), ...Object.values(S.ministri).map((m) => m!.nome), ...Object.values(S.tornata?.candidati ?? {}).flat().map((x) => x.nome)]), oggi = 2028 + S.mese / 12, libero = (n: string) => !via.has(n) && !S.usati["reg:" + n] && oggi - (NATI[n] ?? 1968) < 74;
+  const vicini = S.mese < FINE_GENERAZIONE ? (CANDIDATI[id] ?? []).filter((x) => x.p == p && libero(x.nome)) : [], n = vicini[0]?.nome ?? (p != "aut" ? pescaVero(S, p, libero) : undefined) ?? inventa(S); S.usati["reg:" + n] = S.mese; return n;
+}
+const pescaVero = (S: Stato, p: string, libero: (n: string) => boolean) => { const l = (PERSONE[p] ?? []).filter((x) => libero(x.nome)); return l.length ? pesca(S, l).nome : undefined; };
+const inventa = (S: Stato) => { for (let i = 0; i < 20; i++) { const n = pesca(S, NOMI_CANDIDATI) + " " + pesca(S, COGNOMI_CANDIDATI); if (!Object.values(S.regioni!).some((p) => p.nome == n)) return n; } return "Lista civica"; };
 /** La forza di partenza di ogni schieramento in ogni Regione, prima delle candidature. */
 function forze(S: Stato) { const q = intenzioni(S), V = regionali(voteTerritori(S, q)); return { q, V }; }
 export function preparaTornata(S: Stato, mese: number, ids: string[]) {
@@ -32,9 +40,9 @@ export function preparaTornata(S: Stato, mese: number, ids: string[]) {
     for (const b of blocchi(S, V[id]!).filter((b) => b.voti > 5)) {
       if (u.polo == b.id && u.mandati < 2 && S.partiti[u.p] && caso(S) < 0.82) { l.push({ nome: u.nome, p: u.p, polo: b.id, uscente: true }); presi[u.p] = (presi[u.p] ?? 0) + 1; continue; }
       const p = b.partiti.filter((x) => V[id]![x]! > 1.5 || b.partiti.length == 1).reduce((x, y) => ((V[id]![x] ?? 0) / (1 + (presi[x] ?? 0) * 1.4) >= (V[id]![y] ?? 0) / (1 + (presi[y] ?? 0) * 1.4) ? x : y), b.partiti[0]!); presi[p] = (presi[p] ?? 0) + 1;
-      l.push({ nome: nomeNuovo(S), p, polo: b.id, uscente: false });
+      l.push({ nome: nomeNuovo(S, id, p), p, polo: b.id, uscente: false });
     }
-    if (AUTONOMISTI[id]! > 3) { const suo = u.polo == "aut" && u.mandati < 2; l.push({ nome: suo ? u.nome : nomeNuovo(S), p: "aut", polo: "aut", uscente: suo }); }
+    if (AUTONOMISTI[id]! > 3) { const suo = u.polo == "aut" && u.mandati < 2; l.push({ nome: suo ? u.nome : nomeNuovo(S, id, "aut"), p: "aut", polo: "aut", uscente: suo }); }
     T.candidati[id] = l;
   }
   S.tornata = T; S.coda.push({ t: "candidature" });
@@ -45,7 +53,7 @@ export const mioCandidato = (S: Stato, id: string) => S.tornata?.candidati[id]?.
 export function cambiaCandidato(S: Stato, id: string, p: string): string {
   const c = mioCandidato(S, id), nuovo = S.partiti[p]; if (!c || !nuovo || c.p == p || S.capitale < COSTO_CANDIDATO) return ""; S.capitale -= COSTO_CANDIDATO;
   const v = S.partiti[c.p]; if (v && v.id != S.io.partito) v.fiducia = tra(v.fiducia - (c.uscente ? 12 : 7), 2, 98); else if (v) v.unita = tra(v.unita - 4, 20, 96);
-  if (p != S.io.partito) nuovo.fiducia = tra(nuovo.fiducia + 7, 2, 98); c.p = p; c.uscente = false; c.nome = nomeNuovo(S);
+  if (p != S.io.partito) nuovo.fiducia = tra(nuovo.fiducia + 7, 2, 98); c.p = p; c.uscente = false; c.nome = nomeNuovo(S, id, p);
   return `In ${REG[id]!.nome} si candida ${c.nome}, ${nuovo.nome}.`;
 }
 /** Le percentuali attese o vere di una Regione. `rumore` 0 dà la previsione. */

@@ -8,6 +8,7 @@ export const puntata = (storia: string, n: number, dopo?: string): Partial<Vicen
 export const NOMI_VARI: Record<string, string[]> = {
   citta: ["Torino", "Genova", "Verona", "Bologna", "Livorno", "Perugia", "Ancona", "Pescara", "Salerno", "Taranto", "Catania", "Cagliari", "Brescia", "Padova", "Foggia", "Messina", "Trieste", "Latina"],
   provincia: ["nel Cuneese", "in Polesine", "nel Bresciano", "nel Modenese", "in Maremma", "nel Reatino", "nel Casertano", "in Irpinia", "nel Foggiano", "nel Cosentino", "nell’Agrigentino", "nel Nuorese", "nel Bellunese", "nel Teramano"],
+  nome: ["Teresa", "Aldo", "Miriam", "Sandro", "Noemi", "Piero", "Loredana", "Ivan", "Rosalba", "Dino", "Fatima"],
   cognome: ["Altavilla", "Bersaglio", "Cordovani", "Dessanti", "Falcinelli", "Garavello", "Lunardon", "Marchesani", "Noventa", "Passalacqua", "Rosignoli", "Sant’Elia", "Tornabene", "Vianello"],
   azienda: ["Meccanica Adriatica", "Nordest Componenti", "Italvetro", "Officine Tirrene", "Sidermare", "Tessile Valsesia", "Elettrica Padana", "Farmaceutica Pontina", "Cantieri del Golfo", "Alimentari Sannio"],
 };

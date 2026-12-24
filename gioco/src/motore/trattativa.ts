@@ -16,7 +16,7 @@ export type Risposte = Record<string, Partial<Record<Punto, boolean>>>;
 const PESO: Record<Punto, number> = { area: 0.2, programma: 0.17, rossa: 0.13 };
 export const punti = (t: Tavolo) => (["area", "programma", "rossa"] as Punto[]).filter((k) => t[k]);
 const piena = { forza: "piena", resto: 1 } as const;
-const libera = (S: Stato, l: string) => LEGGI[l] && !LEGGI[l].sistema && !S.vigore.some((v) => v.legge == l);
+const libera = (S: Stato, l: string) => LEGGI[l] && !LEGGI[l].sistema && !LEGGI[l].svolta && !S.vigore.some((v) => v.legge == l);
 
 export function tavoli(S: Stato, partiti: string[]): Tavolo[] {
   const io = S.partiti[S.io.partito]!, prese = new Set<Area>(), leggi = new Set<string>(), altri = partiti.filter((p) => p != io.id).map((p) => S.partiti[p]!).sort((a, b) => b.camera - a.camera);

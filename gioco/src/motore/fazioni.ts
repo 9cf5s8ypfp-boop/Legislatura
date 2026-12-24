@@ -1,6 +1,7 @@
 /* La vita dentro il partito di chi gioca: correnti con idee, un capo, un peso e un umore. Possono sostenerti, logorarti o andarsene. */
-import { CAPI, FAZIONI, type Seme } from "../contenuti/fazioni";
+import { CAPI, FAZIONI, GUIDE, type Seme } from "../contenuti/fazioni";
 import { LEGGI } from "../contenuti/leggi";
+import { NATI, PERSONE } from "../contenuti/persone";
 import { campana, caso, pesca, pescaPesata, somma, tra } from "./caso";
 import { intenzioni } from "./elezioni";
 import { impedimento } from "./leggi";
@@ -9,8 +10,13 @@ import { fatto, nota, scinde } from "./politica";
 import type { Asse, Fazione, Legge, Momento, Partito, Posizione, Stato } from "./tipi";
 
 const piena = { forza: "piena", resto: 1 } as const;
-export const nomeCapo = (S: Stato) => { const via = new Set((S.fazioni ?? []).map((f) => f.capo)); let n = ""; for (let i = 0; i < 20 && (!n || via.has(n)); i++) n = pesca(S, CAPI[0]) + " " + pesca(S, CAPI[1]); return n; };
-const nata = (S: Stato, [nome, peso, assi, cosa]: Seme): Fazione => ({ nome, capo: nomeCapo(S), peso, base: peso, assi, cosa, umore: 48 + campana(S) * 6, posti: 0 });
+/** Chi guida una corrente: prima i nomi reali legati a quelle idee, poi altri del partito, alla fine nomi di fantasia. */
+export const nomeCapo = (S: Stato, corrente = "") => {
+  const via = new Set([...(S.fazioni ?? []).map((f) => f.capo), ...Object.values(S.partiti).map((p) => p.leader)]), oggi = 2028 + S.mese / 12, buono = (n: string) => !via.has(n) && !S.usati["ex:" + n] && oggi - (NATI[n] ?? 1968) < 76;
+  const l = (GUIDE[corrente] ?? []).filter(buono); if (l[0]) return l[0]; const altri = (PERSONE[S.io.partito] ?? []).map((x) => x.nome).filter(buono); if (altri.length) return pesca(S, altri);
+  let n = ""; for (let i = 0; i < 20 && (!n || via.has(n)); i++) n = pesca(S, CAPI[0]) + " " + pesca(S, CAPI[1]); return n;
+};
+const nata = (S: Stato, [nome, peso, assi, cosa]: Seme): Fazione => ({ nome, capo: nomeCapo(S, nome), peso, base: peso, assi, cosa, umore: 48 + campana(S) * 6, posti: 0 });
 export function iniziaFazioni(S: Stato) {
   const io = S.partiti[S.io.partito]!, semi: Seme[] = FAZIONI[io.id] ?? [[io.idea.ala[0], Math.round(io.idea.ala[1] * 80), io.idea.ala[2], "una linea diversa dalla tua"], ["Amministratori", 16, { e: -1 }, "sindaci e consiglieri, prima dei leader"], ["Nuova generazione", 12, { a: 2, s: -2 }, "ricambio e candidature ai giovani"]];
   S.fazioni = []; for (const s of semi) S.fazioni.push(nata(S, s)); allinea(S);
@@ -51,7 +57,7 @@ export function muoviFazioni(S: Stato) {
 }
 /** Una legge che la corrente vuole molto e che il resto del partito non detesta. */
 function battaglia(S: Stato, f: Fazione): Legge | undefined {
-  const io = S.partiti[S.io.partito]!, pos = posFazione(io, f), t = Object.values(LEGGI).filter((L) => !L.sistema && !L.costituzionale && !impedimento(S, L.id) && !io.idea.mai.includes(L.id)).map((L) => ({ L, v: accordo(io, L, piena, pos), io: accordo(io, L, piena) })).filter((x) => x.v > 1 && x.v > x.io + 0.2 && x.io > -2.5).sort((a, b) => b.v - b.io * 0.5 - a.v + a.io * 0.5).slice(0, 9);
+  const io = S.partiti[S.io.partito]!, pos = posFazione(io, f), t = Object.values(LEGGI).filter((L) => !L.sistema && !L.costituzionale && !L.svolta && !impedimento(S, L.id) && !io.idea.mai.includes(L.id)).map((L) => ({ L, v: accordo(io, L, piena, pos), io: accordo(io, L, piena) })).filter((x) => x.v > 1 && x.v > x.io + 0.2 && x.io > -2.5).sort((a, b) => b.v - b.io * 0.5 - a.v + a.io * 0.5).slice(0, 9);
   return t.length ? pesca(S, t).L : undefined;
 }
 type M = Extract<Momento, { t: "fazione" }>;

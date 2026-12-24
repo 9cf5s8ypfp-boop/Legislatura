@@ -19,6 +19,10 @@ import { firma, firmera, muoviPatti, tavoli, tuttoSi, type Risposte, type Tavolo
 import { foto, racconta } from "./racconto";
 import { pescaVicenda } from "./vicende";
 import { giornale } from "./notizie";
+import { imprevisto, sbiadisci } from "./fatica";
+import { muoviOrdine, plebiscito } from "./ordine";
+import { muoviDossier } from "./dossier";
+import { muoviCoalizione } from "./coalizione";
 import { europeeIn, votaEuropee } from "./europee";
 import { pesoRegioni, preparaTornata, votaRegioni, votanoIn } from "./regionali";
 import type { Conta, Gruppo, Obiettivo, Quote, Risultato, Stato, Voce } from "./tipi";
@@ -27,7 +31,7 @@ export function unMese(S: Stato) {
   S.mese++; const m = ((S.mese % 12) + 12) % 12, gov = S.ruolo == "governo", prima = { ...S.voci };
   if (m == 0) entraManovra(S);
   for (const n of muoviRete(S)) { const [t, c] = n.split(/:(.*)/), l = legame(c!); if (l && t != "spento" && (t == "nuovo" || caso(S) < 0.25)) fatto(S, "legame", t == "nuovo" ? 5 : 3, { t: t!, da: l.da, a: l.a, perche: l.perche, nodo: l.a }); }
-  muoviConti(S); attua(S); muoviGiudizi(S); avanzaIter(S); pesoRegioni(S); muoviAlleati(S); muoviPatti(S); muoviPartiti(S); muoviFazioni(S); muoviMondo(S);
+  muoviConti(S); attua(S); muoviGiudizi(S); avanzaIter(S); pesoRegioni(S); muoviAlleati(S); muoviPatti(S); muoviPartiti(S); muoviFazioni(S); muoviMondo(S); muoviOrdine(S); muoviDossier(S); muoviCoalizione(S); sbiadisci(S);
   if (gov) { S.statistiche.mesiGoverno++; if (S.mese - S.governo.dal > 1) { muoviOpposizione(S); contromosse(S); } } else { governoAltrui(S); attaccaTe(S); }
   /* la forza politica torna un po' alla volta: dipende dal consenso, dalla guida e dai poteri */
   const c = consenso(S), io = S.partiti[S.io.partito]!; S.capitale = tra(S.capitale + (gov ? 5.2 + (c - 43) * 0.09 : 5.5 + (43 - c) * 0.05) + (S.io.leadership - 50) * 0.035, 0, 100);
@@ -60,8 +64,9 @@ function calendario(S: Stato, m: number, gov: boolean) {
   if (europeeIn(S.mese)) votaEuropee(S);
   const tocca = votanoIn(S.mese + 1); if (tocca.length) preparaTornata(S, S.mese + 1, tocca);
   if (europeeIn(S.mese + 1)) S.coda.push({ t: "versoeuropa" });
-  if (S.scadenza - S.mese == 3) S.coda.push({ t: "campagna" });
-  if (S.mese >= S.scadenza) vota(S);
+  const lista = S.regole.includes("listaunica");
+  if (S.scadenza - S.mese == 3 && !lista) S.coda.push({ t: "campagna" }); if (S.scadenza - S.mese == 1 && !lista) imprevisto(S);
+  if (S.mese >= S.scadenza) { if (lista) plebiscito(S); else vota(S); }
 }
 function eleggeAltri(S: Stato) { const l = QUIRINALE.filter((x) => x[1] == "c" && 2028 + S.mese / 12 - x[2] < 80 && x[0] != S.presidente.nome && !S.usati["ex:" + x[0]]), n = l.length ? pesca(S, l)[0] : S.presidente.nome; S.usati["ex:" + n] = S.mese; accoda(S, conteQuirinale(S, n, "largo", "")); S.presidente = { nome: n, dal: S.mese }; S.poteri.quirinale = 52; fatto(S, "presidente", 8, { leader: n, nodo: "quirinale" }); }
 
@@ -115,7 +120,7 @@ export function opzioniGoverno(S: Stato): Opzione[] {
 /** Il prodotto di tutti i sì: basta un alleato che non firma e il governo non nasce. */
 export const probabilita = (o: Pick<Opzione, "basi" | "guida" | "tavoli">, ris: Risposte) => o.tavoli.reduce((t, x) => t * firmera(o.basi[x.p] ?? 0.5, x, ris[x.p]), o.guida);
 export function provaGoverno(S: Stato, o: Opzione, ris: Risposte = tuttoSi(o.tavoli)): { ok: boolean; testo: string; aperta?: boolean } {
-  const io = S.partiti[S.io.partito]!; if (!o.ostacolo && caso(S) < probabilita(o, ris)) { for (const p of o.partiti) if (p != io.id) S.partiti[p]!.fiducia = tra(S.partiti[p]!.fiducia * 0.6 + 26, 38, 85); chiudiCrisi(S); insedia(S, o.partiti, io.leader); firma(S, o.tavoli, ris); return { ok: true, testo: `Nasce il governo ${S.governo.nome}.` }; }
+  const io = S.partiti[S.io.partito]!; if (!o.ostacolo && caso(S) < probabilita(o, ris)) { for (const p of o.partiti) if (p != io.id) S.partiti[p]!.fiducia = tra(S.partiti[p]!.fiducia * 0.6 + 26, 38, 85); chiudiCrisi(S); insedia(S, o.partiti, io.leader); firma(S, o.tavoli, ris); S.coda.unshift({ t: "squadra" }); return { ok: true, testo: `Nasce il governo ${S.governo.nome}.` }; }
   const freddo = [...o.tavoli].sort((a, b) => firmera(o.basi[a.p]!, a, ris[a.p]) - firmera(o.basi[b.p]!, b, ris[b.p]))[0], chi = freddo ? S.partiti[freddo.p]!.nome : "un alleato";
   if (coalizioneVincente(S)?.includes(io.id)) { S.tentativi.push("tavolo"); S.capitale = tra(S.capitale - 4, 0, 100); if (S.tentativi.length < 2 && o.guida == 1) return { ok: false, aperta: true, testo: `${chi} lascia il tavolo. Hai un’altra possibilità, poi sceglieranno un altro nome.` }; rinuncia(S); return { ok: false, testo: "Gli alleati scelgono un altro nome. " + posto(S) }; }
   S.tentativi.push(o.id); S.capitale = tra(S.capitale - 6, 0, 100); if (S.tentativi.length >= 3) { rinuncia(S); return { ok: false, testo: "Tre tentativi falliti: il Quirinale affida l’incarico ad altri." }; }

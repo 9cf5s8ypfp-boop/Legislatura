@@ -11,6 +11,11 @@ import { peso } from "./paese";
 import { scarto, spingi, valore } from "./rete";
 import { contaFiducia } from "./conte";
 import { unitaDaFazioni } from "./fazioni";
+import { lasciaRicordo } from "./fatica";
+import { clima, inventato, ordineDi, prossimaSvolta, spingiOrdine } from "./ordine";
+import { nuovoIter } from "./iter";
+import { umoreLinee } from "./dossier";
+import { STORICI, type Storico } from "../contenuti/storici";
 import type { Area, Asse, Assi, Fatto, Governo, Gruppo, Ministro, Momento, Partito, Stato, Voce } from "./tipi";
 
 export const fatto = (S: Stato, tipo: string, p: number, dati: Fatto["dati"] = {}) => { S.fatti.push({ tipo, peso: p, dati }); };
@@ -72,6 +77,9 @@ export function umore(S: Stato, p: Partito): { v: number; motivi: { testo: strin
   const t = somma(p.temi.map((k) => S.voci[k] - S.abitudine[k])) * 0.9; m.push({ testo: t >= 0 ? "I suoi temi migliorano" : "I suoi temi peggiorano", v: tra(t, -14, 12) });
   const l = somma(S.vigore.filter((v) => v.autore == "io" && S.mese - v.dal < 30).map((v) => tra(accordo(p, LEGGI[v.legge]!, v), -6, 4) * 1.5 * Math.max(0.3, 1 - (S.mese - v.dal) / 30))); m.push({ testo: l >= 0 ? "Le leggi recenti gli piacciono" : "Le leggi recenti lo mettono in difficoltà", v: tra(l, -18, 14) });
   for (const [stato, testo, x] of [["mantenuto", "Hai rispettato il patto di governo", 4], ["tradito", "Hai tradito il patto di governo", -10]] as const) { const n = (S.patti ?? []).filter((y) => y.p == p.id && y.stato == stato && S.mese - (y.chiuso ?? 0) < 36).length; if (n) m.push({ testo, v: x * Math.min(2, n) }); }
+  m.push(...umoreLinee(S, p)); const C = S.coalizione;
+  if (C?.temi.length && (S.governo.partiti.includes(p.id) || (p.polo && p.polo == io.polo))) { const n = p.temi.filter((k) => C.temi.includes(k)).length; m.push({ testo: n ? "La linea comune parla dei suoi temi" : "La linea comune ignora i suoi temi", v: n ? n * 2.5 : -3.5 }); }
+  if (C?.nome && C.toni) { const v = tra(vicinanza(p.pos, C.toni) * 0.8, -4, 3); if (p.polo && p.polo == io.polo) m.push({ testo: `Il nome «${C.nome}» ${v > 0 ? "gli somiglia" : "non gli somiglia"}`, v }); }
   if (S.ruolo == "governo" && S.governo.partiti.includes(p.id)) {
     const d = ministeriDi(S, p.id) - (spettano(S)[p.id] ?? 1); if (d) m.push({ testo: d > 0 ? "Ha più ministeri del dovuto" : "Ha meno ministeri del dovuto", v: tra(d * 4, -12, 6) });
     const c = consenso(S); m.push({ testo: c >= 44 ? "Il governo è popolare" : "Teme di affondare con il governo", v: tra((c - 44) * 0.9, -14, 7) });
@@ -144,6 +152,7 @@ export function maggioranze(S: Stato, con?: string): Maggioranza[] {
 export function insedia(S: Stato, partiti: string[], premier: string, tecnico = false) {
   const ord = tecnico ? partiti : [...partiti].sort((a, b) => (S.partiti[b]!.leader == premier ? 1 : 0) - (S.partiti[a]!.leader == premier ? 1 : 0) || S.partiti[b]!.camera - S.partiti[a]!.camera);
   const g: Governo = { nome: nomeGoverno(S, premier), premier, partiti: ord, dal: S.mese, tecnico, avvio: consenso(S) };
+  lasciaRicordo(S, S.governo);
   S.potere = !tecnico && !S.governo.tecnico && ord.includes(S.governo.partiti[0]!) ? Math.min(S.mese, S.potere + 14) : S.mese;
   S.governo = g; S.ruolo = !tecnico && partiti.includes(S.io.partito) && S.partiti[S.io.partito]!.leader == premier ? "governo" : "opposizione";
   for (const p of Object.values(S.partiti)) { p.ultimatum = undefined; p.richiesta = undefined; }
@@ -198,12 +207,14 @@ export function scioglie(S: Stato, fra = 3) { S.scadenza = S.mese + fra; fatto(S
 export function governoAltrui(S: Stato) {
   const g = S.governo, pos = media(S, g.partiti), eta = S.mese - g.dal;
   if (caso(S) < 0.3 && !S.iter.some((i) => i.autore == "governo") && S.scadenza - S.mese > 4) {
-    const l = Object.values(LEGGI).filter((L) => !L.costituzionale && !L.sistema && !S.vigore.some((v) => v.legge == L.id) && !S.bocciate.some((b) => b.legge == L.id && S.mese - b.mese < 20)).map((L) => {
+    const l = Object.values(LEGGI).filter((L) => !L.costituzionale && !L.sistema && !L.svolta && !S.vigore.some((v) => v.legge == L.id) && !S.bocciate.some((b) => b.legge == L.id && S.mese - b.mese < 20)).map((L) => {
       const v = vicinanza(pos, L.assi); let u = 0; for (const k in L.effetti) u += Math.max(0, (52 - S.voci[k as Voce]) * L.effetti[k as Voce]!) * 0.01;
       return [v > 0.4 ? v * (1 + u) : 0, L] as const; });
     const L = pescaPesata(S, l);
     if (L) S.iter.push({ legge: L.id, forza: "piena", via: "ordinaria", copertura: L.costo > 0.4 ? (pos.e > 2 ? "tagli" : caso(S) < 0.5 ? "patrimoni" : "deficit") : "deficit", fase: "commissione", mesi: 0, prep: caso(S) < 0.55 ? { uffici: 12, paese: 10 } : {}, concessioni: {}, esenti: [], ostacoli: 0, resto: 1, fiducia: caso(S) < 0.35, autore: "governo", presentata: S.mese });
   }
+  /* un partito nato dalla rabbia, se arriva al governo in un Paese spaventato, prova a cambiare le regole */
+  const primo = S.partiti[g.partiti[0] ?? ""]; if (primo && !g.tecnico && inventato(primo) && primo.antisistema && eta > 3 && clima(S) > 46 && caso(S) < 0.06) { const l = prossimaSvolta(S, primo); if (l) { S.iter.push({ ...nuovoIter(S, l), fase: "commissione", autore: "governo", prep: { clima: 6, paese: 8, uffici: 8 } }); fatto(S, "svolta_proposta", 9, { p: primo.nome, leader: primo.leader, legge: LEGGI[l]!.nome }); } }
   /* ogni tanto il governo cancella una legge di chi c'era prima */
   if (eta > 4 && caso(S) < 0.035) {
     const c = S.vigore.filter((v) => v.autore == "io" && !LEGGI[v.legge]!.costituzionale && !LEGGI[v.legge]!.sistema && vicinanza(pos, LEGGI[v.legge]!.assi) < -1.2);
@@ -242,14 +253,29 @@ export function muoviPartiti(S: Stato) {
     const spazio = Math.min(...vivi.map((p) => distanza(p.pos, c.pos) + (S.governo.partiti.includes(p.id) ? 1.5 : 0)));
     if (caso(S) < (forza - 3) * 0.0022 * (v > 65 ? 1.6 : 1) * tra(spazio / 2.5, 0.4, 2)) { nasceDa(S, c); break; }
   }
+  /* di rado qualcuno rimette in piedi un partito della storia d'Italia */
+  if (vivi.length < 19) for (const x of STORICI) { if (S.partiti[x.id] || S.usati["storico:" + x.id]) continue; const f = scarto(S, x.culla[0]) * x.culla[1]; if (caso(S) < 0.00035 + Math.max(0, f) * 0.00022) { rinasce(S, x); break; } }
+  /* il divieto di ricostituire il partito fascista: XII disposizione finale e legge Scelba. Vale finché i giudici sono liberi */
+  const nero = S.partiti.msi; if (nero && nero.id != S.io.partito && (S.ordine?.g.giudici ?? 70) > 40 && S.mese - nero.nato > 9 && caso(S) < 0.012 + Math.max(0, -nero.unita + 60) * 0.0003) sciogliePerLegge(S, nero);
   /* i piccoli vicini tra loro si uniscono: coalizioni popolari, anche sotto il 3% */
   const soli = vivi.filter((p) => !p.polo && p.id != S.io.partito && q[p.id]! < 7);
   for (const a of soli) for (const b of soli) if (a.id < b.id && !a.polo && !b.polo && !a.idea.maiCon.includes(b.id) && !b.idea.maiCon.includes(a.id) && distanza(a.pos, b.pos) < 3.6 && caso(S) < 0.02 + (S.scadenza - S.mese < 14 ? 0.08 : 0)) { a.polo = b.polo = "fronte:" + a.id; fatto(S, "fronte", 7, { a: a.nome, b: b.nome, idea: a.idea.corrente.toLowerCase() }); nota(S, `${a.nome} e ${b.nome} si alleano.`); }
   /* chi non ha voti né seggi si scioglie */
   for (const p of vivi) if (p.id != S.io.partito && q[p.id]! < 0.55 && !p.camera && S.mese - p.nato > 24 && caso(S) < 0.05) { delete S.partiti[p.id]; fatto(S, "sciolto", 3, { p: p.nome }); }
 }
+export function rinasce(S: Stato, x: Storico) {
+  S.usati["storico:" + x.id] = S.mese; const f = Math.max(0, scarto(S, x.culla[0]) * x.culla[1]), guida = (x.guida ?? []).find((n) => anno(S) - (NATI[n] ?? 1965) < 76 && !Object.values(S.partiti).some((p) => p.leader == n));
+  const n = crea(S, x.nome, { ...x.pos }, 0.9 + caso(S) * 1.5 + f * 0.07, { id: x.id, sigla: x.sigla, colore: x.colore, antisistema: x.anti, temi: x.temi, aree: x.aree, spinta: 0.18, storico: x.id, fiducia: 45, idea: { corrente: x.corrente, vuole: x.vuole, mai: x.mai, maiCon: Object.values(S.partiti).filter((p) => distanza(p.pos, x.pos) > 6).map((p) => p.id), ala: ["Nostalgici", 0.3, { u: -2, s: 2 }], vive: x.vive } });
+  if (guida) { n.leader = guida; for (const k in S.ministri) if (S.ministri[k as Area]!.nome == guida) { const c = candidatiMinistro(S, k as Area).find((y) => y.adatto && y.nome != guida); if (c) S.ministri[k as Area] = c; } }
+  fatto(S, "rinascita", 9, { nuovo: n.nome, leader: n.leader, perche: x.perche, anni: x.anni }); nota(S, `Torna un nome della storia: ${n.nome}.`); S.coda.push({ t: "avviso", titolo: "Torna un simbolo della storia", testo: `${n.nome} si ripresenta: ${x.perche}. ${x.storia}` });
+}
+function sciogliePerLegge(S: Stato, p: Partito) {
+  const erede = Object.values(S.partiti).filter((x) => x != p).sort((a, b) => distanza(a.pos, p.pos) - distanza(b.pos, p.pos))[0]!; erede.base += p.base * 0.5; erede.camera += p.camera; erede.senato += p.senato; delete S.partiti[p.id]; S.governo.partiti = S.governo.partiti.filter((x) => x != p.id);
+  for (const a in S.ministri) if (S.ministri[a as Area]!.partito == p.id) { const c = candidatiMinistro(S, a as Area).find((x) => x.adatto && x.partito != p.id); if (c) S.ministri[a as Area] = c; }
+  spingi(S, "polar", 4); spingi(S, "rabbia", 3); fatto(S, "sciolto_legge", 9, { p: p.nome, erede: erede.nome }); nota(S, `${p.nome} è sciolto: per i giudici ricostituiva il partito fascista.`); if (S.governo.partiti.length && !haMaggioranza(S)) cade(S, "Lo scioglimento di un partito toglie i numeri alla maggioranza.");
+}
 function crea(S: Stato, nome: string, pos: Partito["pos"], base: number, x: Partial<Partito>): Partito {
-  const id = "n" + S.mese + Math.floor(caso(S) * 90 + 10), n: Partito = { id, nome, sigla: nome.split(" ").filter((w) => w.length > 2).map((w) => w[0]!.toUpperCase()).join("").slice(0, 3) || nome.slice(0, 3), colore: COLORI_NUOVI[Object.keys(S.partiti).length % COLORI_NUOVI.length]!, pos, polo: null, antisistema: false, temi: ["fiducia", "salari", "uffici"], aree: [1, 1, 1], idea: { corrente: "Civismo", vuole: [], mai: [], maiCon: [], ala: ["Moderati", 0.3, { e: 1 }], vive: {} }, leader: "", spinta: 0.12, unita: 74, fiducia: 45, camera: 0, senato: 0, base, nato: S.mese, ...x };
+  const id = x.id ?? "n" + S.mese + Math.floor(caso(S) * 90 + 10), n: Partito = { id, nome, sigla: nome.split(" ").filter((w) => w.length > 2).map((w) => w[0]!.toUpperCase()).join("").slice(0, 3) || nome.slice(0, 3), colore: COLORI_NUOVI[Object.keys(S.partiti).length % COLORI_NUOVI.length]!, pos, polo: null, antisistema: false, temi: ["fiducia", "salari", "uffici"], aree: [1, 1, 1], idea: { corrente: "Civismo", vuole: [], mai: [], maiCon: [], ala: ["Moderati", 0.3, { e: 1 }], vive: {} }, leader: "", spinta: 0.12, unita: 74, fiducia: 45, camera: 0, senato: 0, base, nato: S.mese, ...x };
   n.leader = nuovoLeader(S, n); S.partiti[id] = n; return n;
 }
 const nomeLibero = (S: Stato, k: keyof typeof NUOVI) => NUOVI[k].filter((n) => !Object.values(S.partiti).some((p) => p.nome == n) && !S.usati["nome:" + n])[0];
@@ -306,12 +332,20 @@ export function agisciAlleato(S: Stato, id: string, az: string): string {
 export function mosse(S: Stato): Azione[] {
   const gia = (k: string, n: number) => (S.usati[k] !== undefined && S.mese - S.usati[k]! < n ? `Di nuovo tra ${n - (S.mese - S.usati[k]!)} mesi` : undefined);
   const peggio = (Object.keys(VOCI) as Voce[]).sort((a, b) => S.voci[a] - S.abitudine[a] - (S.voci[b] - S.abitudine[b]))[0]!;
+  if (S.ordine && S.ordine.livello == 0) return [
+    { id: "clandestina", nome: "Tieni viva la rete clandestina", cosa: "Case sicure, fogli stampati di notte, messaggi a mano. La resistenza cresce poco, ma non si spegne.", costo: 6, no: gia("clandestina", 2) },
+    { id: "fronte", nome: "Costruisci un fronte di tutte le opposizioni", cosa: "Cattolici, socialisti, liberali, comunisti contrari al regime: nella storia ha funzionato quando nessuno chiedeva la tessera.", costo: 16, no: gia("fronte", 12) },
+    { id: "estero", nome: "Porta il caso all’estero", cosa: "Parlamenti e giornali stranieri. Vale quanto valgono i vicini ancora liberi.", costo: 10, no: gia("estero", 8) },
+    { id: "sciopero", nome: "Lancia uno sciopero generale", cosa: "È la mossa più forte e la più pericolosa. Funziona se il Paese è già stanco.", costo: 22, no: gia("sciopero", 14) },
+  ];
+  const minaccia = S.ordine && (S.ordine.livello < 3 || S.iter.some((i) => LEGGI[i.legge]!.svolta) || S.vigore.some((v) => LEGGI[v.legge]!.svolta));
   const firme = S.vigore.filter((v) => v.autore == "governo" && !LEGGI[v.legge]!.costituzionale && LEGGI[v.legge]!.area != "conti");
   return [
     { id: "piazza", nome: "Porta il tema in piazza", cosa: `Oggi il punto debole del governo è: ${VOCI[peggio].nome.toLowerCase()}. Rende solo se il Paese sente davvero il problema.`, costo: 12, no: gia("piazza", 4) },
     { id: "proposta", nome: "Presenta una proposta alternativa", cosa: "Scegli una legge dal catalogo: entra nel programma. Al governo la dovrai mantenere.", costo: 8, no: gia("proposta", 3) ?? (S.programma.length > 5 ? "Il programma ha già sei proposte" : undefined) },
     { id: "sfiducia", nome: "Mozione di sfiducia", cosa: "Se la maggioranza è spaccata il governo cade. Se fallisce, lo rafforzi.", costo: 16, no: camereSciolte(S) ? "Le Camere sono sciolte" : gia("sfiducia", 9) },
     { id: "dialogo", nome: "Vota una legge utile al Paese", cosa: "Il Quirinale e i moderati apprezzano. I tuoi alleati più duri meno.", costo: 5, no: camereSciolte(S) ? "Le Camere sono sciolte" : gia("dialogo", 5) },
+    ...(minaccia ? [{ id: "difendi", nome: "Difendi le istituzioni", cosa: "Costituzionalisti, piazze, alleati insoliti. Rafforza le garanzie e rallenta le leggi che le toccano.", costo: 11, no: gia("difendi", 4) }] : []),
     { id: "territori", nome: "Gira i territori", cosa: "Rafforza il partito e la tua guida. Lento ma sicuro.", costo: 8, no: gia("territori", 3) },
     { id: "firme", nome: "Raccogli firme per un referendum", cosa: "Servono 500 mila firme e poi metà degli elettori alle urne.", costo: 14, no: S.firme ? "Una raccolta è già in corso" : !firme.length ? "Il governo non ha leggi da sottoporre a referendum" : undefined },
   ];
@@ -319,6 +353,9 @@ export function mosse(S: Stato): Azione[] {
 export function giocaMossa(S: Stato, id: string, arg?: string): string {
   const a = mosse(S).find((x) => x.id == id); if (!a || a.no || S.capitale < a.costo) return ""; S.capitale -= a.costo; S.usati[id] = S.mese;
   const io = S.partiti[S.io.partito]!;
+  if (id == "difendi") { for (const k of ["giudici", "parola", "camere", "piazza"] as const) spingiOrdine(S, k, 4); for (const i of S.iter) if (LEGGI[i.legge]!.svolta && i.autore != "io") { i.ostacoli++; i.mesi -= 1; } io.spinta += 0.02; return "La piazza è mista: bandiere che non si vedevano insieme da anni."; }
+  if (["clandestina", "fronte", "estero", "sciopero"].includes(id)) { const o = ordineDi(S), stanco = Math.max(0, 48 - consenso(S)), v = id == "clandestina" ? 3 : id == "fronte" ? 9 : id == "estero" ? 3 + ["ger", "fra", "gbr", "spa", "pol"].filter((k) => (S.regimi?.[k]?.l ?? 3) >= 2).length : 4 + stanco * 0.7; o.resistenza = tra(o.resistenza + v, 0, 100);
+    if (caso(S) < (id == "sciopero" ? 0.4 : 0.15)) { S.io.leadership = tra(S.io.leadership - 6, 3, 97); io.unita = tra(io.unita - 5, 20, 96); return "La resistenza cresce, ma nella notte arrivano gli arresti."; } S.io.leadership = tra(S.io.leadership + 3, 3, 97); return "Un passo avanti. Nessun giornale ne parla, tutti lo sanno."; }
   if (id == "piazza") {
     const k = (Object.keys(VOCI) as Voce[]).sort((x, y) => S.voci[x] - S.abitudine[x] - (S.voci[y] - S.abitudine[y]))[0]!, d = S.abitudine[k] - S.voci[k], mio = io.temi.includes(k) ? 1.4 : 1;
     if (d > 0.8 || S.voci[k] < 38) { io.spinta += (0.028 + d * 0.006) * mio; for (const g in GRUPPI) if (GRUPPI[g as Gruppo].guarda[k]) ricorda(S, g as Gruppo, -3.2 * mio, "La protesta su " + VOCI[k].nome.toLowerCase()); spingi(S, "polar", 2); fatto(S, "piazza_ok", 7, { io: io.nome, tema: VOCI[k].nome.toLowerCase() }); return "La piazza è piena: il problema è sentito e il governo perde consensi."; }

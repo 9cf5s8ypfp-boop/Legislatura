@@ -5,6 +5,7 @@ import { campana, tra } from "./caso";
 import { bisogno, peso } from "./paese";
 import { media } from "./politica";
 import { legamiVerso, scarto, vivo, NODI, type Causa } from "./rete";
+import { giudizioLinee } from "./dossier";
 import { affinita } from "./elezioni";
 import type { Gruppo, Nodo, Stato, Voce, VoceEntrata, VoceSpesa } from "./tipi";
 
@@ -24,6 +25,7 @@ export function causeGruppo(S: Stato, g: Gruppo): Causa[] {
   for (const x of legamiVerso(S, g)) metti(NODI[x.da].nome, scarto(S, x.da) * x.forza * vivo(S, x), x.perche, x.da);
   if (!S.governo.tecnico) metti("Idee del governo", tra(4.6 + affinita(media(S, S.governo.partiti), G.pos) * 8.5, -7, 5), "quanto si riconosce in chi governa");
   metti("Usura del potere", -Math.min(16, (S.mese - S.potere) * 0.14), "ogni governo delude una parte di chi l’ha votato");
+  for (const x of giudizioLinee(S, g)) metti(x.nome, x.v, x.perche);
   if (eta < 9) metti("Luna di miele", (9 - eta) * 0.8, "i governi nuovi hanno credito");
   if (S.ruolo == "governo") metti("La tua guida", (S.io.leadership - 50) * 0.07, "quanto ti ritengono all’altezza");
   const m: Record<string, number> = {}; for (const x of S.memorie) if (x.g == g) m[x.perche] = (m[x.perche] ?? 0) + x.v; for (const k in m) metti(k, m[k]!, m[k]! > 0 ? "se lo ricorda, per ora" : "non l’ha dimenticato");

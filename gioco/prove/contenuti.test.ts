@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { ELENCO, LEGGI } from "../src/contenuti/leggi"; import { VICENDE } from "../src/contenuti/vicende"; import { CULLE, IDEE, LINEE } from "../src/contenuti/idee"; import { DORMIENTI, LEGAMI } from "../src/contenuti/legami"; import { PARTITI, USCENTI } from "../src/contenuti/partiti"; import { GRUPPI } from "../src/contenuti/paese"; import { COLORE } from "../src/contenuti/giornale";
 import { chiave, NODI } from "../src/motore/rete"; import { pesi } from "../src/motore/vicende"; import type { Nodo } from "../src/motore/tipi";
-const nodo = (k: string) => k in NODI || k == "leadership";
+const nodo = (k: string) => k in NODI || ["leadership", "democrazia", "clima", "resistenza"].includes(k);
 describe("contenuti", () => {
   it("le leggi hanno nomi unici e rimandi validi", () => { expect(new Set(ELENCO.map((l) => l.id)).size).toBe(ELENCO.length); const m: string[] = []; for (const L of ELENCO) { for (const c of L.contro ?? []) if (!LEGGI[c]) m.push(L.id + ">" + c); for (const p of L.pre) if (p.t == "legge" && !LEGGI[p.k]) m.push(L.id + ">" + p.k); } expect(m).toEqual([]); });
   it("ogni legge costa qualcosa a qualcuno", () => { const m = ELENCO.filter((L) => !L.pre.length && !(L.costo > 0) && ![...Object.values(L.gruppi), ...Object.values(L.effetti), ...Object.values(L.poteri ?? {})].some((v) => v! < 0)).map((l) => l.id); expect(m).toEqual([]); });
