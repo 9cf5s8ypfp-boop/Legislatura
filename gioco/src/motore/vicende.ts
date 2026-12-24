@@ -1,11 +1,12 @@
 /* Le vicende: quando arrivano, che cosa cambia con ogni risposta. */
 import { VICENDE } from "../contenuti/vicende";
+import { NOMI_VARI } from "../contenuti/formule-vicende";
 import { QUIRINALE } from "../contenuti/partiti";
 import { GRUPPI, POTERI, VOCI, CORRENTI, TENSIONI } from "../contenuti/paese";
 import { pescaPesata, tra } from "./caso";
-import { vicinanza } from "./parlamento";
+import { distanza, haMaggioranza, vicinanza } from "./parlamento";
 import { conteQuirinale } from "./conte";
-import { accoda, anno, fatto, media, nota, ricorda, ricordaTutti } from "./politica";
+import { accoda, anno, cade, fatto, media, nota, ricorda, ricordaTutti } from "./politica";
 import { NODI, scarto, spingi, valore } from "./rete";
 import type { Condizione, Effetto, Gruppo, Nodo, Potere, Scelta, Stato, Vicenda } from "./tipi";
 
@@ -28,7 +29,13 @@ function europa(S: Stato): Vicenda {
     { nome: "Rifiuta: decide l’Italia", esito: "I sovranisti esultano. Fondi europei congelati e aste dei titoli più care.", eff: { gruppi: { ope: 2, aut: 1, ipr: -7, imp: -4 }, poteri: { bruxelles: -16, quirinale: -9, imprese: -7 }, spread: 55, una: 2, correnti: { identita: 3 }, assi: { u: -9 } }, speciale: "sfida" },
   ] };
 }
-export const vicendaDi = (S: Stato, id: string): Vicenda => (id == "quirinale" ? quirinale(S) : id == "europa" ? europa(S) : VICENDE.find((v) => v.id == id)!);
+/** Luoghi e nomi di una vicenda: restano gli stessi per tutte le puntate della stessa storia. */
+const semeDi = (S: Stato, V: Vicenda) => { const o = V.dopo && S.scelte?.[V.dopo]; return o ? o.seme : S.mese * 31 + V.id.length * 7 + V.id.charCodeAt(0); };
+function riempi(V: Vicenda, seme: number): Vicenda {
+  const m = (t: string) => t.replace(/\{(\w+)\}/g, (x, k: string) => { const l = NOMI_VARI[k]; return l ? l[Math.abs(seme * 13 + k.length * 5) % l.length]! : x; }), e = (c: Scelta): Scelta => ({ ...c, nome: m(c.nome), esito: m(c.esito), ...(c.male ? { male: { ...c.male, esito: m(c.male.esito) } } : {}) });
+  return { ...V, titolo: m(V.titolo), testo: m(V.testo), scelte: V.scelte.map(e) };
+}
+export const vicendaDi = (S: Stato, id: string): Vicenda => { if (id == "quirinale") return quirinale(S); if (id == "europa") return europa(S); const V = VICENDE.find((v) => v.id == id)!; return riempi(V, semeDi(S, V)); };
 
 export function applica(S: Stato, e: Effetto, perche: string) {
   for (const k in e.voci) spingi(S, k as Nodo, e.voci[k as keyof typeof e.voci]! * 1.2);
@@ -49,7 +56,7 @@ export function applica(S: Stato, e: Effetto, perche: string) {
 }
 export function rispondi(S: Stato, id: string, i: number): { ok: boolean; esito: string } {
   const V = vicendaDi(S, id), c = V.scelte[i]!, ok = !c.prova || vera(S, c.prova), r = ok ? c : c.male!;
-  applica(S, r.eff, V.titolo); S.viste[id] = S.mese; if (ok && c.poi) S.arrivi.push({ id: c.poi[0], mese: S.mese + c.poi[1] });
+  applica(S, r.eff, V.titolo); if (V.storia) (S.scelte ??= {})[id] = { nome: c.nome, mese: S.mese, seme: semeDi(S, V) }; if (V.dopo && S.scelte?.[V.dopo]) S.scelte[id]!.seme = S.scelte[V.dopo]!.seme; S.viste[id] = S.mese; if (ok && c.poi) S.arrivi.push({ id: c.poi[0], mese: S.mese + c.poi[1] });
   if (c.speciale) speciale(S, c.speciale, ok, i, r.esito); nota(S, `${V.titolo}: ${c.nome.toLowerCase()}.`); return { ok, esito: r.esito };
 }
 function speciale(S: Stato, k: string, ok: boolean, i: number, esito: string) {
@@ -59,12 +66,19 @@ function speciale(S: Stato, k: string, ok: boolean, i: number, esito: string) {
   if (k == "sfida") { S.conti.procedura = 3; } if (k == "rinvia") S.conti.procedura = ok ? Math.max(1, S.conti.procedura) : 2;
   if (k == "spinta") io.spinta += 0.035; if (k == "unita") { io.unita = tra(io.unita + 10, 0, 96); io.spinta += 0.015; }
   const vicino = Object.values(S.partiti).filter((p) => p != io && p.polo && p.polo == io.polo).sort((a, b) => a.fiducia - b.fiducia)[0];
+  const capo = S.governo.partiti[0] ? S.partiti[S.governo.partiti[0]] : undefined;
+  if (k == "stima") { S.io.leadership = tra(S.io.leadership + 5, 5, 95); io.spinta += 0.012; }
+  if (k == "colpo") { io.spinta += 0.02; if (capo && capo != io) { capo.spinta -= 0.03; ricordaTutti(S, -2.2, "Accuse al governo"); } }
+  if (k == "rinnovo") { io.spinta += 0.025; io.unita = tra(io.unita - 9, 20, 96); }
+  if (k == "rallenta") for (const it of S.iter) if (it.autore == "governo") { it.mesi = Math.max(0, it.mesi - 1); it.ostacoli++; }
+  if (k == "transfughi" || k == "assottiglia") { const da = S.governo.partiti.map((p) => S.partiti[p]!).filter((p) => p != io && p.camera > 20).sort((a, b) => a.unita - b.unita)[0]; if (da) { const c = 11, s = Math.min(5, da.senato - 2); da.camera -= c; da.senato -= s; const verso = k == "transfughi" ? io : Object.values(S.partiti).filter((p) => p != io && p != da && !S.governo.partiti.includes(p.id) && p.camera > 0).sort((a, b) => distanza(a.pos, da.pos) - distanza(b.pos, da.pos))[0]; if (verso) { verso.camera += c; verso.senato += s; } else { da.camera += c; da.senato += s; } if (k == "transfughi") io.unita = tra(io.unita - 5, 20, 96); fatto(S, "transfughi", 8, { p: da.nome, verso: verso?.nome ?? "nessuno", n: c }); if (!haMaggioranza(S)) cade(S, "Il passaggio di undici deputati ha tolto i numeri al governo."); } }
+  if (k == "perdideputati") { const via = Math.min(5, Math.max(0, io.camera - 3)), a = Object.values(S.partiti).filter((p) => p != io && p.camera > 0).sort((x, y) => distanza(x.pos, io.pos) - distanza(y.pos, io.pos))[0]; if (a) { io.camera -= via; a.camera += via; } io.unita = tra(io.unita + 7, 20, 96); }
   if (vicino && k == "trattieni") vicino.fiducia = tra(vicino.fiducia + 18, 0, 98);
   if (vicino && k == "perdi") { vicino.fiducia = 15; vicino.polo = null; fatto(S, "addio_polo", 6, { p: vicino.nome, altro: "il governo" }); }
 }
 /** Più un nodo è teso, più facilmente produce una vicenda. */
 export function pescaVicenda(S: Stato): string | undefined {
-  const a = S.arrivi.find((x) => x.mese <= S.mese); if (a) { S.arrivi = S.arrivi.filter((x) => x != a); return a.id; }
+  const a = S.arrivi.find((x) => x.mese <= S.mese); if (a) { S.arrivi = S.arrivi.filter((x) => x != a); const V = VICENDE.find((v) => v.id == a.id); if (!V || (V.ruolo ?? "governo") == S.ruolo || V.ruolo == "tutti") return a.id; }
   const l = VICENDE.filter((v) => !v.seguito && (v.ruolo ?? "governo") == S.ruolo && (v.dal ?? 0) <= S.mese && (S.viste[v.id] === undefined || (v.ogni && S.mese - S.viste[v.id]! >= v.ogni)) && (v.se ?? []).every((c) => vera(S, c)))
     .map((v) => { const t = scarto(S, v.nodo) * (NODI[v.nodo].bene == 1 ? -1 : 1); return [v.peso * Math.exp(tra(t, -12, 24) / 11) * (S.viste[v.id] === undefined ? 1.6 : 1), v.id] as const; });
   return pescaPesata(S, l);

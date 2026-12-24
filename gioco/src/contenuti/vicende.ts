@@ -1,9 +1,9 @@
 /* Le vicende: problemi nati dai temi cresciuti dal 2020 a oggi. Ognuna parte da un nodo della rete e arriva più spesso quando quel nodo è teso.
    Regola di scrittura: nessuna risposta ha soltanto vantaggi. Fatti e persone coinvolte sono inventati. */
-import type { Area, Condizione, Effetto, Nodo, Scelta, Vicenda } from "../motore/tipi";
-const s = (nome: string, esito: string, eff: Effetto, x: Partial<Scelta> = {}): Scelta => ({ nome, esito, eff, ...x });
-const v = (id: string, area: Area, nodo: Nodo, titolo: string, testo: string, scelte: Scelta[], x: Partial<Vicenda> = {}): Vicenda => ({ id, area, nodo, titolo, testo, scelte, peso: 1, ...x });
-const su = (k: string, min: number): Condizione => ({ k, min }), giu = (k: string, max: number): Condizione => ({ k, max });
+import type { Vicenda } from "../motore/tipi";
+import { giu, s, su, v } from "./formule-vicende";
+import { STORIE } from "./storie";
+import { ALTRE } from "./vicende2";
 
 export const VICENDE: Vicenda[] = [
   /* Lavoro e industria */
@@ -298,4 +298,5 @@ export const VICENDE: Vicenda[] = [
     s("Chiedi la Coesione", "I fondi per le aree povere passano da un italiano. Il Nord Europa controllerà ogni euro.", { voci: { sud: 3 }, poteri: { regioni: 5, bruxelles: 2 }, gruppi: { pre: 2 }, capitale: -4 }),
     s("Manda una figura di rottura", "I tuoi applaudono. A Bruxelles le porte si chiudono piano, una per una.", { poteri: { bruxelles: -12 }, correnti: { identita: 3 }, spread: 7, assi: { u: -7 } }),
   ], { seguito: true, ogni: 50 }),
+  ...STORIE, ...ALTRE,
 ];

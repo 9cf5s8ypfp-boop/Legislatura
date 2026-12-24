@@ -126,6 +126,10 @@ export interface Vicenda {
   /** Per chi: di solito chi governa. */
   ruolo?: "governo" | "opposizione" | "tutti";
   dal?: number;
+  /** Storie a puntate: titolo della storia, numero e puntata d'origine. */
+  storia?: string;
+  puntata?: number;
+  dopo?: string;
   scelte: Scelta[];
 }
 
@@ -392,7 +396,9 @@ export interface Stato {
   presidente: { nome: string; dal: number };
   obiettivi: Obiettivo[];
   viste: Record<string, number>;
-  arrivi: { id: string; mese: number }[];
+  arrivi: { id: string; mese: number; /** nomi e luoghi scelti all'inizio della storia */ seme?: number }[];
+  /** che cosa hai scelto nelle puntate precedenti */
+  scelte?: Record<string, { nome: string; mese: number; seme: number }>;
   coda: Momento[];
   fatti: Fatto[];
   usati: Record<string, number>;
