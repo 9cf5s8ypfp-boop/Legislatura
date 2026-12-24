@@ -9,7 +9,7 @@
 <svelte:window onkeydown={(e) => e.key == "Escape" && chiudi?.()} />
 {#snippet x()}<button class="x" onclick={chiudi} aria-label={tema ? "Indietro" : "Chiudi"}><svg width="22" height="22" viewBox="0 0 20 20" aria-hidden="true"><path d={tema ? "M12.5 3.5L6 10l6.5 6.5" : "M4 4l12 12M16 4L4 16"} fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></button>{/snippet}
 {#if tema}
-  <div data-foglio class="schermo tinta" class:beige class:solo class:conscena={!!scena} style:--tema={tema} role="dialog" aria-modal={solo} aria-label={titolo ?? "Schermata"} tabindex="-1" bind:this={d}>
+  <div data-foglio class="schermo tinta" class:beige class:solo class:sullaltro={!!chiudi} class:conscena={!!scena} style:--tema={tema} role="dialog" aria-modal={solo} aria-label={titolo ?? "Schermata"} tabindex="-1" bind:this={d}>
     <div class="testa">
       {#if passi}<div class="passi" aria-hidden="true">{#each { length: Math.min(tot, 12) } as _, i}<i class:f={i <= G.fatti}></i>{/each}</div>{/if}
       <div class="sopra">{#if chiudi}{@render x()}{/if}<b>{sopra}</b><span>{destra || (passi ? `${Math.min(G.fatti + 1, tot)} di ${tot}` : "")}</span></div>
@@ -30,7 +30,7 @@
 {/if}
 <style>
   .schermo { position: fixed; inset: 0; z-index: 30; overflow-y: auto; overscroll-behavior: contain; outline: none; padding: calc(12px + env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) 0 max(18px, env(safe-area-inset-left)); display: flex; flex-direction: column; animation: entra .24s ease-out; }
-  .solo { z-index: 34; } .schermo:not(.solo) { bottom: calc(63px + env(safe-area-inset-bottom)); } .testa, .schermo > .corpo, .schermo > footer { width: 100%; max-width: 620px; margin-inline: auto; }
+  .solo { z-index: 34; } .sullaltro { z-index: 35; } :global(body:has(.solo)) .sullaltro { bottom: 0 !important; left: 0 !important; } .schermo:not(.solo) { bottom: calc(63px + env(safe-area-inset-bottom)); } .testa, .schermo > .corpo, .schermo > footer { width: 100%; max-width: 620px; margin-inline: auto; }
   .passi { display: flex; gap: 5px; margin-bottom: 12px; } .passi i { flex: 1; height: 4px; border-radius: 2px; background: currentColor; opacity: .32; } .passi .f { opacity: 1; }
   .sopra { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; min-height: 26px; font-size: 16px; } .sopra b { flex: 1; font-weight: 700; } .sopra .x { margin: -8px 0 -8px -12px; }
   .testa { margin-bottom: 16px; } .scena { margin-top: 14px; }

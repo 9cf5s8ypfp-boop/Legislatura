@@ -1,7 +1,7 @@
 <script lang="ts">
   /* I primi mesi: cinque cose da provare, senza obbligo e senza fermare il gioco. */
-  import { apri, fai, stato, vai } from "../gioco.svelte"; import { allarmi } from "../scelte"; import { membri } from "../../motore/coalizione"; import { NODI } from "../../motore/rete";
-  const S = $derived(stato()), gov = $derived(S.ruolo == "governo"), usa = (k: string) => S.usati["guida:" + k] !== undefined, segna = (k: string) => fai((S) => { S.usati["guida:" + k] = S.mese; }), primo = $derived(allarmi(S)[0]?.k), socio = $derived(membri(S)[1]);
+  import { apri, fai, stato, vai } from "../gioco.svelte"; import { allarmi } from "../scelte"; import { membri } from "../../motore/coalizione"; import { NODI } from "../../motore/rete"; import type { Nodo } from "../../motore/tipi";
+  const S = $derived(stato()), gov = $derived(S.ruolo == "governo"), usa = (k: string) => S.usati["guida:" + k] !== undefined, segna = (k: string) => fai((S) => { S.usati["guida:" + k] = S.mese; }), primo = $derived((S.obiettivi.find((o) => o.voce in NODI)?.voce as Nodo | undefined) ?? allarmi(S)[0]?.k), socio = $derived(membri(S)[1]);
   const passi = $derived([
     { ok: usa("nodo"), t: "Capisci un problema", x: primo ? `${NODI[primo].nome}: guarda che cosa lo muove.` : "Apri la rete e tocca un nodo.", f: () => { segna("nodo"); if (primo) apri({ t: "nodo", id: primo }); else vai("rete"); } },
     gov ? { ok: S.iter.some((i) => i.autore == "io") || S.statistiche.approvate + S.statistiche.bocciate > 0, t: "Prepara una legge", x: "Scegli, guarda che cosa manca e preparala prima di andare in aula.", f: () => vai("leggi") } : { ok: S.programma.length > 0, t: "Metti una proposta nel programma", x: "Il Paese crede a chi dice che cosa farebbe.", f: () => { document.querySelector("#mosse")?.scrollIntoView({ behavior: "smooth" }); } },

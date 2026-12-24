@@ -13,7 +13,7 @@ function dalMomento(S: Stato, m: Momento): Omit<SceltaMese, "k" | "colore"> {
     case "voto": return { nome: m.voto.ramo == "camera" ? "Alla Camera" : "Al Senato", testo: `si vota «${L(m.legge)}»`, da: "dal voto in aula", reg: "laz" };
     case "emendamento": return { nome: "Emendamento", testo: `su «${L(m.legge)}»`, da: "dall’emendamento", reg: "laz" };
     case "manovra": return { nome: "Manovra", testo: "si decide chi paga e chi riceve", da: "dalla manovra", reg: "laz" };
-    case "campagna": return { nome: "Campagna elettorale", testo: "tema, tono e collegi", da: "dalla campagna", reg: "laz" };
+    case "campagna": return { nome: "Campagna", testo: "tema, tono e collegi", da: "dalla campagna", reg: "laz" };
     case "candidature": return { nome: "Regionali", testo: "chi candidate e dove metti la faccia", da: "dalle candidature", reg: S.tornata?.regioni[0] ?? "laz" };
     case "regionali": return { nome: "Regionali", testo: "si contano i voti", da: "dallo spoglio", reg: m.r.regioni[0] ?? "laz" };
     case "versoeuropa": return { nome: "Europee", testo: "linea e capolista", da: "dalle europee", reg: "laz" }; case "europee": return { nome: "Europee", testo: "si contano i voti", da: "dallo spoglio", reg: "laz" };

@@ -44,8 +44,9 @@ export function candidatiMinistro(S: Stato, a: Area): Ministro[] {
 }
 /** Ministeri che spettano a ogni partito, in proporzione ai seggi. */
 export function spettano(S: Stato): Record<string, number> {
-  const ps = S.governo.partiti, t = seggi(S, ps, "camera") || 1, o: Record<string, number> = {};
-  for (const p of ps) o[p] = Math.max(1, Math.round((MINISTERI.length * (S.partiti[p]?.camera ?? 0)) / t));
+  const ps = S.governo.partiti, o: Record<string, number> = {}; for (const p of ps) o[p] = 1;
+  /* uno a testa, poi ogni posto a chi ne ha meno rispetto ai propri seggi: la somma è sempre quella dei ministeri */
+  for (let n = ps.length; n < MINISTERI.length && n; n++) { const p = [...ps].sort((a, b) => (S.partiti[b]?.camera ?? 0) / (o[b]! + 0.5) - (S.partiti[a]?.camera ?? 0) / (o[a]! + 0.5))[0]!; o[p]!++; }
   return o;
 }
 export function formaSquadra(S: Stato) {
@@ -62,7 +63,6 @@ export function cambiaMinistro(S: Stato, a: Area, nome: string): string {
   if (v && v.partito != m.partito) { const x = S.partiti[v.partito], y = S.partiti[m.partito]; if (x) x.fiducia = tra(x.fiducia - 6, 0, 98); if (y) y.fiducia = tra(y.fiducia + 5, 0, 98); }
   nota(S, `${m.nome} è ministro al posto di ${v?.nome ?? "nessuno"}.`); return `${m.nome} giura al Quirinale.`;
 }
-/** Cede a un alleato il ministero in cui serve meno perdere competenze. */
 /** Mentre il governo nasce si può cambiare chiunque senza spendere: conta solo come finisce la divisione dei posti. */
 export const scambiaMinistro = (S: Stato, a: Area, nome: string): string => { const m = candidatiMinistro(S, a).find((x) => x.nome == nome); if (m) S.ministri[a] = m; return ""; };
 export function chiudiSquadra(S: Stato): string {
@@ -71,6 +71,7 @@ export function chiudiSquadra(S: Stato): string {
   for (const id of S.governo.partiti) { const p = S.partiti[id], d = ministeriDi(S, id) - (q[id] ?? 0); if (!p || !d) continue; if (id == S.io.partito) p.unita = tra(p.unita + (d > 0 ? 1 : d * 2), 20, 96); else { p.fiducia = tra(p.fiducia + tra(d * 5, -16, 6), 2, 98); if (d < 0) t += ` ${p.nome} si aspettava di più.`; } }
   return t;
 }
+/** Cede a un alleato il ministero in cui serve meno perdere competenze. */
 export function cediMinistero(S: Stato, id: string): string {
   const l = MINISTERI.map(([a]) => a).filter((a) => S.ministri[a] && S.ministri[a]!.partito != id && candidatiMinistro(S, a).some((x) => x.partito == id)), a = l.sort((x, y) => (S.ministri[x]!.partito == S.io.partito ? 0 : 1) - (S.ministri[y]!.partito == S.io.partito ? 0 : 1))[0]; if (!a) return "Non ha nessuno da indicare.";
   const m = candidatiMinistro(S, a).filter((x) => x.partito == id).sort((x, y) => +y.adatto - +x.adatto)[0]!, p = S.partiti[id]!, v = S.partiti[S.ministri[a]!.partito]; S.ministri[a] = m; p.fiducia = tra(p.fiducia + 15, 0, 98); if (v) { if (v.id == S.io.partito) v.unita = tra(v.unita - 6, 20, 96); else v.fiducia = tra(v.fiducia - 9, 2, 98); }

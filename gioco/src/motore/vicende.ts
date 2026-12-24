@@ -113,7 +113,7 @@ export function altroSu(S: Stato, c: Scelta): { bene: boolean; t: string }[] {
 /** Tre momenti di campagna, diversi ogni volta. */
 export function settimane(S: Stato, n = 3): string[] {
   const l = VICENDE.filter((v) => v.ruolo == "campagna" && (S.viste[v.id] === undefined || S.mese - S.viste[v.id]! >= v.ogni!) && (v.se ?? []).every((c) => vera(S, c)) && (Object.values(S.partiti).some((p) => p.id != S.io.partito && p.polo && p.polo == S.partiti[S.io.partito]!.polo) || !v.scelte.some((c) => c.speciale?.startsWith("sgarbo")))), o: string[] = [];
-  while (o.length < n) { const x = pescaPesata(S, l.filter((v) => !o.includes(v.id)).map((v) => [1, v.id] as const)); if (!x) break; o.push(x); } return o;
+  while (o.length < n) { const x = pescaPesata(S, l.filter((v) => !o.includes(v.id)).map((v) => [1, v.id] as const)); if (!x) break; o.push(x); } return o.sort((a, b) => +(a == "c_silenzio") - +(b == "c_silenzio"));
 }
 /** Come la prendono gli alleati. */
 export const alleatiSu = (S: Stato, c: Scelta) => (!c.eff.assi ? [] : S.governo.partiti.filter((p) => p != S.io.partito && S.partiti[p]).map((p) => ({ p: S.partiti[p]!, v: vicinanza(S.partiti[p]!.pos, c.eff.assi!) })).filter((x) => Math.abs(x.v) > 0.5));

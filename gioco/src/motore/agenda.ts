@@ -68,7 +68,7 @@ export function rapporti(S: Stato, n: number, per: string, assi?: Assi) {
 }
 export function diRapporti(S: Stato, n: number, assi?: Assi): string {
   const p = chiSente(S, n, assi); if (!p) return n < 0 ? "Il tuo partito si divide" : "Il tuo partito si compatta";
-  return `${p.leader.split(" ").at(-1)} (${p.sigla}): fiducia ${n > 0 ? "+" : "−"}${quanto(n)}${n <= -GROSSO ? (crediti(S, p.id).length ? " e scala un favore" : " e gli devi un favore") : n >= GROSSO ? (debiti(S, p.id).length ? " e siete pari" : " e ti deve un favore") : ""}`;
+  return `${p.leader.split(" ").at(-1)} (${p.sigla}) ${n > 0 ? "apprezza" : (assi ? vicinanza(p.pos, assi) : 0) < -0.3 ? "la pensa all’opposto" : "si sente scavalcato"}: fiducia ${n > 0 ? "+" : "−"}${quanto(n)}${n <= -GROSSO ? (crediti(S, p.id).length ? " e scala un favore" : " e gli devi un favore") : n >= GROSSO ? (debiti(S, p.id).length ? " e siete pari" : " e ti deve un favore") : ""}`;
 }
 
 /* ---------- Riscuotere ---------- */

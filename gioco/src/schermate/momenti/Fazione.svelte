@@ -6,7 +6,7 @@
 </script>
 <Foglio tema={COLORI.partito} sopra="{io.nome}, corrente «{m.nome}»" titolo={G.esito ? capo : titolo}>
   {#if G.esito}<p class="esito">{G.esito}</p>{:else if f}
-    <p class="t">{f.cosa}{f.cosa.match(/[.!?]$/) ? "" : "."} Pesa il {num(f.peso)}% del partito, tu controlli il {num(tuoPeso(S))}%. L’umore è {num(f.umore)} su 100.</p>
+    <p class="t">{f.cosa[0]!.toUpperCase() + f.cosa.slice(1)}{f.cosa.match(/[.!?]$/) ? "" : "."} Pesa il {num(f.peso)}% del partito, tu controlli il {num(tuoPeso(S))}%. L’umore è {num(f.umore)} su 100.</p>
     <div class="lista">{#each umoreFazione(S, f).motivi.slice(0, 3) as x}<div class="riga poco"><span class="cresce">{x.testo}</span><b class="num {x.v > 0 ? 'si' : 'no'}">{segno(x.v)}</b></div>{/each}</div>
     {#if m.legge}<button class="testo-b" onclick={() => apri({ t: "legge", id: m.legge! })}>Guarda la legge che chiede</button>{/if}
     <div class="pila">{#each l as x, i}<button class="scheda" disabled={!!x.no} onclick={() => scegli(i)}><h3>{x.nome}</h3><p class="poco">{x.no ?? x.cosa}</p></button>{/each}</div>{/if}

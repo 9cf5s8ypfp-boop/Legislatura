@@ -24,7 +24,7 @@
     <section class="pila">
       <button class="testo-b" onclick={() => (passo = 0)}>Indietro</button><h1>Chi vuoi essere?</h1>
       <p class="poco muto">Guidi un partito fino al voto. Dagli italiani dipende se poi sarai al governo o all’opposizione.</p>
-      <div class="lista">{#each PROTAGONISTI as p}<button aria-pressed={chi == p.partito} class="chi" onclick={() => { chi = p.partito; passo = 2; }}><i style:background={P(p.partito).colore}></i><span><b>{p.nome}</b><small>{P(p.partito).nome}. {IDEE[p.partito]!.corrente}</small><em>{p.profilo}</em></span></button>{/each}</div>
+      <div class="lista">{#each PROTAGONISTI as p}<button aria-pressed={chi == p.partito} class="chi" onclick={() => { chi = p.partito; passo = 2; }}><i style:background={P(p.partito).colore}></i><span><b>{p.nome}</b><small>{P(p.partito).nome}. {IDEE[p.partito]!.corrente}</small><em>{p.profilo}</em><small>Sfida <b>{p.sfida}</b>{p.sfida == "estrema" ? ": si comincia quasi sempre dall’opposizione" : ""}</small></span></button>{/each}</div>
     </section>
   {:else}
     <section class="pila">

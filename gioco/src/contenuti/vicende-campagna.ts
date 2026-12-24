@@ -14,9 +14,9 @@ export const CAMPAGNA: Vicenda[] = [
     s("Di’ che i soldi non ci sono", "Una sera di fischi e tre giorni di elogi da chi non ti vota.", { voti: -0.9, spread: -7, poteri: { bruxelles: 4, quirinale: 4 } }),
   ], c),
   v("c_alleato", "istituzioni", "dialogo", "L’alleato parla troppo", "A otto giorni dal voto un leader della tua coalizione dice in radio il contrario del programma comune. Le agenzie ti chiedono: qual è la vostra linea?", [
-    s("Smentiscilo davanti a tutti", "La linea è chiara. Il telefono dell’alleato squilla a vuoto per due giorni.", { voti: 0.7, rapporti: -3 }, { speciale: "sgarbo:14" }),
+    s("Smentiscilo davanti a tutti", "La linea è chiara. Il telefono dell’alleato squilla a vuoto per due giorni.", { voti: 0.7 }, { speciale: "sgarbo:14" }),
     s("«Siamo una coalizione plurale»", "Nessuno litiga. Gli indecisi si chiedono chi governerebbe davvero.", { voti: -0.7 }, { speciale: "sgarbo:-5" }),
-    s("Cambia la linea comune", "L’alleato incassa. Una parte dei tuoi si sente presa in giro.", { voti: -0.2, rapporti: -7 }, { speciale: "sgarbo:-12" }),
+    s("Cambia la linea comune", "L’alleato incassa. Una parte dei tuoi si sente presa in giro.", { voti: -0.2 }, { speciale: "sgarbo:-12" }),
   ], c),
   v("c_dossier", "giustizia", "stampa", "Una busta senza mittente", "Dentro ci sono i messaggi privati di {nome} {cognome}, candidato avversario in un collegio in bilico. Sono veri, e non c’entrano niente con la politica.", [
     s("Falli arrivare a un giornale amico", "Il candidato si ritira. Due settimane dopo qualcuno chiede da dove venivano.", { voti: 1.2, correnti: { polar: 5, rabbia: 2 }, poteri: { quirinale: -5, stampa: -3 }, voci: { dialogo: -2 } }),
@@ -35,7 +35,7 @@ export const CAMPAGNA: Vicenda[] = [
   ], c),
   v("c_liste", "istituzioni", "movimenti", "L’ultimo posto in lista", "Resta un posto sicuro. Lo chiedono {nome} {cognome}, volto molto amato della televisione, e una dirigente che ha tenuto aperte le sezioni quando non c’era nessuno.", [
     s("Il volto televisivo", "I sondaggi salgono in una notte. In sezione qualcuno restituisce le chiavi.", { voti: 1.3 }, { speciale: "unita:-9" }),
-    s("La dirigente", "Nessun titolo. Quattromila volontari ricominciano a telefonare. Il volto televisivo si candida con altri.", { voti: -0.5, rapporti: 5 }, { speciale: "unita:7" }),
+    s("La dirigente", "Nessun titolo. Quattromila volontari ricominciano a telefonare. Il volto televisivo si candida con altri.", { voti: -0.5 }, { speciale: "unita:7" }),
     s("Offri il posto a un alleato", "Ti costa due musi lunghi e ti compra una settimana di pace in coalizione.", { voti: -0.2 }, { speciale: "sgarbo:-10" }),
   ], c),
   v("c_tasse", "conti", "imprese", "La domanda sulle tasse", "In diretta radio un ascoltatore chiede: se vincete, io pago di più o di meno? Guadagna quarantaduemila euro e aspetta un sì o un no.", [
@@ -76,11 +76,11 @@ export const CAMPAGNA: Vicenda[] = [
   v("c_vantaggio", "istituzioni", "stampa", "In testa, sulla carta", "Tutti gli istituti ti danno avanti. I tuoi cominciano a parlare di ministeri ad alta voce, anche al ristorante.", [
     s("Fai trapelare la squadra", "Rassicura mercati e moderati. Gli esclusi smettono di fare campagna.", { voti: 0.4, spread: -8 }, { speciale: "unita:-9" }),
     s("Imponi il silenzio a tutti", "Disciplina ferrea, facce scure. Nessuno sbaglia più una parola.", { voti: 0.3, rapporti: -8 }),
-    s("«Abbiamo già vinto»", "Un brindisi filmato da un tavolo vicino. Molti dei tuoi, domenica, vanno al mare.", { voti: -1.4, rapporti: 8 }, { speciale: "unita:4" }),
+    s("«Abbiamo già vinto»", "Un brindisi filmato da un tavolo vicino. Molti dei tuoi, domenica, vanno al mare.", { voti: -1.4 }, { speciale: "unita:4" }),
   ], { ...c, se: [su("vantaggio", 1.5)] }),
   v("c_rimonta", "istituzioni", "rabbia", "Sotto nei sondaggi", "Mancano due settimane e i numeri sono brutti. In riunione qualcuno propone di cambiare tutto, qualcun altro guarda già al congresso.", [
     s("Cambia tema e squadra", "Tre giorni di confusione, poi il messaggio nuovo comincia a passare.", { voti: 1.3, rapporti: -14 }),
-    s("Insisti", "La coerenza paga, ma di solito dopo le elezioni.", { voti: -0.4, rapporti: 3 }, { speciale: "unita:3" }),
+    s("Insisti", "La coerenza paga, ma di solito dopo le elezioni.", { voti: -0.4 }, { speciale: "unita:3" }),
     s("Cerca un accordo di desistenza", "In sei collegi non vi farete la guerra. Gli elettori leggono la parola accordo e storcono il naso.", { voti: 0.6, voci: { fiducia: -2 }, correnti: { rabbia: 3 } }),
   ], { ...c, se: [giu("vantaggio", -1.5)] }),
 ];

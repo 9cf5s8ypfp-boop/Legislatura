@@ -30,18 +30,20 @@ export const NUOVI: Record<"sinistra" | "centro" | "destra" | "civico", string[]
 export const COLORI_NUOVI = ["#8a5a9e", "#b8562f", "#4a8f8f", "#a3a02f", "#6b6f7a", "#c96f7a", "#3f6b4f", "#92643b"];
 
 /** I leader che si possono scegliere all'inizio. */
-export interface Protagonista { nome: string; partito: string; profilo: string; numero?: number }
+export interface Protagonista { nome: string; partito: string; profilo: string; numero?: number;
+  /** Quanto è dura la partita, misurata con le serie di partite automatiche. */
+  sfida: "media" | "alta" | "molto alta" | "estrema" }
 export const PROTAGONISTI: Protagonista[] = [
-  { nome: "Elly Schlein", partito: "pd", profilo: "Sanità pubblica, salario minimo e diritti. Deve tenere insieme pacifisti ed europeisti." },
-  { nome: "Giuseppe Conte", partito: "m5", numero: 2, profilo: "Redditi, legalità e no al riarmo. Ha già guidato due governi." },
-  { nome: "Nicola Fratoianni", partito: "av", profilo: "La sinistra più radicale della coalizione, con pochi seggi propri." },
-  { nome: "Riccardo Magi", partito: "pe", profilo: "Diritti ed Europa federale. Dentro una coalizione molto più grande di lui." },
-  { nome: "Matteo Renzi", partito: "iv", numero: 1, profilo: "Riforme e crescita dal centro. Gli alleati lo aspettano al varco." },
-  { nome: "Giorgia Meloni", partito: "fdi", numero: 1, profilo: "Ordine, natalità, alleanza atlantica. Il partito più grande del Paese." },
-  { nome: "Antonio Tajani", partito: "fi", profilo: "Meno tasse, più Europa. Moderato in una coalizione che non lo è." },
-  { nome: "Matteo Salvini", partito: "le", profilo: "Autonomia, confini e pensioni. In rotta con Bruxelles." },
-  { nome: "Roberto Vannacci", partito: "fn", profilo: "Fuori dai due poli, contro tutti. Per governare serve prima un alleato." },
-  { nome: "Carlo Calenda", partito: "az", profilo: "Industria, energia e difesa europea. Il centro come ago della bilancia." },
+  { nome: "Elly Schlein", partito: "pd", sfida: "media", profilo: "Sanità pubblica, salario minimo e diritti. Deve tenere insieme pacifisti ed europeisti." },
+  { nome: "Giuseppe Conte", partito: "m5", sfida: "molto alta", numero: 2, profilo: "Redditi, legalità e no al riarmo. Ha già guidato due governi." },
+  { nome: "Nicola Fratoianni", partito: "av", sfida: "molto alta", profilo: "La sinistra più radicale della coalizione, con pochi seggi propri." },
+  { nome: "Riccardo Magi", partito: "pe", sfida: "estrema", profilo: "Diritti ed Europa federale. Dentro una coalizione molto più grande di lui." },
+  { nome: "Matteo Renzi", partito: "iv", sfida: "estrema", numero: 1, profilo: "Riforme e crescita dal centro. Gli alleati lo aspettano al varco." },
+  { nome: "Giorgia Meloni", partito: "fdi", sfida: "media", numero: 1, profilo: "Ordine, natalità, alleanza atlantica. Il partito più grande del Paese." },
+  { nome: "Antonio Tajani", partito: "fi", sfida: "alta", profilo: "Meno tasse, più Europa. Moderato in una coalizione che non lo è." },
+  { nome: "Matteo Salvini", partito: "le", sfida: "alta", profilo: "Autonomia, confini e pensioni. In rotta con Bruxelles." },
+  { nome: "Roberto Vannacci", partito: "fn", sfida: "estrema", profilo: "Fuori dai due poli, contro tutti. Per governare serve prima un alleato." },
+  { nome: "Carlo Calenda", partito: "az", sfida: "estrema", profilo: "Industria, energia e difesa europea. Il centro come ago della bilancia." },
 ];
 
 /** Le Camere uscenti, com'erano a dicembre 2026. I pochi seggi delle liste locali non sono contati. */
