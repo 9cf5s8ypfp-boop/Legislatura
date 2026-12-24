@@ -24,9 +24,11 @@ export function causeGruppo(S: Stato, g: Gruppo): Causa[] {
   metti("Spesa e tasse", tra(sb * 1.3, -15, 9), sb > 0 ? "riceve più di prima" : "riceve meno o paga di più");
   for (const x of legamiVerso(S, g)) metti(NODI[x.da].nome, scarto(S, x.da) * x.forza * vivo(S, x), x.perche, x.da);
   if (!S.governo.tecnico) metti("Idee del governo", tra(4.6 + affinita(media(S, S.governo.partiti), G.pos) * 8.5, -7, 5), "quanto si riconosce in chi governa");
-  metti("Usura del potere", -Math.min(14, (S.mese - S.potere) * 0.072), "ogni governo delude una parte di chi l’ha votato");
+  metti("Usura del potere", -Math.min(16, (S.mese - S.potere) * 0.059 + Math.max(0, S.mese - S.potere - 62) * 0.085), S.mese - S.potere > 62 ? "dopo un mandato intero cresce la voglia di cambiare" : "ogni governo delude una parte di chi l’ha votato");
   for (const x of giudizioLinee(S, g)) metti(x.nome, x.v, x.perche);
   if (eta < 9) metti("Luna di miele", (9 - eta) * 0.8, "i governi nuovi hanno credito");
+  /* da chi parte da un partito piccolo ci si aspettava poco: per un po' il giudizio è più paziente */
+  if (S.ruolo == "governo") metti("Partivi da lontano", Math.max(0, 1 - S.partiti[S.io.partito]!.base / 22) * 2.6, "da un partito piccolo ci si aspettava meno");
   if (S.ruolo == "governo") metti("La tua guida", (S.io.leadership - 50) * 0.07, "quanto ti ritengono all’altezza");
   const m: Record<string, number> = {}; for (const x of S.memorie) if (x.g == g) m[x.perche] = (m[x.perche] ?? 0) + x.v; for (const k in m) metti(k, m[k]!, m[k]! > 0 ? "se lo ricorda, per ora" : "non l’ha dimenticato");
   return l.sort((a, b) => Math.abs(b.v) - Math.abs(a.v));

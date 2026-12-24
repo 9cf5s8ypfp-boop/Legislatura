@@ -89,7 +89,7 @@ type MConto = { chi: string; legge?: string };
 /** Ogni mese un creditore può bussare; i favori che nessuno riscuote si dimenticano. */
 export function muoviFavori(S: Stato) {
   S.favori = S.favori.filter((f) => (S.partiti[f.chi] || f.chi in POTERI) && S.mese - f.dal < (f.verso > 0 ? 24 : 48));
-  if (S.ruolo != "governo" || S.scadenza - S.mese < 2 || S.coda.some((m) => m.t == "conto" || m.t == "formazione")) return;
+  if (S.ruolo != "governo" || S.scadenza - S.mese < 2 || S.coda.length > 1 || S.coda.some((m) => m.t == "conto" || m.t == "formazione")) return;
   const d = debiti(S).filter((f) => S.mese - f.dal >= 3).sort((a, b) => a.dal - b.dal)[0]; if (!d || S.mese - (S.usati.conto ?? -9) < 3 || caso(S) > 0.18 + debiti(S).length * 0.05) return;
   S.usati.conto = S.mese; const p = S.partiti[d.chi]; S.coda.push({ t: "conto", chi: d.chi, legge: p ? chiede(S, p) : undefined });
 }

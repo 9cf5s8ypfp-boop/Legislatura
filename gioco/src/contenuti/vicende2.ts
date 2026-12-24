@@ -26,7 +26,7 @@ export const ALTRE: Vicenda[] = [
   v("scuolafredda", "scuola", "scuola", "In classe con il cappotto", "A {citta} si fa lezione a undici gradi. Le caldaie hanno quarant’anni e il Comune dice che i soldi erano arrivati, ma con il modulo sbagliato.", [
     s("Manda i soldi direttamente alle scuole", "I presidi comprano caldaie. I Comuni chiedono a che cosa servono i Comuni.", { voci: { scuola: 3 }, una: 0.5, poteri: { regioni: -5 } }),
     s("Una squadra dello Stato per i Comuni in difficoltà", "Sessanta ingegneri per ottomila Comuni. Quelli che li vedono, li adorano.", { voci: { uffici: 3, scuola: 1 }, costo: 0.2, gruppi: { pub: 2, aut: -1 } }),
-    s("Lezioni a distanza per due settimane", "Funziona dove c’è un computer a testa.", { voci: { scuola: -2, giovani: -1 }, gruppi: { imp: -3 }, poteri: { piattaforme: 2 } }),
+    s("Lezioni a distanza per due settimane", "Funziona dove c’è un computer a testa.", { voci: { scuola: -1, digitale: 2 }, gruppi: { imp: -2, pub: 2 }, una: -0.3, poteri: { piattaforme: 2, regioni: 5 } }),
   ], { ogni: 60 }),
   v("esame", "scuola", "digitale", "Maturità, metà dei temi l’ha scritta una macchina", "I commissari se ne accorgono perché sono tutti giusti. Un’intera classe di {citta} è convocata il 2 agosto.", [
     s("Torna l’esame orale per tutti", "Quindici giorni in più di commissioni. I ragazzi scoprono che parlare è difficile.", { voci: { scuola: 2 }, costo: 0.1, gruppi: { gio: -3, pen: 2 }, assi: { s: 3 } }),
@@ -40,8 +40,8 @@ export const ALTRE: Vicenda[] = [
   ], { ogni: 80 }),
   v("vaccini", "sanita", "rabbia", "Torna il morbillo", "Sessanta casi in una scuola {provincia}. Le vaccinazioni sono scese sotto la soglia. Un comitato di genitori parla di libertà.", [
     s("Obbligo con multe vere", "Le vaccinazioni risalgono. Il comitato ha ora un avvocato e un simbolo.", { voci: { sanita: 3 }, gruppi: { pen: 2 }, correnti: { rabbia: 5, polar: 3 }, assi: { e: -3 } }),
-    s("Medici casa per casa", "Lento, ma convince chi aveva solo paura.", { voci: { sanita: 2, fiducia: 1 }, costo: 0.3 }),
-    s("Lascia decidere le famiglie", "Il comitato festeggia. In primavera i casi sono seicento.", { voci: { sanita: -4 }, correnti: { rabbia: -3 }, gruppi: { pub: -3, pen: -2 }, assi: { e: 4 } }),
+    s("Medici casa per casa", "Lento, ma convince chi aveva solo paura.", { voci: { sanita: 2, fiducia: 1 }, costo: 0.8, gruppi: { pub: -1 } }),
+    s("Lascia decidere le famiglie", "Il comitato festeggia. In primavera i casi sono seicento.", { voci: { sanita: -2 }, correnti: { rabbia: -8, polar: -3 }, gruppi: { aut: 5, pre: 3, pub: -3, pen: -1 }, assi: { e: 4 } }),
   ], { ogni: 110 }),
   v("migrantibimbo", "migranti", "chiesa", "Espulso il migliore della classe", "Diciott’anni compiuti ieri, italiano dal modo di gesticolare. A {citta} i compagni fermano il pullman della questura.", [
     s("Fermalo tu, con una telefonata", "Resta. Il giorno dopo le richieste sul tuo tavolo sono quattromila.", { gruppi: { gio: 4, ope: -2 }, poteri: { chiesa: 6, magistratura: -3 }, correnti: { identita: 4 }, assi: { s: -4 } }),
@@ -179,8 +179,8 @@ export const ALTRE: Vicenda[] = [
   ], { ...OPP, ogni: 90 }),
   v("oppmaltempo", "ambiente", "territorio", "Fango {provincia}, il governo è in ritardo", "Tre paesi isolati. Le ruspe arrivano dopo due giorni. Puoi spalare, puoi accusare.", [
     s("Vai a spalare, senza telecamere", "Qualcuno ti riprende con il telefono. Non hai nemmeno guardato.", { rapporti: -4, voci: { fiducia: 1 } }, { speciale: "stima" }),
-    s("Attacca il governo dal fango", "Il video ha dieci milioni di visite. Metà dei commenti ti dice di prendere una pala.", { correnti: { polar: 4 }, voci: { dialogo: -2 }, consenso: -1.2 }, { speciale: "colpo" }),
-    s("Offri i tuoi sindaci per aiutare", "Quaranta Comuni mandano mezzi. Il ministro ringrazia a denti stretti.", { poteri: { regioni: 6 }, voci: { dialogo: 3 }, rapporti: -3 }),
+    s("Attacca il governo dal fango", "Il video ha dieci milioni di visite. Metà dei commenti ti dice di prendere una pala.", { correnti: { polar: 4 }, voci: { dialogo: -2 }, consenso: -0.4 }, { speciale: "colpo" }),
+    s("Offri i tuoi sindaci per aiutare", "Quaranta Comuni mandano mezzi. Il ministro ringrazia a denti stretti.", { poteri: { regioni: 6 }, voci: { dialogo: 3 }, rapporti: -2, voti: 0.5 }),
   ], { ...OPP, ogni: 75 }),
   v("opptalk", "digitale", "stampa", "Duello in televisione con il ministro più amato", "Novanta minuti, prima serata. Lui viene dal teatro, tu da una giornata di riunioni.", [
     s("Studia i numeri e resta calmo", "Pubblico tiepido la sera, titoli buoni al mattino.", { rapporti: -4, poteri: { stampa: 4 } }, { speciale: "stima", prova: { k: "leadership", min: 45 }, male: { esito: "Troppi numeri. A metà puntata il pubblico è altrove.", eff: { rapporti: -5, poteri: { stampa: -2 } } } }),
@@ -192,7 +192,7 @@ export const ALTRE: Vicenda[] = [
     s("Solo piccole donazioni", "Ventiduemila persone, in media undici euro. Ti chiamano per nome.", { rapporti: -6, poteri: { patrimoni: -4 }, voci: { fiducia: 1 } }, { speciale: "unita" }),
   ], { ...OPP, ogni: 100 }),
   v("oppbattaglia", "istituzioni", "polar", "Tremila emendamenti", "Il governo ha fretta su una legge che odiate. Puoi bloccare l’aula per tre settimane, notti comprese.", [
-    s("Ostruzionismo a oltranza", "Brande in corridoio, un deputato legge le poesie del nonno. La legge slitta di un mese.", { correnti: { polar: 4, conflitto: 2 }, voci: { dialogo: -3 }, rapporti: -6 }, { speciale: "rallenta" }),
+    s("Ostruzionismo a oltranza", "Brande in corridoio, un deputato legge le poesie del nonno. La legge slitta di un mese.", { correnti: { polar: 4, conflitto: 2 }, voci: { dialogo: -3 }, rapporti: -3, voti: 0.6 }, { speciale: "rallenta" }),
     s("Dieci modifiche serie, il resto lo ritiri", "Ne passano quattro. Migliorano la legge, e non lo saprà quasi nessuno.", { voci: { dialogo: 4 }, rapporti: -4 }, { speciale: "stima" }),
     s("Esci dall’aula al momento del voto", "I banchi vuoti fanno una bella foto. La legge passa in sette minuti.", { voci: { dialogo: -2, fiducia: -1 }, poteri: { stampa: 2 } }, { speciale: "unita" }),
   ], { ...OPP, ogni: 48 }),
@@ -202,7 +202,7 @@ export const ALTRE: Vicenda[] = [
     s("Resta con chi produce", "Applausi nei convegni. Nei cancelli delle fabbriche staccano il tuo manifesto.", { poteri: { imprese: 8, sindacati: -8 }, gruppi: { ope: -3, ipr: 2 }, assi: { e: 6 } }),
   ], { ...OPP, ogni: 70 }),
   v("oppestero", "europa", "usa", "Un leader straniero vuole venire al tuo congresso", "Riempie gli stadi a casa sua e divide i giornali in tutto il mondo. Con lui sul palco si parlerebbe di voi per una settimana.", [
-    s("Invitalo", "Sala piena, traduzione simultanea, tre ambasciate nervose.", { correnti: { polar: 5 }, poteri: { bruxelles: -5, stampa: 4 } }, { speciale: "spinta" }),
+    s("Invitalo", "Sala piena, traduzione simultanea, tre ambasciate nervose.", { correnti: { polar: 5 }, poteri: { bruxelles: -5, stampa: 4 }, voti: 0.4 }, { speciale: "spinta" }),
     s("Un incontro riservato", "Una foto sobria, una nota di quattro righe. Nessuno si offende, nessuno si accende.", { rapporti: -3, poteri: { bruxelles: 1 } }),
     s("Declina con garbo", "Lui racconta la telefonata in diretta, imitandoti.", { poteri: { bruxelles: 4, stampa: -3 }, voci: { fiducia: 1 } }, { speciale: "stima" }),
   ], { ...OPP, ogni: 110 }),
@@ -216,7 +216,7 @@ export const ALTRE: Vicenda[] = [
     s("Solo nomi vostri", "Una squadra compatta. I professori tornano a insegnare.", { poteri: { stampa: -3 }, voci: { uffici: -1 } }, { speciale: "unita" }),
   ], { ...OPP, ogni: 90 }),
   v("oppcrisi", "istituzioni", "fiducia", "Una mano al governo, o una spinta", "I mercati ballano e il governo chiede a tutti di votare un pacchetto d’urgenza. Se cade, tocca a te. Con quei conti.", [
-    s("Vota sì, per il Paese", "Lo spread scende. Una parte dei tuoi non te lo perdona.", { spread: -28, voci: { dialogo: 4, fiducia: 2 }, rapporti: -6, gruppi: { pre: -2 } }, { speciale: "stima" }),
+    s("Vota sì, per il Paese", "Lo spread scende. Una parte dei tuoi non te lo perdona.", { spread: -28, voci: { dialogo: 4, fiducia: 2 }, rapporti: -10, voti: -0.7, gruppi: { pre: -2 } }, { speciale: "stima" }),
     s("Astieniti e detta condizioni", "Ne accettano una su tre, la più piccola.", { spread: -8, rapporti: -4, voci: { salari: 1 } }),
     s("Vota no: vadano a casa", "Il pacchetto passa per sei voti. Ora sanno di essere appesi a un filo.", { spread: 18, correnti: { polar: 5 }, poteri: { quirinale: -5 } }, { speciale: "colpo" }),
   ], { ...OPP, se: [su("spread", 52)], ogni: 70 }),

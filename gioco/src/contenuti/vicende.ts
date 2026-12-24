@@ -120,7 +120,7 @@ export const VICENDE: Vicenda[] = [...bilancia([
   v("candidato", "sicurezza", "polar", "Aggredito un consigliere comunale durante un comizio", "È grave ma vivo. L’aggressore pubblicava da mesi messaggi d’odio. I suoi seguaci lo chiamano eroe.", [
     s("Appello comune con le opposizioni", "Per una sera tutti nella stessa piazza. I più duri dei tuoi non vengono.", { gruppi: { imp: 3, pen: 3 }, poteri: { quirinale: 7 }, correnti: { polar: -7, rabbia: 2 }, rapporti: -6 }, { prova: { k: "polar", max: 66 }, male: { esito: "L’opposizione rifiuta: «Le vostre parole hanno armato quella mano».", eff: { rapporti: -8, correnti: { polar: 6 }, gruppi: { imp: -2 } } } }),
     s("Stretta sui gruppi estremisti", "Quaranta perquisizioni. Qualcuna era sbagliata.", { voci: { sicurezza: 2, giustizia: -2 }, gruppi: { pen: 3, gio: -3 }, poteri: { magistratura: -3 }, correnti: { polar: 2 }, assi: { s: 5 } }),
-    s("Accusa la propaganda dell’altra parte", "I tuoi applaudono. L’odio trova altre parole.", { gruppi: { ope: 2, imp: -4 }, poteri: { quirinale: -8, stampa: -4 }, correnti: { polar: 10 } }),
+    s("Accusa la propaganda dell’altra parte", "I tuoi applaudono. L’odio trova altre parole.", { gruppi: { ope: 3, aut: 2, imp: -3 }, poteri: { quirinale: -8, stampa: -4 }, correnti: { polar: 10 }, voti: 0.9 }),
   ], { se: [su("polar", 57)], ogni: 70, peso: 1.2 }),
   v("bande", "sicurezza", "sicurezza", "Notte di violenza in centro, diciotto feriti", "Ragazzi tra i quindici e i vent’anni, coltelli e telefoni accesi. Il video ha undici milioni di visualizzazioni.", [
     s("Militari nelle stazioni", "Le stazioni sono più tranquille. Le bande cambiano piazza.", { voci: { sicurezza: 3, giovani: -1 }, gruppi: { pen: 5, aut: 3, gio: -4 }, costo: 0.3, correnti: { diritti: 1 }, assi: { s: 6, d: 1 } }),
@@ -181,7 +181,7 @@ export const VICENDE: Vicenda[] = [...bilancia([
   ]),
   v("borsa", "conti", "bolla", "Crollano le azioni dell’intelligenza artificiale", "In tre giorni persi quattromila miliardi. I fondi pensione italiani tengono metà dei loro risparmi in America.", [
     s("Garanzia pubblica sui fondi pensione", "Nessun assegno viene tagliato. Il rischio passa allo Stato.", { gruppi: { pen: 4, imp: 4 }, una: 5, spread: 14, poteri: { patrimoni: 5 }, mondo: { bolla: -20 }, assi: { e: -2 } }),
-    s("Lascia che il mercato si sgonfi", "Un anno duro. Ne escono vivi quelli che producevano davvero.", { voci: { industria: -5 }, gruppi: { imp: -5, ipr: -6 }, crescita: -0.7, mondo: { bolla: -28 }, correnti: { tecno: -8, rabbia: 3 }, assi: { e: 5 } }),
+    s("Lascia che il mercato si sgonfi", "Un anno duro. Ne escono vivi quelli che producevano davvero.", { voci: { industria: -3 }, gruppi: { imp: -2, ipr: -5, ope: 2 }, crescita: -0.35, spread: -16, mondo: { bolla: -28 }, correnti: { tecno: -8, rabbia: 3 }, assi: { e: 5 } }),
     s("Compra adesso aziende e ricercatori", "Un’occasione rara. Se la caduta continua, il conto è salato.", { voci: { digitale: 5 }, gruppi: { gio: 2, pen: -3 }, una: 4, mondo: { bolla: -20 }, spread: 8, assi: { e: -4, u: 3 } }),
   ], { se: [su("bolla", 62)], ogni: 70, peso: 2, dal: 8 }),
   v("miliardario", "digitale", "tecno", "Il padrone del social sostiene un partito italiano", "Ogni giorno, a duecento milioni di persone, spiega perché il tuo governo dovrebbe cadere.", [
@@ -249,12 +249,12 @@ export const VICENDE: Vicenda[] = [...bilancia([
   v("nozze", "famiglia", "nascite", "Mai così pochi nati dall’Unità d’Italia", "Trecentoquarantamila. Un sondaggio dice che i figli desiderati sono due, quelli avuti uno.", [
     s("Assegno più ricco dal secondo figlio", "Le famiglie numerose ringraziano. Chi non può permettersi il primo aspetta.", { voci: { nascite: 3 }, gruppi: { ope: 3, aut: 2, gio: -2 }, poteri: { chiesa: 5 }, costo: 1.7, assi: { s: 4 } }),
     s("Orari più corti e nidi", "Funziona dove le aziende collaborano.", { voci: { nascite: 3, giovani: 1 }, gruppi: { imp: 4, gio: 3, ipr: -4 }, poteri: { imprese: -6 }, costo: 1.1, assi: { e: -5, s: -3 } }),
-    s("Senza immigrati non basta nulla", "Una verità statistica che fa perdere voti.", { voci: { nascite: 1, industria: 1 }, gruppi: { ope: -6, pen: -4, ipr: 3 }, correnti: { identita: 7 }, assi: { s: -6, u: 3 } }),
+    s("Senza immigrati non basta nulla", "Una verità statistica che fa perdere voti.", { voci: { nascite: 3, industria: 4 }, gruppi: { ope: -4, pen: -3, ipr: 5 }, costo: -0.6, poteri: { imprese: 8, chiesa: 6 }, correnti: { identita: 7 }, assi: { s: -6, u: 3 } }),
   ], { se: [giu("nascite", 44)], ogni: 90 }),
   v("pensioniauto", "conti", "deficit", "L’età di pensione sale di tre mesi", "Lo prevede la legge: si vive più a lungo. I sindacati chiedono di fermarla, la Ragioneria avverte che costa tre miliardi.", [
     s("Blocca l’aumento", "Chi è vicino alla pensione festeggia. Chi è lontano pagherà.", { gruppi: { ope: 6, pen: 2, gio: -3 }, poteri: { sindacati: 7, bruxelles: -5 }, costo: 1.9, spread: 7, assi: { e: -4 } }),
     s("Fermala solo per i lavori pesanti", "Muratori e infermieri fuori prima. Tutti gli altri si dicono pesanti.", { gruppi: { ope: 3, imp: -3 }, poteri: { sindacati: 2 }, costo: 0.6 }),
-    s("Lascia scattare l’aumento", "I conti tengono. Nei cantieri lavorano uomini di sessantasette anni.", { gruppi: { ope: -7, pen: -1, ipr: 2 }, poteri: { sindacati: -8, bruxelles: 5 }, correnti: { conflitto: 5 }, assi: { e: 5 } }),
+    s("Lascia scattare l’aumento", "I conti tengono. Nei cantieri lavorano uomini di sessantasette anni.", { gruppi: { ope: -7, pen: -1, ipr: 2 }, poteri: { sindacati: -7, bruxelles: 6 }, correnti: { conflitto: 4 }, costo: -1.6, spread: -14, assi: { e: 5 } }),
   ], { ogni: 24, dal: 4 }),
   v("sanremo", "istituzioni", "stampa", "Tre minuti sul palco che dividono l’Italia", "Un cantante parla di guerra e bandiere davanti a dodici milioni di spettatori. Un tuo ministro chiede la testa del direttore di rete.", [
     s("Difendi la libertà del palco", "Gli artisti ringraziano. Il ministro ti toglie il saluto.", { gruppi: { gio: 4, pen: -2 }, poteri: { stampa: 6 }, rapporti: -4, assi: { s: -4 } }),

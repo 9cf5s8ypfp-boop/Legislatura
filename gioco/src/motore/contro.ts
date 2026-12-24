@@ -60,7 +60,8 @@ export function votiSfiducia(S: Stato, dado = 0): number {
 /** Il tema che divide di più il governo: una legge che a te piace, che un alleato vorrebbe e il premier no, o il contrario. */
 export function temaCheDivide(S: Stato): { legge: string; p: Partito; vuole: boolean } | undefined {
   const capo = S.partiti[S.governo.partiti[0]!], io = io_(S); let o: { legge: string; p: Partito; vuole: boolean; v: number } | undefined; if (!capo) return;
-  for (const L of ELENCO) { if (L.svolta || L.sistema || S.vigore.some((v) => v.legge == L.id) || S.usati["divide:" + L.id] !== undefined) continue; const mia = accordo(io, L, piena); if (mia < 0.5) continue; const a = accordo(capo, L, piena); for (const p of alleatiLoro(S)) { if (p == capo) continue; const b = accordo(p, L, piena), v = Math.abs(a - b) * (Math.sign(a) != Math.sign(b) ? 1 : 0.3) + mia * 0.3 + crepa(S, p.id) * 0.01; if (!o || v > o.v) o = { legge: L.id, p, vuole: b > a, v }; } }
+  const altri = alleatiLoro(S).filter((p) => p != capo).map((p) => ({ p, c: crepa(S, p.id) * 0.01 })), gia = new Set(S.vigore.map((v) => v.legge)); if (!altri.length) return;
+  for (const L of ELENCO) { if (L.svolta || L.sistema || gia.has(L.id) || S.usati["divide:" + L.id] !== undefined) continue; const mia = accordo(io, L, piena); if (mia < 0.5) continue; const a = accordo(capo, L, piena); for (const { p, c } of altri) { const b = accordo(p, L, piena), v = Math.abs(a - b) * (Math.sign(a) != Math.sign(b) ? 1 : 0.3) + mia * 0.3 + c; if (!o || v > o.v) o = { legge: L.id, p, vuole: b > a, v }; } }
   return o && o.v > 1.6 ? o : undefined;
 }
 

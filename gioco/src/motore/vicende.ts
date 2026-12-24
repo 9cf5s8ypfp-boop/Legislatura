@@ -77,8 +77,8 @@ function speciale(S: Stato, k: string, ok: boolean, i: number, esito: string) {
   if (k == "spinta") io.spinta += 0.035; if (k == "unita") { io.unita = tra(io.unita + 10, 0, 96); io.spinta += 0.015; }
   const vicino = Object.values(S.partiti).filter((p) => p != io && p.polo && p.polo == io.polo).sort((a, b) => a.fiducia - b.fiducia)[0];
   const capo = S.governo.partiti[0] ? S.partiti[S.governo.partiti[0]] : undefined;
-  if (k == "stima") { S.io.leadership = tra(S.io.leadership + 5, 5, 95); io.spinta += 0.012; }
-  if (k == "colpo") { io.spinta += 0.02; if (capo && capo != io) { capo.spinta -= 0.03; ricordaTutti(S, -2.2, "Accuse al governo"); } }
+  if (k == "stima") { S.io.leadership = tra(S.io.leadership + 4, 5, 95); io.spinta += 0.004; }
+  if (k == "colpo") { io.spinta += 0.032; if (capo && capo != io) { capo.spinta -= 0.03; ricordaTutti(S, -2.2, "Accuse al governo"); } }
   if (k == "rinnovo") { io.spinta += 0.025; io.unita = tra(io.unita - 9, 20, 96); }
   if (k == "rallenta") for (const it of S.iter) if (it.autore == "governo") { it.mesi = Math.max(0, it.mesi - 1); it.ostacoli++; }
   if (k == "transfughi" || k == "assottiglia") { const da = S.governo.partiti.map((p) => S.partiti[p]!).filter((p) => p != io && p.camera > 20).sort((a, b) => a.unita - b.unita)[0]; if (da) { const c = 11, s = Math.min(5, da.senato - 2); da.camera -= c; da.senato -= s; const verso = k == "transfughi" ? io : Object.values(S.partiti).filter((p) => p != io && p != da && !S.governo.partiti.includes(p.id) && p.camera > 0).sort((a, b) => distanza(a.pos, da.pos) - distanza(b.pos, da.pos))[0]; if (verso) { verso.camera += c; verso.senato += s; } else { da.camera += c; da.senato += s; } if (k == "transfughi") io.unita = tra(io.unita - 5, 20, 96); fatto(S, "transfughi", 8, { p: da.nome, verso: verso?.nome ?? "nessuno", n: c }); if (!haMaggioranza(S)) cade(S, "Il passaggio di undici deputati ha tolto i numeri al governo."); } }

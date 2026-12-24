@@ -71,10 +71,13 @@ export function muoviConti(S: Stato) {
   C.pil *= 1 + (C.crescita + C.inflazione * 0.9) / 1200;
   C.debito += ((q.deficit / 100) * C.pil) / 12;
   C.ultimoDeficit = q.deficit;
+  /* quando i conti vanno bene tutti chiedono qualcosa, e un po' alla volta lo ottengono */
+  if (q.deficit < 2.4) C.altreEntrate -= (2.4 - q.deficit) * 0.02;
   C.spread = Math.max(18, C.spread + (spreadAtteso(S, q.deficit, q.debito) - C.spread) * 0.22 + campana(S) * 3);
   /* il debito si rinnova un po' alla volta: uno spread alto si paga per anni */
   const tasso = 2.25 + (S.mondo.tassi - 48) * 0.03 + C.spread / 100;
   C.costo += (tasso - C.costo) / 78;
   C.impulso *= 0.92;
-  if (S.mese < 300) C.spese.pen += 0.05 / 12;
+  /* il Paese invecchia: pensioni e cure salgono da sole, i contributi scendono. Chi non fa nulla vede il debito crescere */
+  if (S.mese < 300) { C.spese.pen += 0.06 / 12; C.spese.san += 0.02 / 12; C.altreEntrate -= 0.09 / 12; }
 }

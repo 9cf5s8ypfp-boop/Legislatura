@@ -43,7 +43,9 @@ export function muoviOpposizione(S: Stato) {
   if (!mossa) return; S.usati["opp:" + mossa] = S.mese; const f = S.fronte / 55;
   switch (mossa) {
     case "ostruzionismo": { const i = odiata!.i; i.ostacoli++; i.mesi -= 1; fatto(S, "ostruzionismo", 6, { p: c.nome, leader: c.leader, legge: LEGGI[i.legge]!.nome, n: 300 + Math.floor(caso(S) * 2600), idea: c.idea.corrente.toLowerCase() }); break; }
-    case "campagna": cresce(c, 0.014 * f); for (const g in GRUPPI) if (GRUPPI[g as Gruppo].guarda[k]) ricorda(S, g as Gruppo, -(1.6 + Math.max(0, calo) * 0.35) * f, "Campagna dell’opposizione su " + VOCI[k].nome.toLowerCase()); spingi(S, "polar", 1.2); fatto(S, "campagna_opp", 6, { p: c.nome, leader: c.leader, tema: VOCI[k].nome.toLowerCase() }); break;
+    case "campagna": { /* battere sempre sullo stesso tasto stanca: entro un anno e mezzo la stessa campagna vale la metà */
+      const gia = S.usati["opptema:" + k], r = gia !== undefined && S.mese - gia < 18 ? 0.5 : 1; S.usati["opptema:" + k] = S.mese;
+      cresce(c, 0.014 * f * r); for (const g in GRUPPI) if (GRUPPI[g as Gruppo].guarda[k]) ricorda(S, g as Gruppo, -(1.6 + Math.max(0, calo) * 0.35) * f * r, "Campagna dell’opposizione su " + VOCI[k].nome.toLowerCase()); spingi(S, "polar", 1.2); fatto(S, "campagna_opp", 6, { p: c.nome, leader: c.leader, tema: VOCI[k].nome.toLowerCase() }); break; }
     case "piazza": { const s = c.pos.e < 0, n = s ? "conflitto" : S.correnti.identita > 58 ? "identita" : "rabbia"; spingi(S, n, 5 * f); spingi(S, "polar", 3); cresce(c, 0.012); ricorda(S, s ? "ope" : "aut", -2.6 * f, "Piazze contro il governo"); ricorda(S, s ? "gio" : "pen", -2 * f, "Piazze contro il governo"); fatto(S, "piazza_opp", 7, { p: c.nome, leader: c.leader, tema: VOCI[k].nome.toLowerCase(), idea: s ? "salari, servizi e pace" : "sicurezza, tasse e confini" }); break; }
     case "corteggia": debole!.fiducia -= tra(9 - distanza(debole!.pos, c.pos) * 0.9, 2, 8) * f; fatto(S, "corteggia", 6, { p: c.nome, leader: c.leader, alleato: debole!.nome, la: debole!.leader }); break;
     case "sfiducia": {

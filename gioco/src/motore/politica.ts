@@ -225,12 +225,14 @@ export function scioglie(S: Stato, fra = 3) { S.scadenza = S.mese + fra; fatto(S
 export function governoAltrui(S: Stato) {
   const g = S.governo, pos = media(S, g.partiti), eta = S.mese - g.dal;
   const loro = S.iter.filter((i) => i.autore == "governo").length; if (caso(S) < (loro ? 0.12 : 0.36) && loro < 2 && S.scadenza - S.mese > 4) {
-    const l = Object.values(LEGGI).filter((L) => !L.costituzionale && !L.sistema && !L.svolta && !S.vigore.some((v) => v.legge == L.id) && !S.iter.some((i) => i.legge == L.id) && !S.bocciate.some((b) => b.legge == L.id && S.mese - b.mese < 20)).map((L) => {
+    const l = Object.values(LEGGI).filter((L) => !L.svolta && L.sistema != S.sistema && !(L.sistema && (eta < 12 || S.usati.sistemaloro !== undefined && S.mese - S.usati.sistemaloro < 72)) && !S.vigore.some((v) => v.legge == L.id) && !S.iter.some((i) => i.legge == L.id) && !S.bocciate.some((b) => b.legge == L.id && S.mese - b.mese < 20)).map((L) => {
       const v = vicinanza(pos, L.assi); let u = 0; for (const k in L.effetti) u += Math.max(0, (52 - S.voci[k as Voce]) * L.effetti[k as Voce]!) * 0.01;
-      return [v > 0.4 ? v * (1 + u) : 0, L] as const; });
+      /* le grandi riforme sono rare; quelle tecniche, senza bandiera, le fa chiunque quando servono */
+      const tecnica = !L.costituzionale && v > -0.2 && somma(Object.values(L.assi).map((x) => Math.abs(x!))) <= 3;
+      return [L.sistema ? 0.12 : v > 0.4 ? v * (1 + u) * (L.costituzionale ? 0.3 : 1) : tecnica ? 0.3 + u : 0, L] as const; });
     let L: Legge | undefined, it: Iter | undefined; /* chi governa sa contare: porta in aula ciò che può passare, salvo qualche azzardo */
     for (let k = 0; k < 4 && !it; k++) { L = pescaPesata(S, l); if (!L) break; const x = progettoAltrui(S, L.id, pos); if (passera(S, x) > 0.45 || caso(S) < 0.1) it = x; }
-    if (L && it) S.iter.push(it); if (L && it) entraLegge(S, L.id);
+    if (L && it) { S.iter.push(it); if (L.sistema) S.usati.sistemaloro = S.mese; } if (L && it) entraLegge(S, L.id);
   }
   /* un partito nato dalla rabbia, se arriva al governo in un Paese spaventato, prova a cambiare le regole */
   const primo = S.partiti[g.partiti[0] ?? ""]; if (primo && !g.tecnico && inventato(primo) && primo.antisistema && eta > 3 && clima(S) > 46 && caso(S) < 0.06) { const l = prossimaSvolta(S, primo); if (l) { S.iter.push({ ...nuovoIter(S, l), fase: "commissione", autore: "governo", prep: { clima: 6, paese: 8, uffici: 8 } }); entraLegge(S, l); fatto(S, "svolta_proposta", 9, { p: primo.nome, leader: primo.leader, legge: LEGGI[l]!.nome }); } }

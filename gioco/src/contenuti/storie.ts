@@ -113,8 +113,8 @@ export const STORIE: Vicenda[] = [
   ], P("Il testimone", 2, "teste1")),
   /* La fabbrica dei chip */
   v("chip1", "sud", "industria", "Una fabbrica di chip a Catania, forse", "Un gigante di Taiwan cerca un posto per quattromila tecnici. In lizza ci sono la Sicilia e la Sassonia. I tedeschi hanno già offerto cinque miliardi.", [
-    s("Offri tre miliardi e tempi certi", "Il contratto arriva con quaranta condizioni. Una è l’acqua: ne serve quanta ne beve una città.", { voci: { sud: 3, industria: 3, digitale: 2 }, una: 1.6, poteri: { regioni: 5, bruxelles: -3 }, assi: { e: -2 } }, { prova: { k: "uffici", min: 46 }, male: { esito: "Vincono i tedeschi. Nella lettera c’è una riga sola: «Tempi amministrativi non prevedibili».", eff: { voci: { sud: -3, fiducia: -2 }, rapporti: -6 } }, poi: ["chip2", 20] }),
-    s("Punta sulle università, non sui sussidi", "Duecento borse e tre laboratori. La fabbrica va in Sassonia, i ricercatori forse no.", { voci: { scuola: 3, giovani: 2, sud: -1 }, costo: 0.2, poteri: { imprese: -4 } }),
+    s("Offri tre miliardi e tempi certi", "Il contratto arriva con quaranta condizioni. Una è l’acqua: ne serve quanta ne beve una città.", { voci: { sud: 3, industria: 3, digitale: 2 }, una: 1.2, crescita: 0.15, poteri: { regioni: 5, bruxelles: -3 }, assi: { e: -2 } }, { prova: { k: "uffici", min: 43 }, male: { esito: "Vincono i tedeschi. Nella lettera c’è una riga sola: «Tempi amministrativi non prevedibili».", eff: { voci: { sud: -3, fiducia: -2 }, rapporti: -6 } }, poi: ["chip2", 20] }),
+    s("Punta sulle università, non sui sussidi", "Duecento borse e tre laboratori. La fabbrica va in Sassonia, i ricercatori forse no.", { voci: { scuola: 2, giovani: 2, sud: -2 }, costo: 0.4, poteri: { imprese: -4, regioni: -4 } }),
   ], { ...P("La fabbrica dei chip", 1), dal: 6 }),
   v("chip2", "sud", "territorio", "La fabbrica beve, la città no", "Lo stabilimento di Catania funziona e assume. In agosto però i rubinetti dei quartieri alti sono a secco, mentre le vasche della fabbrica sono piene.", [
     s("Prima le case, la fabbrica rallenti", "L’acqua torna. Da Taiwan chiedono i danni e congelano il secondo stabilimento.", { voci: { industria: -3, sud: 1 }, una: 0.3, gruppi: { pre: 4 }, poteri: { imprese: -7, regioni: 3 } }),
@@ -141,12 +141,12 @@ export const STORIE: Vicenda[] = [
   v("ospedale2", "sanita", "sanita", "La primaria si dimette in diretta", "{cognome} legge la lettera davanti all’ospedale: «Non lascio i malati, lascio i turni». In due giorni la firmano ventimila medici.", [
     s("Ricevila e scrivi con lei un piano", "Il ministro della Salute impara la notizia dai giornali. Il piano, però, funziona.", { voci: { sanita: 4 }, costo: 1.1, gruppi: { pub: 5 }, rapporti: -7, assi: { e: -3 } }),
     s("Offrile di guidare la sanità della Regione", "Accetta dopo una notte. Il presidente della Regione non era d’accordo.", { voci: { sanita: 2, fiducia: 1 }, poteri: { regioni: -9 }, gruppi: { pub: 2 } }),
-    s("Le regole valgono per tutti", "La procedura disciplinare parte. Si ferma tre giorni dopo, insieme a quaranta ospedali.", { voci: { sanita: -3 }, gruppi: { pub: -6, pen: -3 }, correnti: { conflitto: 7 }, assi: { s: 3 } }),
+    s("Le regole valgono per tutti", "La procedura disciplinare parte. Si ferma tre giorni dopo, insieme a quaranta ospedali.", { voci: { sanita: -3 }, gruppi: { pub: -4, ipr: 2, aut: 2 }, correnti: { conflitto: 5 }, poteri: { regioni: 6 }, rapporti: 4, costo: -0.3, assi: { s: 3 } }),
   ], P("Il reparto che chiude", 2, "ospedale1")),
   /* Opposizione: il fascicolo */
   v("dossier1", "giustizia", "stampa", "Una busta gialla nella cassetta", "Dentro ci sono trenta pagine su un sottosegretario del governo: bonifici, date, una firma. Nessun mittente. Il tuo portavoce dice: «Domani mattina, in conferenza stampa».", [
-    s("Pubblica tutto", "Il governo barcolla per due settimane. Poi qualcuno chiede da dove arrivava la busta.", { poteri: { stampa: 4, magistratura: -5 }, correnti: { polar: 5 }, consenso: -1 }, { speciale: "colpo", poi: ["dossier2a", 5] }),
-    s("Consegna la busta ai giudici, in silenzio", "Nessun titolo. Un procuratore ti stringe la mano più a lungo del normale.", { poteri: { magistratura: 8 }, rapporti: -4 }, { poi: ["dossier2b", 8] }),
+    s("Pubblica tutto", "Il governo barcolla per due settimane. Poi qualcuno chiede da dove arrivava la busta.", { poteri: { stampa: 4, magistratura: -5 }, correnti: { polar: 5 } }, { speciale: "colpo", poi: ["dossier2a", 5] }),
+    s("Consegna la busta ai giudici, in silenzio", "Nessun titolo. Un procuratore ti stringe la mano più a lungo del normale.", { poteri: { magistratura: 8 }, rapporti: -5, voti: -0.2 }, { poi: ["dossier2b", 8] }),
     s("Bruciala: puzza di trappola", "Forse hai evitato un guaio, forse hai buttato la verità. Non lo saprai.", { voci: { fiducia: 1 }, rapporti: -3 }),
   ], { ...P("La busta gialla", 1), ...OPP, ogni: 160 }),
   v("dossier2a", "giustizia", "magistratura", "Le carte erano rubate", "Trenta pagine vere, ma prese da un computer dello Stato. Ora i giudici cercano la talpa, e il telefono che squilla è il tuo.", [
@@ -160,7 +160,7 @@ export const STORIE: Vicenda[] = [
   /* Opposizione: la piazza */
   v("piazza1", "istituzioni", "conflitto", "Una piazza che non hai chiamato tu", "Centomila persone a Roma contro il governo, senza una bandiera di partito. La portavoce, {cognome}, ha ventisei anni e dice: «I politici in fondo, se vogliono».", [
     s("Vai, in fondo, senza parlare", "Le telecamere ti trovano comunque. Una foto sotto la pioggia fa più di dieci interviste.", { poteri: { movimenti: 7 }, rapporti: -4, correnti: { conflitto: 2 } }, { speciale: "stima", poi: ["piazza2", 7] }),
-    s("Prova a salire sul palco", "Fischi, poi qualche applauso, poi altri fischi.", { poteri: { movimenti: -7, stampa: 3 }, correnti: { polar: 3 } }, { poi: ["piazza2", 9] }),
+    s("Prova a salire sul palco", "Fischi, poi qualche applauso, poi altri fischi.", { poteri: { movimenti: -5, stampa: 4 }, correnti: { polar: 3 }, voti: 0.6 }, { poi: ["piazza2", 9] }),
     s("Resta a casa e manda un comunicato", "Tre righe di solidarietà. La piazza non le legge.", { poteri: { movimenti: -4 }, voci: { dialogo: -1 } }),
   ], { ...P("La piazza senza bandiere", 1), ...OPP, se: [su("conflitto", 46)], ogni: 170 }),
   v("piazza2", "istituzioni", "giovani", "La portavoce bussa alla tua porta", "{cognome} vuole candidarsi con voi. Chiede sei posti sicuri in lista e il salario minimo al primo punto del programma. I tuoi capi locali minacciano di restare a casa.", [
