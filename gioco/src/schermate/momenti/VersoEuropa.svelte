@@ -1,0 +1,14 @@
+<script lang="ts">
+  /* Un mese prima delle europee: linea, capolista, alleanze per lo sbarramento. */
+  import { accettaLista, compagni, LINEE, preparaEuropee } from "../../motore/europee"; import { intenzioni } from "../../motore/elezioni"; import { fai, G, num, prossimo, stato } from "../gioco.svelte"; import Foglio from "../parti/Foglio.svelte";
+  const S = $derived(stato()), io = $derived(S.partiti[S.io.partito]!), q = $derived(intenzioni(S)), soci = $derived(compagni(S)); let linea = $state(""), capo = $state(false), insieme = $state("");
+  const giudizio = (k: string) => { const u = io.pos.u; return k == "integra" ? (u > 4 ? "È la vostra storia." : u < 0 ? "Metà del partito non la voterebbe." : "") : k == "italia" ? (u < -3 ? "È la vostra storia." : u > 4 ? "Metà del partito non la voterebbe." : "") : ""; };
+</script>
+<Foglio titolo="Tra un mese le elezioni europee">
+  {#if G.esito}<p class="esito">{G.esito}</p>{:else}<p>L’Italia elegge 76 deputati europei. Qui non ci sono coalizioni: ogni lista corre da sola e sotto il 4% non elegge nessuno. {io.nome} è al {num(q[io.id]!, 1)}%.</p>
+  <h3>Di che cosa parlate</h3><div class="lista">{#each Object.entries(LINEE) as [k, x]}<button aria-pressed={linea == k} class:scelto={linea == k} onclick={() => (linea = k)}><b>{x.nome}</b><p class="poco muto">{x.cosa}</p>{#if giudizio(k)}<p class="poco att">{giudizio(k)}</p>{/if}</button>{/each}</div>
+  <h3>Chi guida le liste</h3><div class="lista"><button aria-pressed={!capo} class:scelto={!capo} onclick={() => (capo = false)}><b>Candidati del territorio</b><p class="poco muto">Se va male, la colpa è di molti.</p></button><button aria-pressed={capo} class:scelto={capo} onclick={() => (capo = true)}><b>{io.leader} capolista ovunque</b><p class="poco muto">Più voti se la tua guida è forte. Il risultato, buono o cattivo, pesa quasi il doppio su di te.</p></button></div>
+  {#if soci.length}<h3>Una lista comune</h3><p class="poco muto">Unirsi fa superare lo sbarramento, ma due simboli insieme prendono un po’ meno della somma.</p><div class="lista">{#each soci as p}{@const ok = accettaLista(S, p)}<button aria-pressed={insieme == p.id} class:scelto={insieme == p.id} disabled={!ok} onclick={() => (insieme = insieme == p.id ? "" : p.id)}><b>Con {p.nome}</b><p class="poco muto">{ok ? `È al ${num(q[p.id]!, 1)}%.` : "Non si fida abbastanza per correre con voi."}</p></button>{/each}</div>{/if}{/if}
+  {#snippet piede()}{#if G.esito}<button class="b primo" onclick={prossimo}>Continua</button>{:else}<button class="b primo" disabled={!linea} onclick={() => (G.esito = fai((S) => preparaEuropee(S, linea, capo, insieme || undefined)))}>{linea ? "Deposita le liste" : "Scegli una linea"}</button>{/if}{/snippet}
+</Foglio>
+<style> h3 { margin: 20px 0 6px; } .scelto { background: var(--velo); box-shadow: -16px 0 0 var(--velo), 16px 0 0 var(--velo); } .esito { font-size: 19px; } button:disabled { opacity: .55; } </style>

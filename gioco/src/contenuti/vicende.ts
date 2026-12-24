@@ -293,4 +293,9 @@ export const VICENDE: Vicenda[] = [
     s("Lanciala", "Milioni di visualizzazioni. Il Paese urla un po’ di più.", { correnti: { polar: 6, rabbia: 3 }, poteri: { stampa: -4 } }, { speciale: "spinta" }),
     s("Meglio le assemblee nei quartieri", "Lento e faticoso. I volontari aumentano.", { capitale: -5, poteri: { regioni: 3, movimenti: 3 } }, { speciale: "unita" }),
   ], { ruolo: "opposizione", se: [su("polar", 50)], ogni: 36 }),
+  v("commissario", "europa", "bruxelles", "Quale commissario per l’Italia", "La nuova Commissione europea prende forma. A ogni Paese spetta un posto: conta il nome, ma ancora di più la materia che gli verrà affidata.", [
+    s("Chiedi l’Economia", "Un portafoglio pesante, con i conti italiani sotto gli occhi di tutti. Bruxelles si aspetta che tu dia l’esempio.", { poteri: { bruxelles: 9, imprese: 3 }, spread: -8, capitale: -8, assi: { u: 4 } }, { prova: { k: "bruxelles", min: 50 }, male: { esito: "La richiesta è respinta con garbo. Arriva un incarico minore, e tutti se ne accorgono.", eff: { poteri: { bruxelles: -4 }, capitale: -10, consenso: -1 } } }),
+    s("Chiedi la Coesione", "I fondi per le aree povere passano da un italiano. Il Nord Europa controllerà ogni euro.", { voci: { sud: 3 }, poteri: { regioni: 5, bruxelles: 2 }, gruppi: { pre: 2 }, capitale: -4 }),
+    s("Manda una figura di rottura", "I tuoi applaudono. A Bruxelles le porte si chiudono piano, una per una.", { poteri: { bruxelles: -12 }, correnti: { identita: 3 }, spread: 7, assi: { u: -7 } }),
+  ], { seguito: true, ogni: 50 }),
 ];

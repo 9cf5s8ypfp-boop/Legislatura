@@ -316,7 +316,19 @@ export interface Risultato {
   gruppi?: Quote;
   /** il voto precedente, per capire che cosa è cambiato */
   scorso?: { voti: Record<string, number>; gruppi: Quote };
+  /** i voti prima delle campagne nei collegi, le spinte locali e il dado: bastano a ricostruire ogni collegio */
+  partenza?: Record<string, number>;
+  spinte?: Record<string, Record<string, number>>;
+  dado?: number;
+  /** i collegi dove hai concentrato la campagna */
+  luoghi?: string[];
 }
+/** Chi guida una Regione. */
+export interface Presidente { nome: string; p: string; polo: string; mandati: number; dal: number }
+export interface Candidato { nome: string; p: string; polo: string; uscente: boolean }
+/** Una tornata di regionali: chi si candida e, dopo il voto, com'è finita. */
+export interface Tornata { mese: number; regioni: string[]; candidati: Record<string, Candidato[]>; impegno?: string; voti?: Record<string, Record<string, number>>; vince?: Record<string, string>; prima?: Record<string, string>; affluenza?: number; dado?: number }
+export interface Europee { mese: number; liste: { id: string; nome: string; partiti: string[]; voti: number; seggi: number; attesi: number }[]; circoscrizioni: Record<string, Record<string, number>>; affluenza: number; dado: number; esiti: string[] }
 export type Quote = Partial<Record<Gruppo, Record<string, number>>>;
 /** Un voto che si segue scheda per scheda: fiducia, congresso, Quirinale. Il risultato è già deciso, qui si racconta. */
 export interface Conta { titolo: string; turno: string; soglia: number; voci: { nome: string; n: number; colore?: string }[]; esito: string }
@@ -326,6 +338,10 @@ export type Momento =
   | { t: "voto"; voto: Voto; legge: string; esito: string }
   | { t: "manovra" }
   | { t: "campagna" }
+  | { t: "candidature" }
+  | { t: "regionali"; r: Tornata }
+  | { t: "versoeuropa" }
+  | { t: "europee"; r: Europee }
   | { t: "elezioni"; r: Risultato }
   | { t: "formazione"; motivo: string }
   | { t: "emendamento"; legge: string }
@@ -386,7 +402,7 @@ export interface Stato {
   diario: { m: number; t: string }[];
   /** l'ultimo voto politico, gruppo per gruppo */
   ultime?: { voti: Record<string, number>; gruppi: Quote };
-  campagna: { tema?: Voce; tono?: string; alleati: string[]; punti: number } | null;
+  campagna: { tema?: Voce; tono?: string; alleati: string[]; punti: number; luoghi?: string[] } | null;
   /** promesse fatte dall'opposizione */
   programma: string[];
   firme: { legge: string; punti: number; di: string } | null;
@@ -398,5 +414,10 @@ export interface Stato {
   /** tentativi falliti di formare un governo in questa crisi */
   tentativi: string[];
   statistiche: { approvate: number; bocciate: number; forzate: number; mesiGoverno: number; vittorie: number; sconfitte: number };
+  /** chi guida le Regioni e quando si rivota; le partite vecchie li ricevono al caricamento */
+  regioni?: Record<string, Presidente>;
+  tornata?: Tornata;
+  campagnaEuropea?: { linea: string; capolista: boolean; insieme?: string };
+  europa?: { mese: number; seggi: Record<string, number>; voti: Record<string, number> };
   fine?: boolean;
 }

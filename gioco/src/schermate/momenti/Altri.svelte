@@ -1,7 +1,7 @@
 <script lang="ts">
   /* Crisi con un alleato, pagella, congresso, avvisi. */
   import type { Momento } from "../../motore/tipi"; import { LEGGI } from "../../contenuti/leggi"; import { VOCI } from "../../contenuti/paese"; import { cediMinistero, agisciAlleato, umore } from "../../motore/politica"; import { congresso, progresso, voto10 } from "../../motore/tempo"; import { consenso, haMaggioranza } from "../../motore/parlamento"; import { fai, G, num, prossimo, segno, stato } from "../gioco.svelte"; import Foglio from "../parti/Foglio.svelte";
-  let { m }: { m: Exclude<Momento, { t: "giornale" | "vicenda" | "voto" | "emendamento" | "manovra" | "campagna" | "elezioni" | "formazione" | "referendum" | "spoglio" }> } = $props(); const S = $derived(stato()), gov = $derived(S.ruolo == "governo");
+  let { m }: { m: Exclude<Momento, { t: "giornale" | "vicenda" | "voto" | "emendamento" | "manovra" | "campagna" | "elezioni" | "formazione" | "referendum" | "spoglio" | "candidature" | "regionali" | "versoeuropa" | "europee" }> } = $props(); const S = $derived(stato()), gov = $derived(S.ruolo == "governo");
   const N = (k: string) => (k in VOCI ? VOCI[k as keyof typeof VOCI].nome : k == "debito" ? "Debito pubblico" : k == "lavoro" ? "Disoccupazione" : "Crescita"); const chiudi = (f: (S: import("../../motore/tipi").Stato) => string) => fai((S) => { S.coda.shift(); return f(S); });
   const titolo = $derived(m.t == "crisi" ? `Ultimatum di ${S.partiti[m.partito]?.nome ?? ""}` : m.t == "pagella" ? (m.fine ? "La legislatura è finita" : `Un anno di lavoro: ${m.anno}`) : m.t == "congresso" ? "Il partito vuole un congresso" : m.titolo);
 </script>

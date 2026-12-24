@@ -3,7 +3,7 @@ import { GRUPPI, VOCI } from "../contenuti/paese";
 import { QUIRINALE } from "../contenuti/partiti";
 import { campana, caso, pesca, somma, tra } from "./caso";
 import { muoviConti } from "./conti";
-import { blocchi, elezioni, intenzioni, votoGruppo } from "./elezioni";
+import { blocchi, elezioni, intenzioni, MAX_LUOGHI, votoGruppo } from "./elezioni";
 import { muoviGiudizi } from "./giudizio";
 import { avanzaIter } from "./iter";
 import { attua } from "./leggi";
@@ -16,13 +16,15 @@ import { conteQuirinale } from "./conte";
 import { legame, muoviRete, spingi } from "./rete";
 import { pescaVicenda } from "./vicende";
 import { giornale } from "./notizie";
+import { europeeIn, votaEuropee } from "./europee";
+import { pesoRegioni, preparaTornata, votaRegioni, votanoIn } from "./regionali";
 import type { Conta, Gruppo, Obiettivo, Quote, Risultato, Stato, Voce } from "./tipi";
 
 export function unMese(S: Stato) {
   S.mese++; const m = ((S.mese % 12) + 12) % 12, gov = S.ruolo == "governo", prima = { ...S.voci };
   if (m == 0) entraManovra(S);
   for (const n of muoviRete(S)) { const [t, c] = n.split(/:(.*)/), l = legame(c!); if (l && t != "spento" && (t == "nuovo" || caso(S) < 0.25)) fatto(S, "legame", t == "nuovo" ? 5 : 3, { t: t!, da: l.da, a: l.a, perche: l.perche, nodo: l.a }); }
-  muoviConti(S); attua(S); muoviGiudizi(S); avanzaIter(S); muoviAlleati(S); muoviPartiti(S); muoviMondo(S);
+  muoviConti(S); attua(S); muoviGiudizi(S); avanzaIter(S); pesoRegioni(S); muoviAlleati(S); muoviPartiti(S); muoviMondo(S);
   if (gov) { S.statistiche.mesiGoverno++; if (S.mese - S.governo.dal > 1) { muoviOpposizione(S); contromosse(S); } } else { governoAltrui(S); attaccaTe(S); }
   /* la forza politica torna un po' alla volta: dipende dal consenso, dalla guida e dai poteri */
   const c = consenso(S), io = S.partiti[S.io.partito]!; S.capitale = tra(S.capitale + (gov ? 5.2 + (c - 43) * 0.09 : 5.5 + (43 - c) * 0.05) + (S.io.leadership - 50) * 0.035, 0, 100);
@@ -50,6 +52,11 @@ function calendario(S: Stato, m: number, gov: boolean) {
   if (C.procedura == 3 && m % 3 == 0) { C.una += 0.05; spingi(S, "sud", -1.5); spingi(S, "bruxelles", -2); }
   if (m == 0 && S.mese > 2) S.coda.push({ t: "pagella", anno: 2027 + S.mese / 12, fine: false });
   if (S.mese >= S.presidente.dal + 84) { if (gov) { if (!S.coda.some((x) => x.t == "vicenda" && x.id == "quirinale")) S.coda.push({ t: "vicenda", id: "quirinale" }); } else eleggeAltri(S); }
+  /* Regioni ed Europa hanno un calendario loro: il mese prima si decide, poi si vota */
+  if (S.tornata && S.mese >= S.tornata.mese) votaRegioni(S);
+  if (europeeIn(S.mese)) votaEuropee(S);
+  const tocca = votanoIn(S.mese + 1); if (tocca.length) preparaTornata(S, S.mese + 1, tocca);
+  if (europeeIn(S.mese + 1)) S.coda.push({ t: "versoeuropa" });
   if (S.scadenza - S.mese == 3) S.coda.push({ t: "campagna" });
   if (S.mese >= S.scadenza) vota(S);
 }
@@ -61,7 +68,7 @@ export const TONI: Record<string, { nome: string; cosa: string }> = {
   piazza: { nome: "Comizi e volontari", cosa: "Riporta alle urne i tuoi. Serve un partito unito." },
   scontro: { nome: "Scontro frontale", cosa: "Compatta i tuoi e i tuoi avversari. Dopo il voto trovare accordi sarà più duro." },
 };
-export function campagna(S: Stato, tema: Voce, tono: string): string {
+export function campagna(S: Stato, tema: Voce, tono: string, luoghi: string[] = []): string {
   const io = S.partiti[S.io.partito]!, gov = S.governo.partiti.includes(io.id), d = S.voci[tema] - S.abitudine[tema], mio = io.temi.includes(tema) ? 1.35 : 1; let v = (gov ? tra(d * 0.011, -0.05, 0.05) : tra(-d * 0.011, -0.04, 0.06)) * mio;
   if (tono == "proposte") v += tra(S.obiettivi.length ? somma(S.obiettivi.map((o) => progresso(S, o))) / S.obiettivi.length / 500 : 0, -0.02, 0.03) - (S.correnti.polar - 57) * 0.001;
   if (tono == "piazza") v += (io.unita - 60) * 0.0022;
@@ -69,7 +76,7 @@ export function campagna(S: Stato, tema: Voce, tono: string): string {
   v += campana(S) * 0.02; io.spinta += v; for (const p of Object.values(S.partiti)) if (p != io && p.polo && p.polo == io.polo) p.spinta += v * 0.5;
   /* anche gli altri fanno campagna: i grandi schieramenti non restano a guardare, a partire da chi ti sta di fronte */
   for (const b of blocchi(S, intenzioni(S)).filter((b) => b.voti > 25)) { const r = 0.024 + campana(S) * 0.018; for (const p of b.partiti) if (p != io.id) S.partiti[p]!.spinta += b.partiti.includes(io.id) ? r * 0.7 : r + (gov ? Math.max(0, S.fronte - 42) * 0.0032 : 0); }
-  S.campagna = { tema, tono, alleati: [], punti: v * 100 }; fatto(S, "campagna", 6, { io: io.nome, tema: VOCI[tema].nome.toLowerCase(), nodo: tema });
+  S.campagna = { tema, tono, alleati: [], punti: v * 100, luoghi: luoghi.slice(0, MAX_LUOGHI) }; fatto(S, "campagna", 6, { io: io.nome, tema: VOCI[tema].nome.toLowerCase(), nodo: tema });
   return v > 0.02 ? "La campagna funziona: il tema è credibile e i sondaggi salgono." : v > -0.01 ? "Una campagna normale. Gli indecisi restano indecisi." : "La campagna non convince: su questo tema il Paese non ti crede.";
 }
 export function vota(S: Stato) {

@@ -1,9 +1,11 @@
 /* Le elezioni: dal giudizio dei gruppi ai voti, dai voti ai seggi con ogni sistema elettorale. */
 import { GRUPPI } from "../contenuti/paese";
-import { campana, somma, tra } from "./caso";
+import { INTERNI, TERR, TERRITORI } from "../contenuti/territori";
+import { campana, caso, somma, tra } from "./caso";
 import { distanza } from "./parlamento";
 import { scarto } from "./rete";
-import type { Gruppo, Nodo, Partito, Posizione, Risultato, Stato } from "./tipi";
+import { nazionale, postiPer, segnoFisso, spinge, voteTerritori, type Spinte, type Voti } from "./territori";
+import type { Gruppo, Nodo, Partito, Posizione, Risultato, Stato, Voce } from "./tipi";
 
 export { SISTEMI } from "../contenuti/sistemi";
 export const affinita = (p: Posizione, g: Posizione) => -((p.e - g.e) ** 2 + (p.u - g.u) ** 2 * 0.7 + (p.s - g.s) ** 2 * 0.9 + (p.a - g.a) ** 2 * 0.5 + (p.d - g.d) ** 2 * 0.4) / 170;
@@ -60,41 +62,52 @@ function ammesse(S: Stato, q: Record<string, number>, soglia: number, ripesca = 
   return o;
 }
 const dentroBlocco = (b: Blocco, q: Record<string, number>, n: number) => riparto(Object.fromEntries(b.partiti.filter((p) => q[p]! > 0.6 || b.partiti.length == 1).map((p) => [p, q[p]!])), n);
-const AREE_SEGGI: [number, number][] = [[0, 0.45], [1, 0.2], [2, 0.35]];
 const posBlocco = (S: Stato, b: Blocco, q: Record<string, number>): Posizione => {
   const o: Posizione = { e: 0, u: 0, s: 0, a: 0, d: 0 }, t = somma(b.partiti.map((p) => q[p]!)) || 1;
   for (const p of b.partiti) for (const a in o) o[a as keyof Posizione] += (S.partiti[p]!.pos[a as keyof Posizione] * q[p]!) / t;
   return o;
 };
-/** I collegi: un candidato per coalizione. Le differenze locali spostano i risultati. */
-function collegi(S: Stato, q: Record<string, number>, n: number, modo: "secco" | "turno" | "alternativo"): Record<string, number> {
-  const bl = blocchi(S, q).filter((b) => b.voti > 0.8), pos = bl.map((b) => posBlocco(S, b, q)), vinti = bl.map(() => 0);
+/** Un collegio dove passa un candidato solo: chi lo ha preso, chi è arrivato secondo e di quanto. */
+export interface Vinto { t: string; j: number; b: string; p: string; m: number; b2: string }
+/** I collegi uninominali: un candidato per coalizione. Ogni collegio ha un carattere fisso (le roccaforti restano roccaforti) e un po' di caso a ogni voto. */
+function collegi(S: Stato, q: Voti, V: Record<string, Voti>, dado: number, n: number, modo: "secco" | "turno" | "alternativo"): Vinto[] {
+  const bl = blocchi(S, q).filter((b) => b.voti > 0.8), pos = bl.map((b) => posBlocco(S, b, q)), lato = pos.map((p) => tra((p.s + p.e) / 10, -1, 1)), posti = postiPer(n), out: Vinto[] = [];
   const passa = (da: number, vivi: number[], v: number[]) => { /* i voti di chi esce vanno ai più vicini; una parte resta a casa */
     const w = vivi.map((i) => Math.exp(-distanza(pos[da]!, pos[i]!) / 2.2)), t = somma(w); vivi.forEach((i, j) => (v[i]! += (v[da]! * 0.78 * w[j]!) / t)); v[da] = 0; };
-  for (const [a, quota] of AREE_SEGGI) for (let c = 0; c < Math.round(n * quota); c++) {
-    const v = bl.map((b) => somma(b.partiti.map((p) => q[p]! * (S.partiti[p]!.aree[a as 0 | 1 | 2] ?? 1))) * Math.exp(campana(S) * 0.24));
+  for (const t of TERRITORI) for (let c = 0; c < posti[t.id]!; c++) {
+    const pende = segnoFisso(t.id + c) * 0.24, v = bl.map((b, i) => somma(b.partiti.map((p) => V[t.id]?.[p] ?? 0)) * Math.exp(pende * lato[i]! + segnoFisso(t.id + c + b.id, dado) * 0.07));
     let vivi = bl.map((_, i) => i).sort((x, y) => v[y]! - v[x]!); const tot = somma(v);
     if (modo == "turno" && v[vivi[0]!]! < tot / 2) { const fuori = vivi.slice(2); vivi = vivi.slice(0, 2); fuori.forEach((f) => passa(f, vivi, v)); }
     if (modo == "alternativo") while (vivi.length > 2 && Math.max(...vivi.map((i) => v[i]!)) < somma(vivi.map((i) => v[i]!)) / 2) { const f = vivi.reduce((x, y) => (v[x]! < v[y]! ? x : y)); vivi = vivi.filter((i) => i != f); passa(f, vivi, v); }
-    vinti[vivi.reduce((x, y) => (v[x]! > v[y]! ? x : y))]!++;
+    vivi.sort((x, y) => v[y]! - v[x]!); const w = vivi[0]!, s = vivi[1] ?? w; out.push({ t: t.id, j: c + 1, b: bl[w]!.id, p: "", m: ((v[w]! - v[s]!) * 100) / somma(v), b2: bl[s]!.id });
   }
-  return somme(...bl.map((b, i) => dentroBlocco(b, q, vinti[i]!)));
+  /* dentro ogni coalizione i collegi si dividono in proporzione ai voti; a ciascuno tocca dove è più forte */
+  for (const b of bl) { const suoi = out.filter((x) => x.b == b.id), resta = dentroBlocco(b, q, suoi.length); for (const x of suoi) { const p = Object.keys(resta).filter((k) => resta[k]! > 0).reduce((y, z) => ((V[x.t]![y] ?? 0) / q[y]! * Math.sqrt(resta[y]!) >= (V[x.t]![z] ?? 0) / q[z]! * Math.sqrt(resta[z]!) ? y : z)); x.p = p; resta[p]!--; } }
+  return out;
 }
 function conQuota(S: Stato, q: Record<string, number>, n: number, b: Blocco, quota: number): Record<string, number> {
   const s = ammesse(S, q, 3, true), altri = Object.fromEntries(Object.entries(s).filter(([p]) => !b.partiti.includes(p)));
   const suoi = Object.values(altri).length ? quota : n;
   return somme(dentroBlocco(b, q, suoi), riparto(altri, n - suoi));
 }
-export function assegna(S: Stato, sistema: string, q: Record<string, number>, n: number): Record<string, number> {
+/** Quanti seggi, su cento, si vincono uno per uno nei collegi. */
+export const quotaCollegi = (sistema: string) => ({ mattarellum: 0.75, rosatellum: 0.37, inglese: 1, doppioturno: 1, alternativo: 1 })[sistema] ?? 0;
+export interface Riparto { tot: Voti; uni: Vinto[]; prop: Voti }
+/** Dai voti ai seggi. Con i collegi uninominali servono anche i voti di ogni collegio e il dado di quella notte. */
+export function ripartisci(S: Stato, sistema: string, q: Voti, n: number, V?: Record<string, Voti>, dado = 0): Riparto {
+  const u = Math.round(n * quotaCollegi(sistema));
+  if (u) {
+    const uni = collegi(S, q, V ?? voteTerritori(S, q), dado, u, sistema == "doppioturno" ? "turno" : sistema == "alternativo" ? "alternativo" : "secco"), vinti: Voti = {}; for (const x of uni) vinti[x.p] = (vinti[x.p] ?? 0) + 1;
+    const prop = u < n ? riparto(ammesse(S, q, sistema == "mattarellum" ? 4 : 3), n - u) : {}; return { tot: somme(vinti, prop), uni, prop };
+  }
+  const prop = proporzionali(S, sistema, q, n); return { tot: prop, uni: [], prop };
+}
+export const assegna = (S: Stato, sistema: string, q: Voti, n: number) => ripartisci(S, sistema, q, n).tot;
+function proporzionali(S: Stato, sistema: string, q: Voti, n: number): Voti {
   const bl = blocchi(S, q);
   switch (sistema) {
     case "proporzionale": return riparto(ammesse(S, q, 0.9), n);
     case "tedesco": return riparto(ammesse(S, q, 5), n);
-    case "mattarellum": { const u = Math.round(n * 0.75); return aggiusta(somme(collegi(S, q, u, "secco"), riparto(ammesse(S, q, 4), n - u)), n); }
-    case "rosatellum": { const u = Math.round(n * 0.37); return aggiusta(somme(collegi(S, q, u, "secco"), riparto(ammesse(S, q, 3), n - u)), n); }
-    case "inglese": return aggiusta(collegi(S, q, n, "secco"), n);
-    case "doppioturno": return aggiusta(collegi(S, q, n, "turno"), n);
-    case "alternativo": return aggiusta(collegi(S, q, n, "alternativo"), n);
     case "sindaco": {
       let v = bl[0]!;
       if (v.voti < 50 && bl[1]) { const [a, b] = [bl[0]!, bl[1]], pa = posBlocco(S, a, q), pb = posBlocco(S, b, q); let va = a.voti, vb = b.voti;
@@ -110,17 +123,32 @@ export function assegna(S: Stato, sistema: string, q: Record<string, number>, n:
     }
   }
 }
-/** I collegi arrotondati per area possono fare uno o due seggi in più o in meno. */
-function aggiusta(o: Record<string, number>, n: number) {
-  let d = n - somma(Object.values(o)); while (d != 0) { const k = Object.keys(o).reduce((a, b) => (o[a]! > o[b]! ? a : b)); o[k]! += Math.sign(d); d -= Math.sign(d); } return o;
+/** I collegi in bilico visti da uno schieramento: dove pochi voti spostano un seggio o la vittoria. */
+export function inBilico(S: Stato, V: Record<string, Voti>, blocco: string): { t: string; d: number }[] {
+  return INTERNI.map((t) => { const b = blocchi(S, V[t.id]!), io = b.find((x) => x.id == blocco), altro = b.find((x) => x.id != blocco); return { t: t.id, d: (io?.voti ?? 0) - (altro?.voti ?? 0) }; }).sort((a, b) => Math.abs(a.d) - Math.abs(b.d));
 }
+/** Quanto rende concentrarsi: più collegi si scelgono, meno resta per ciascuno. Un tema sentito sul posto vale di più. */
+export const MAX_LUOGHI = 5;
+export const spintaLuogo = (S: Stato, t: string, quanti: number, tema?: Voce) => (0.26 / Math.max(1, quanti) ** 0.6) * (0.6 + S.partiti[S.io.partito]!.unita / 160) * (tema && TERR[t]!.temi.includes(tema) ? 1.4 : 1);
+function spinteCampagna(S: Stato, V: Record<string, Voti>): Spinte {
+  const o: Spinte = {}, io = S.partiti[S.io.partito]!, metti = (t: string, ps: string[], v: number) => { const x = (o[t] ??= {}); for (const p of ps) x[p] = (x[p] ?? 0) + v; };
+  for (const b of blocchi(S, nazionale(V)).filter((b) => b.voti > 12)) {
+    const mio = b.partiti.includes(io.id), l = mio ? S.campagna?.luoghi : undefined;
+    if (l?.length) for (const t of l) { const v = spintaLuogo(S, t, l.length, S.campagna?.tema); metti(t, b.partiti.filter((p) => p != io.id), v * 0.6); metti(t, [io.id], v); }
+    else { const c = inBilico(S, V, b.id).slice(0, 14); for (let i = 0; i < 4 && c.length; i++) { const x = c.splice(Math.floor(caso(S) * c.length), 1)[0]!; metti(x.t, b.partiti, 0.09); } }
+  }
+  return o;
+}
+/** I voti di ogni collegio in un'elezione già avvenuta. */
+export const votiNeiCollegi = (S: Stato, r: Risultato) => spinge(voteTerritori(S, r.partenza ?? r.voti), r.spinte ?? {});
 export function elezioni(S: Stato): Risultato {
-  const att = intenzioni(S), q: Record<string, number> = {};
+  const att = intenzioni(S), q: Voti = {};
   for (const p in att) q[p] = att[p]! * Math.exp(campana(S) * (att[p]! < 5 ? 0.09 : 0.055));
   const t = somma(Object.values(q)); for (const p in q) q[p] = (q[p]! / t) * 100;
-  const camera = assegna(S, S.sistema, q, 400), senato = assegna(S, S.sistema, q, 200);
+  const V0 = voteTerritori(S, q), spinte = spinteCampagna(S, V0), V = spinge(V0, spinte), voti = nazionale(V), dado = Math.floor(caso(S) * 1e9);
+  const camera = ripartisci(S, S.sistema, voti, 400, V, dado).tot, senato = ripartisci(S, S.sistema, voti, 200, V, dado).tot;
   const prima = Object.fromEntries(Object.values(S.partiti).map((p) => [p.id, p.camera]));
   for (const p of Object.values(S.partiti)) { p.camera = camera[p.id] ?? 0; p.senato = senato[p.id] ?? 0; }
   let a = 0; for (const g in GRUPPI) a += GRUPPI[g as Gruppo].peso * affluenza(S, g as Gruppo);
-  return { mese: S.mese, voti: q, camera, senato, affluenza: a * 100, sistema: S.sistema, prima };
+  return { mese: S.mese, voti, camera, senato, affluenza: a * 100, sistema: S.sistema, prima, partenza: q, spinte, dado, luoghi: S.campagna?.luoghi };
 }

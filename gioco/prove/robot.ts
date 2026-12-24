@@ -11,6 +11,9 @@ import { agisciAlleato, azioniAlleato, giocaMossa, mosse } from "../src/motore/p
 import { avanti, nuovaPartita } from "../src/motore/partita";
 import { campagna, congresso, opzioniGoverno, provaGoverno, rinuncia } from "../src/motore/tempo";
 import { rispondi, vicendaDi } from "../src/motore/vicende";
+import { inBilico, intenzioni } from "../src/motore/elezioni";
+import { voteTerritori } from "../src/motore/territori";
+import { accettaLista, compagni, preparaEuropee } from "../src/motore/europee";
 import type { Obiettivo, Stato, Voce } from "../src/motore/tipi";
 
 export type Stile = "nulla" | "caso" | "avventato" | "attento";
@@ -22,7 +25,9 @@ export function decidi(S: Stato, st: Stile) {
     if (m.t == "vicenda") { const v = vicendaDi(S, m.id); rispondi(S, m.id, st == "attento" ? meglio(S, m.id) : Math.floor(caso(S) * v.scelte.length)); }
     else if (m.t == "emendamento") { const it = S.iter.find((i) => i.legge == m.legge); if (it?.emendamento) { const p0 = passera(S, it), c = structuredClone(it); decidiEmendamento(structuredClone(S), c, true); void effettiEmendamento; decidiEmendamento(S, it, st == "attento" ? passera(S, c) > p0 : caso(S) < 0.5); } }
     else if (m.t == "manovra") { const b = bilancioDiOggi(S); if (st == "attento") { const e = prevede(S, b).deficit - 2.75; if (e > 0) { b.spese.alt -= e * 0.4; b.entrate.patrimoni += S.partiti[S.io.partito]!.pos.e < 0 ? e * 0.6 : 0; b.spese.wel -= S.partiti[S.io.partito]!.pos.e < 0 ? 0 : e * 0.6; } else b.spese.san += Math.min(0.15, -e * 0.5); } presenta(S, b); }
-    else if (m.t == "campagna") campagna(S, (Object.keys(VOCI) as Voce[]).sort((a, b) => (S.voci[b] - S.abitudine[b] - S.voci[a] + S.abitudine[a]) * (S.ruolo == "governo" ? 1 : -1))[0]!, "piazza");
+    else if (m.t == "campagna") campagna(S, (Object.keys(VOCI) as Voce[]).sort((a, b) => (S.voci[b] - S.abitudine[b] - S.voci[a] + S.abitudine[a]) * (S.ruolo == "governo" ? 1 : -1))[0]!, "piazza", st == "nulla" ? [] : inBilico(S, voteTerritori(S, intenzioni(S)), S.partiti[S.io.partito]!.polo ?? "solo:" + S.io.partito).slice(0, 5).map((x) => x.t));
+    else if (m.t == "candidature") { if (st != "nulla" && S.tornata) S.tornata.impegno = S.tornata.regioni[0]; }
+    else if (m.t == "versoeuropa") preparaEuropee(S, S.partiti[S.io.partito]!.pos.u > 3 ? "integra" : S.partiti[S.io.partito]!.pos.u < -2 ? "italia" : "giudizio", st == "attento", compagni(S).find((p) => accettaLista(S, p))?.id);
     else if (m.t == "congresso") congresso(S, true);
     else if (m.t == "crisi") { const p = S.partiti[m.partito]; if (p && st != "nulla") agisciAlleato(S, m.partito, "vertice"); }
     else if (m.t == "formazione") { const o = opzioniGoverno(S)[0]; if (o && o.prob > 0.15) { if (!provaGoverno(S, o).ok && !S.coda.some((x) => x.t == "formazione") && S.tentativi.length < 3 && S.tentativi.length) S.coda.unshift(m); } else rinuncia(S); }
