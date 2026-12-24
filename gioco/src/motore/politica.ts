@@ -250,7 +250,7 @@ export function muoviPartiti(S: Stato) {
   for (const p of Object.values(S.partiti)) {
     if (p.id == S.io.partito) continue;
     const eta = anno(S) - (NATI[p.leader] ?? 1974);
-    if (S.mese - p.nato > 18 && p.leader != S.governo.premier && caso(S) < 0.0015 + (eta > 72 ? 0.03 : 0) + (q[p.id]! < p.base * 0.7 ? 0.018 : 0)) cambiaLeader(S, p, eta > 72 ? "passaggio di generazione" : "sondaggi in calo");
+    if (S.mese - p.nato > 18 && p.leader != S.governo.premier && S.mese > 6 && caso(S) < 0.0015 + (eta > 72 ? 0.03 : 0) + (q[p.id]! < p.base * 0.7 ? 0.018 : 0)) cambiaLeader(S, p, eta > 72 ? "passaggio di generazione" : "sondaggi in calo");
   }
   const vivi = Object.values(S.partiti);
   /* scissioni: un partito grande e diviso perde l'ala che non si riconosce più */

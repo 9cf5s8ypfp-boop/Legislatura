@@ -7,9 +7,9 @@ import { blocchi, elezioni, intenzioni, MAX_LUOGHI, votoGruppo } from "./elezion
 import { muoviGiudizi } from "./giudizio";
 import { avanzaIter } from "./iter";
 import { attua } from "./leggi";
-import { entraManovra, manovraAltrui } from "./manovra";
+import { entraManovra, manovraAltrui, spinteObbligate } from "./manovra";
 import { muoviMondo } from "./mondo";
-import { contromosse, muoviOpposizione } from "./opposizione";
+import { contromosse, muoviOpposizione, versoLeUrne } from "./opposizione";
 import { consenso, distanza, haMaggioranza } from "./parlamento";
 import { ricorda, accoda, cambiaLeader, coalizioneVincente, fatto, governoAltrui, governoAutomatico, governoMinoranza, governoTecnico, insedia, maggioranze, muoviAlleati, muoviPartiti, nota, ricordaTutti, scioglie, type Maggioranza } from "./politica";
 import { conteQuirinale } from "./conte";
@@ -32,7 +32,7 @@ export function unMese(S: Stato) {
   if (m == 0) entraManovra(S);
   for (const n of muoviRete(S)) { const [t, c] = n.split(/:(.*)/), l = legame(c!); if (l && t != "spento" && (t == "nuovo" || caso(S) < 0.25)) fatto(S, "legame", t == "nuovo" ? 5 : 3, { t: t!, da: l.da, a: l.a, perche: l.perche, nodo: l.a }); }
   muoviConti(S); attua(S); muoviGiudizi(S); avanzaIter(S); pesoRegioni(S); muoviAlleati(S); muoviPatti(S); muoviPartiti(S); muoviFazioni(S); muoviMondo(S); muoviOrdine(S); muoviDossier(S); muoviCoalizione(S); sbiadisci(S);
-  if (gov) { S.statistiche.mesiGoverno++; if (S.mese - S.governo.dal > 1) { muoviOpposizione(S); contromosse(S); } } else { governoAltrui(S); attaccaTe(S); }
+  if (gov) { S.statistiche.mesiGoverno++; if (S.mese - S.governo.dal > 1) { muoviOpposizione(S); contromosse(S); versoLeUrne(S); } } else { governoAltrui(S); attaccaTe(S); }
   /* la forza politica torna un po' alla volta: dipende dal consenso, dalla guida e dai poteri */
   const c = consenso(S), io = S.partiti[S.io.partito]!; S.capitale = tra(S.capitale + (gov ? 5.2 + (c - 43) * 0.09 : 5.5 + (43 - c) * 0.05) + (S.io.leadership - 50) * 0.035, 0, 100);
   S.io.leadership = tra(S.io.leadership + ((gov ? 50 + (c - 44) * 1.3 : 47 + (intenzioni(S)[io.id]! - io.base) * 1.5) - S.io.leadership) * 0.025 + campana(S) * 0.6, 3, 97);
@@ -40,7 +40,7 @@ export function unMese(S: Stato) {
   calendario(S, m, gov);
   if (S.mese % 3 == 0 || caso(S) < 0.34) for (const k in prima) { const d = S.voci[k as Voce] - (S.storiaVoci?.[k as Voce] ?? S.voci[k as Voce]); if (Math.abs(d) > 3.2) { fatto(S, d > 0 ? "voce_su" : "voce_giu", 5, { tema: VOCI[k as Voce].nome, cosa: VOCI[k as Voce].cosa.toLowerCase(), nodo: k, area: VOCI[k as Voce].area }); (S.storiaVoci ??= {})[k as Voce] = S.voci[k as Voce]; } }
   if (!S.storiaVoci) S.storiaVoci = { ...S.voci };
-  if (!S.coda.some((x) => x.t == "formazione" || x.t == "elezioni" || x.t == "vicenda" || x.t == "fazione" || x.t == "patto") && S.scadenza - S.mese > 1 && S.mese - (S.usati.vicenda ?? -9) > 1 && caso(S) < (gov ? 0.42 : 0.24)) { const v = pescaVicenda(S); if (v) { S.usati.vicenda = S.mese; S.coda.push({ t: "vicenda", id: v }); } }
+  if (!S.coda.some((x) => x.t == "formazione" || x.t == "elezioni" || x.t == "vicenda" || x.t == "fazione" || x.t == "patto") && S.scadenza - S.mese > 1 && caso(S) < (S.mese - (S.usati.vicenda ?? -9) > 1 ? (gov ? (S.mese - S.governo.dal == 1 ? 1 : 0.72) : 0.46) : gov ? 0.3 : 0.15)) { const v = pescaVicenda(S); if (v) { S.usati.vicenda = S.mese; S.coda.push({ t: "vicenda", id: v }); } }
   const q = intenzioni(S), C = S.conti; S.storia.push({ m: S.mese, c: +c.toFixed(1), d: +((C.debito / C.pil) * 100).toFixed(1), s: Math.round(C.spread), def: +C.ultimoDeficit.toFixed(2), q: Object.fromEntries(Object.entries(q).map(([k, v]) => [k, +v.toFixed(1)])) });
   if (S.mese % 12 == 0) S.storia = S.storia.filter((x) => S.mese - x.m < 60 || x.m % 6 == 0); /* gli anni lontani si riassumono */
   giornale(S);
@@ -51,7 +51,7 @@ function attaccaTe(S: Stato) {
 }
 function calendario(S: Stato, m: number, gov: boolean) {
   const C = S.conti;
-  if (m == 9 && !S.manovra) { if (gov) S.coda.push({ t: "manovra" }); else manovraAltrui(S); }
+  if (m == 9 && !S.manovra) { spinteObbligate(S); if (gov) S.coda.push({ t: "manovra" }); else manovraAltrui(S); }
   if (m == 5) {
     if (C.ultimoDeficit > (C.procedura ? 3 : 3.05)) { if (gov) S.coda.push({ t: "vicenda", id: "europa" }); else { C.procedura = Math.min(3, C.procedura + 1); fatto(S, "procedura", 6, { nodo: "deficit", n: C.ultimoDeficit.toFixed(1).replace(".", ",") }); } if (gov && C.procedura >= 1) C.procedura = Math.min(3, C.procedura + 1); else if (gov) C.procedura = 1; }
     else if (C.procedura) { C.procedura--; if (!C.procedura) { fatto(S, "procedura_fine", 7, { nodo: "deficit" }); ricordaTutti(S, 1, "Fine della procedura europea"); } }

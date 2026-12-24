@@ -22,7 +22,7 @@
       <p class="poco muto">{notte ? "Le urne sono chiuse. Comincia la conta." : urne ? `Governo ${S.governo.nome} uscente, si vota questo mese.` : (gov ? `Governo ${S.governo.nome}` : `${S.governo.partiti.includes(io.id) ? "Nella maggioranza" : "All’opposizione"} del governo ${S.governo.nome}`) + `, si vota tra ${restano} ${restano == 1 ? "mese" : "mesi"}.`}</p>
       {#snippet voce(v: SceltaMese)}<button onclick={() => tocca(v)}><i style:background={v.colore == "#d6d0c1" ? "#5d5641" : v.colore}></i><span><b>{v.nome}</b>, {v.testo}</span></button>{/snippet}
       {#if devi.length}<div class="voci">{#each devi.slice(0, 3) as v (v.k)}{@render voce(v)}{/each}{#if devi.length > 3}<p class="poco muto">e poi {devi.length - 3 == 1 ? "un’altra cosa" : `altre ${devi.length - 3} cose`}</p>{/if}</div><button class="b primo" style:background={primo!.colore == "#d6d0c1" ? "#5d5641" : primo!.colore} style:color="#fff" onclick={comincia}>Comincia {primo!.da}</button>
-      {:else}<div class="voci">{#each puoi as v (v.k)}{@render voce(v)}{/each}</div><button class="b primo avanti" onclick={passa}>{urne ? "Vai alle urne" : `Vai a ${mesi[(((S.mese + 1) % 12) + 12) % 12]}`}</button>{/if}
+      {:else}<div class="voci">{#each puoi as v (v.k)}{@render voce(v)}{/each}</div><button class="b primo avanti" onclick={passa}>{urne ? "Vai alle urne" : `Vai ${/^a/.test(mesi[(((S.mese + 1) % 12) + 12) % 12]!) ? "ad" : "a"} ${mesi[(((S.mese + 1) % 12) + 12) % 12]}`}</button>{/if}
       {#if !urne}<button class="testo-b" onclick={() => vai("leggi")}>Proponi una legge</button>{/if}
       {#if G.errore}<p class="no poco">Il telefono non riesce a salvare la partita: libera un po’ di spazio.</p>{/if}
     </section>

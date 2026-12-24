@@ -61,6 +61,14 @@ function unisce(S: Stato, c: Partito) {
   const l = avversari(S).filter((p) => p.id != c.id && (!c.polo || p.polo != c.polo) && !incompatibili(S, c.id, p.id) && distanza(c.pos, p.pos) < 5.2).sort((a, b) => distanza(a.pos, c.pos) - distanza(b.pos, c.pos));
   const p = l[0]; if (!p) return; c.polo ??= "polo:" + c.id; p.polo = c.polo; fatto(S, "unione_opp", 9, { p: c.nome, altro: p.nome, leader: c.leader }); nota(S, `${c.nome} e ${p.nome} si presentano uniti contro il governo.`); spingi(S, "polar", 2);
 }
+/** Per non farsi la guerra nei collegi basta meno che per governare insieme: nessun veto tra i due capi e almeno un vicino di casa nella coalizione. */
+const desiste = (S: Stato, c: Partito, p: Partito) => !c.idea.maiCon.includes(p.id) && !p.idea.maiCon.includes(c.id) && distanza(c.pos, p.pos) < 5.8 && Object.values(S.partiti).some((x) => x != p && (x == c || (x.polo && x.polo == c.polo)) && distanza(x.pos, p.pos) < 4.2);
+/** Quando il voto si avvicina chi sta all'opposizione cerca di non correre diviso. */
+export function versoLeUrne(S: Stato) {
+  const manca = S.scadenza - S.mese; if (manca > 13 || manca < 2) return; const c = capo(S), q = intenzioni(S); if (!c) return;
+  const p = avversari(S).filter((p) => p.id != c.id && p.id != S.io.partito && (!p.polo || p.polo != c.polo) && q[p.id]! > 3 && desiste(S, c, p)).sort((a, b) => q[b.id]! - q[a.id]!)[0];
+  if (!p || caso(S) > 0.2 * (S.fronte / 60)) return; c.polo ??= "polo:" + c.id; p.polo = c.polo; fatto(S, "unione_opp", 9, { p: c.nome, altro: p.nome, leader: c.leader }); nota(S, `${c.nome} e ${p.nome} si presentano uniti contro il governo.`);
+}
 /** I centri di potere con cui sei in guerra non restano a guardare. Più sono centrali nella rete, più fanno male. */
 export function contromosse(S: Stato) {
   for (const x of classificaPoteri(S)) {

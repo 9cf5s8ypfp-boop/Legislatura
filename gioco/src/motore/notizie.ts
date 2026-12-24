@@ -22,6 +22,7 @@ const PRIMO: Record<string, string> = { soldi: "le coperture", uffici: "gli uffi
 function scrivi(S: Stato, f: Fatto): Articolo | undefined {
   const T = TESTI[f.tipo]; if (!T) return; const k = "txt:" + f.tipo, i = ((S.usati[k] ?? Math.floor(caso(S) * 3)) + 1) % T.testi.length; S.usati[k] = i; const [t, x] = T.testi[i]!;
   const d: Record<string, string | number> = { ...f.dati }; if (d.tema) d.tema2 = minus(String(d.tema)); if (d.ramo) d.ramo2 = d.ramo == "Camera" ? "la Camera" : " Senato";
+  if (f.tipo == "troppo_presto") d.mancavano = d.n == 1 ? "Mancava una condizione" : `Mancavano ${d.n} condizioni`;
   if (d.primo) { const p = String(d.primo); d.primo2 = PRIMO[p] ?? (p.startsWith("potere:") ? "nessun accordo con " + minus(POTERI[p.slice(7) as Potere].nome) : p.startsWith("voce:") ? "basi deboli su " + minus(VOCI[p.slice(5) as keyof typeof VOCI].nome) : p.startsWith("legge:") ? "prima serviva «" + LEGGI[p.slice(6)]?.nome + "»" : "mancavano le basi"); }
   if (d.da) { d.A = NODI[d.da as Nodo].nome; d.B = minus(NODI[d.a as Nodo].nome); }
   const m = (s: string) => s.replace(/\{(\w+)\}/g, (_, y) => String(d[y] ?? "")), nodo = (d.nodo as Nodo | undefined) ?? (f.tipo.startsWith("contro_") ? (f.tipo.slice(7) as Nodo) : NODO[f.tipo]);

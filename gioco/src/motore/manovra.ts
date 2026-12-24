@@ -15,6 +15,22 @@ export function prevede(S: Stato, b: Bilancio) {
   const deficit = q.deficit - S.conti.una + ds - de, pil = S.conti.pil / 100;
   return { deficit, spread: spreadAtteso(S, deficit), nuove: ds * pil, tasse: de * pil, tetto: tettoDeficit(S), stretta: de - ds };
 }
+/** Le spese che crescono da sole: ospedali, contratti, impegni già firmati. Ogni autunno si parte un po' più in salita. */
+export function spinteObbligate(S: Stato) { const C = S.conti; C.spese.san += 0.045; C.spese.alt += 0.04; C.spese.dif += 0.02; C.spese.wel += 0.015; }
+export interface Richiesta { id: string; chi: string; partito?: string; voce: VoceSpesa | VoceEntrata; spesa: boolean; d: number; perche: string }
+/** Chi bussa alla porta prima della manovra. Accontentare tutti non si può: ogni sì è una spesa o un'entrata in meno. */
+export function richieste(S: Stato): Richiesta[] {
+  const o: Richiesta[] = [], prese = new Set<string>();
+  const l = S.governo.partiti.filter((p) => p != S.io.partito && S.partiti[p]!.camera > 5).map((p) => S.partiti[p]!).sort((a, b) => a.fiducia - b.fiducia).slice(0, 2);
+  for (const p of l) {
+    const c = [...Object.keys(SPESE).map((k) => ({ k, sp: true, d: 0.13, v: vicinanza(p.pos, SPESE[k as VoceSpesa].assi) + p.temi.reduce((t, x) => t + (SPESE[k as VoceSpesa].voci[x] ?? 0), 0) * 0.35 })), ...Object.keys(ENTRATE).map((k) => ({ k, sp: false, d: -0.13, v: vicinanza(p.pos, Object.fromEntries(Object.entries(ENTRATE[k as VoceEntrata].assi).map(([a, x]) => [a, -x!]))) }))].filter((x) => !prese.has(x.k)).sort((a, b) => b.v - a.v), x = c[Math.abs(Math.floor(S.mese / 12)) % 2]!;
+    prese.add(x.k); o.push({ id: p.id, chi: p.nome, partito: p.id, voce: x.k as VoceSpesa, spesa: x.sp, d: x.d, perche: x.sp ? `Più soldi: ${SPESE[x.k as VoceSpesa].nome.toLowerCase()}` : `Meno tasse: ${ENTRATE[x.k as VoceEntrata].nome.toLowerCase()}` });
+  }
+  const g = (Object.keys(SPESE) as VoceSpesa[]).filter((k) => !prese.has(k)).map((k) => ({ k, v: (bisogno(S, k) - S.conti.spese[k]) * 8 + Object.keys(SPESE[k].voci).reduce((t, x) => t + Math.max(0, 48 - S.voci[x as keyof typeof S.voci]) * 0.05, 0) })).sort((a, b) => b.v - a.v)[0];
+  if (g) o.push({ id: "paese", chi: ({ san: "I medici degli ospedali", scu: "Insegnanti e rettori", pen: "I pensionati", wel: "Le associazioni delle famiglie", inv: "I sindaci", dif: "Gli alleati della Nato", sic: "Polizia e tribunali", imp: "Gli imprenditori", alt: "I dipendenti dei ministeri" } as Record<VoceSpesa, string>)[g.k], voce: g.k, spesa: true, d: 0.12, perche: `Più soldi: ${SPESE[g.k].nome.toLowerCase()}` });
+  return o;
+}
+export const accolta = (S: Stato, b: Bilancio, r: Richiesta) => (r.spesa ? b.spese[r.voce as VoceSpesa] - S.conti.spese[r.voce as VoceSpesa] : b.entrate[r.voce as VoceEntrata] - S.conti.entrate[r.voce as VoceEntrata]) * Math.sign(r.d) >= Math.abs(r.d) * 0.7;
 export function umoreManovra(S: Stato, p: Partito, b: Bilancio): number {
   let v = 0; const A = (assi: Assi, d: number) => { v += vicinanza(p.pos, Object.fromEntries(Object.entries(assi).map(([a, x]) => [a, x! * Math.sign(d)]))) * Math.min(3, Math.abs(d) / 0.12) * 0.55; };
   for (const k in b.spese) { const d = b.spese[k as VoceSpesa] - S.conti.spese[k as VoceSpesa]; if (Math.abs(d) > 0.02) A(SPESE[k as VoceSpesa].assi, d); }
@@ -25,6 +41,7 @@ export function gruppiManovra(S: Stato, b: Bilancio): Record<Gruppo, number> {
   const o = {} as Record<Gruppo, number>; for (const g in GRUPPI) { let v = 0; for (const k in b.spese) v += (SPESE[k as VoceSpesa].gruppi[g as Gruppo] ?? 0) * (b.spese[k as VoceSpesa] - S.conti.spese[k as VoceSpesa]); for (const k in b.entrate) v += (ENTRATE[k as VoceEntrata].gruppi[g as Gruppo] ?? 0) * (b.entrate[k as VoceEntrata] - S.conti.entrate[k as VoceEntrata]); o[g as Gruppo] = v * 1.3; } return o;
 }
 export function presenta(S: Stato, b: Bilancio): string {
+  for (const r of richieste(S)) { const si = accolta(S, b, r), x = r.partito ? S.partiti[r.partito] : undefined; if (x) x.fiducia = tra(x.fiducia + (si ? 4 : -5), 2, 98); else for (const g in SPESE[r.voce as VoceSpesa].gruppi) if (SPESE[r.voce as VoceSpesa].gruppi[g as Gruppo]! > 1) ricorda(S, g as Gruppo, si ? 1.6 : -2, si ? "Ascoltati nella manovra" : "Ignorati nella manovra"); }
   S.manovra = b; const p = prevede(S, b); let peggiore: Partito | undefined, m = 0;
   for (const id of S.governo.partiti) { const x = S.partiti[id]!; const v = umoreManovra(S, x, b); if (id == S.io.partito) x.unita = tra(x.unita + v * 0.5, 20, 96); else x.fiducia = tra(x.fiducia + v, 2, 98); if (v < m && id != S.io.partito) { m = v; peggiore = x; } }
   if (p.deficit > p.tetto) { S.poteri.bruxelles = tra(S.poteri.bruxelles - (p.deficit - p.tetto) * 9 - 2, 3, 97); S.conti.spread += (p.deficit - p.tetto) * 14; }

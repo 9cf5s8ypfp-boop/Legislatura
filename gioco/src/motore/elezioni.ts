@@ -15,20 +15,22 @@ export const affinita = (p: Posizione, g: Posizione) => -((p.e - g.e) ** 2 + (p.
 interface Campo { alt: number; van: number; estremi: Set<string> }
 const campo = (S: Stato): Campo => ({ alt: pesoAlternativa(S), van: vantaggio(S), estremi: new Set(Object.values(S.partiti).filter((p) => p.antisistema && p.polo && p.id != p.polo).map((p) => p.polo!)) });
 function pesoIn(S: Stato, p: Partito, g: Gruppo, C: Campo): number {
-  const j = S.giudizio[g] - 45, dentro = S.governo.partiti.includes(p.id);
+  const g0 = S.giudizio[g] - 45, j = g0 < 0 ? -6.5 * Math.tanh(-g0 / 6.5) : g0, dentro = S.governo.partiti.includes(p.id);
   let e = 0;
   if (dentro) e = j * (p.id == S.governo.partiti[0] ? 0.026 : 0.021) * (S.governo.tecnico ? 0.5 : 1);
   else e = -j * (p.antisistema ? 0.014 : 0.006);
   if (dentro) e += C.van; /* dove le garanzie sono deboli il campo è inclinato verso chi governa */
   else { e -= (S.ricordi?.[p.id]?.[g] ?? 0) * 0.011; if (C.alt) e += p.id == S.io.partito ? C.alt : p.polo && p.polo == S.partiti[S.io.partito]!.polo ? C.alt * 0.6 : 0; }
   /* allearsi con una forza antisistema porta i suoi voti, ma una parte dei moderati si allontana e i più duri si sentono traditi */
-  if (p.polo && C.estremi.has(p.polo)) e -= p.antisistema ? 0.13 : 0.065;
+  if (p.polo && C.estremi.has(p.polo)) e -= p.antisistema ? 0.2 : 0.125;
   const o = onda_(S, p); e += dentro && o < 0 ? o * 0.4 : o; /* chi governa vive anche di ciò che fa, non solo delle correnti che lo hanno portato lì */
   return p.base * Math.exp(affinita(p.pos, GRUPPI[g].pos) + p.spinta + e);
 }
 /** Ogni partito vive di alcuni nodi della rete: se quei nodi salgono, sale anche lui. */
 export const onda_ = (S: Stato, p: Partito) => { let t = 0; for (const k in p.idea.vive) t += p.idea.vive[k as Nodo]! * scarto(S, k as Nodo) * 0.055; const est = (Math.abs(p.pos.e) + Math.abs(p.pos.u) + Math.abs(p.pos.s) + Math.abs(p.pos.d)) / 4 - 5; return 0.55 * Math.tanh((t + est * (S.correnti.polar - 57) * 0.004) / 0.55); };
 export function affluenza(S: Stato, g: Gruppo) { return tra(GRUPPI[g].vota + (S.voci.fiducia - 41) * 0.003 + Math.abs(S.giudizio[g] - 45) * 0.0015 + 0.02, 0.3, 0.9); }
+/** Quanto pesa, al momento del voto, l'abitudine di chi vota sempre lo stesso partito. */
+const CASA = 0.28;
 /** Intenzioni di voto in percentuale. */
 export function intenzioni(S: Stato): Record<string, number> {
   const q: Record<string, number> = {}, ps = Object.values(S.partiti);
@@ -38,6 +40,8 @@ export function intenzioni(S: Stato): Record<string, number> {
     ps.forEach((p, i) => (q[p.id]! += (w * l[i]!) / t));
   }
   const t = somma(Object.values(q)); for (const p in q) q[p] = (q[p]! / t) * 100;
+  /* più si avvicinano le urne, più una parte dei delusi torna al partito di sempre */
+  const w = tra((13 - (S.scadenza - S.mese)) / 12, 0, 1) * CASA, u = S.ultime?.voti; if (w > 0 && u && S.legislatura > 19) { for (const p in q) if (u[p] !== undefined) q[p] = q[p]! * (1 - w) + u[p]! * w; const z = somma(Object.values(q)); for (const p in q) q[p] = (q[p]! / z) * 100; }
   return q;
 }
 export function votoGruppo(S: Stato, g: Gruppo): Record<string, number> {
