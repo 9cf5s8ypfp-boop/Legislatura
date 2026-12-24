@@ -8,7 +8,7 @@ import { intenzioni } from "./elezioni";
 import { impedimento } from "./leggi";
 import { accordo } from "./parlamento";
 import { fatto, nota, scinde } from "./politica";
-import type { Asse, Fazione, Legge, Momento, Partito, Posizione, Stato } from "./tipi";
+import type { Asse, Assi, Fazione, Legge, Momento, Partito, Posizione, Stato } from "./tipi";
 
 const piena = { forza: "piena", resto: 1 } as const;
 /** Chi guida una corrente: prima i nomi reali legati a quelle idee, poi altri del partito, alla fine nomi di fantasia. */
@@ -56,9 +56,11 @@ export function muoviFazioni(S: Stato) {
   const f = pescaPesata(S, teso); if (!f) return; const tipo = f.umore < 25 && f.peso >= 11 && io.camera > 14 ? "strappo" : f.umore < 42 ? "attacco" : "richiesta", legge = tipo == "richiesta" ? battaglia(S, f)?.id : undefined; if (tipo == "richiesta" && (!legge || f.promessa)) return;
   S.usati.fazione = S.mese; S.coda.push({ t: "fazione", nome: f.nome, tipo, legge });
 }
+/** Quanto due direzioni si somigliano, da -1 a 1: la corrente chiede ciò che la distingue, non una battaglia di tutti. */
+const somiglia = (a: Assi, b: Assi) => { let p = 0, x = 0, y = 0; for (const k of ["e", "s", "d", "u", "g"] as (keyof Assi)[]) { const m = a[k] ?? 0, n = b[k] ?? 0; p += m * n; x += m * m; y += n * n; } return x && y ? p / Math.sqrt(x * y) : 0; };
 /** Una legge che la corrente vuole molto e che il resto del partito non detesta. */
 function battaglia(S: Stato, f: Fazione): Legge | undefined {
-  const io = S.partiti[S.io.partito]!, pos = posFazione(io, f), t = Object.values(LEGGI).filter((L) => !L.sistema && !L.costituzionale && !L.svolta && !impedimento(S, L.id) && !io.idea.mai.includes(L.id)).map((L) => ({ L, v: accordo(io, L, piena, pos), io: accordo(io, L, piena) })).filter((x) => x.v > 1 && x.v > x.io + 0.2 && x.io > -2.5).sort((a, b) => b.v - b.io * 0.5 - a.v + a.io * 0.5).slice(0, 9);
+  const io = S.partiti[S.io.partito]!, pos = posFazione(io, f), t = Object.values(LEGGI).filter((L) => !L.sistema && !L.costituzionale && !L.svolta && !impedimento(S, L.id) && !io.idea.mai.includes(L.id)).map((L) => ({ L, v: accordo(io, L, piena, pos), io: accordo(io, L, piena) })).filter((x) => x.v > 1 && x.v > x.io + 0.2 && x.io > -2.5 && somiglia(x.L.assi, f.assi) > 0.55).sort((a, b) => b.v - b.io * 0.5 - a.v + a.io * 0.5).slice(0, 9);
   return t.length ? pesca(S, t).L : undefined;
 }
 type M = Extract<Momento, { t: "fazione" }>;
