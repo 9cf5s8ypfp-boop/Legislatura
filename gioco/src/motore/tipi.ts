@@ -108,6 +108,8 @@ export interface Effetto {
   spread?: number;
   /** consenso generale */
   consenso?: number;
+  /** punti nei sondaggi per la coalizione di chi gioca */
+  voti?: number;
 }
 export interface Scelta {
   nome: string;
@@ -135,7 +137,7 @@ export interface Vicenda {
   /** Mesi minimi prima che si ripeta; se manca, capita una volta sola. */
   ogni?: number;
   /** Per chi: di solito chi governa. */
-  ruolo?: "governo" | "opposizione" | "tutti";
+  ruolo?: "governo" | "opposizione" | "tutti" | "campagna";
   dal?: number;
   /** Storie a puntate: titolo della storia, numero e puntata d'origine. */
   storia?: string;

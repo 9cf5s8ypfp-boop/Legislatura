@@ -12,16 +12,18 @@ import type { Gruppo, Nodo, Partito, Posizione, Risultato, Stato, Voce } from ".
 export { SISTEMI } from "../contenuti/sistemi";
 export const affinita = (p: Posizione, g: Posizione) => -((p.e - g.e) ** 2 + (p.u - g.u) ** 2 * 0.7 + (p.s - g.s) ** 2 * 0.9 + (p.a - g.a) ** 2 * 0.5 + (p.d - g.d) ** 2 * 0.4) / 170;
 /** Voti di ogni partito in un gruppo, prima di normalizzare. */
-interface Campo { alt: number; van: number }
-const campo = (S: Stato): Campo => ({ alt: pesoAlternativa(S), van: vantaggio(S) });
+interface Campo { alt: number; van: number; estremi: Set<string> }
+const campo = (S: Stato): Campo => ({ alt: pesoAlternativa(S), van: vantaggio(S), estremi: new Set(Object.values(S.partiti).filter((p) => p.antisistema && p.polo && p.id != p.polo).map((p) => p.polo!)) });
 function pesoIn(S: Stato, p: Partito, g: Gruppo, C: Campo): number {
   const j = S.giudizio[g] - 45, dentro = S.governo.partiti.includes(p.id);
   let e = 0;
-  if (dentro) e = j * (p.id == S.governo.partiti[0] ? 0.027 : 0.017) * (S.governo.tecnico ? 0.5 : 1);
+  if (dentro) e = j * (p.id == S.governo.partiti[0] ? 0.026 : 0.021) * (S.governo.tecnico ? 0.5 : 1);
   else e = -j * (p.antisistema ? 0.014 : 0.006);
   if (dentro) e += C.van; /* dove le garanzie sono deboli il campo è inclinato verso chi governa */
   else { e -= (S.ricordi?.[p.id]?.[g] ?? 0) * 0.011; if (C.alt) e += p.id == S.io.partito ? C.alt : p.polo && p.polo == S.partiti[S.io.partito]!.polo ? C.alt * 0.6 : 0; }
-  e += onda_(S, p);
+  /* allearsi con una forza antisistema porta i suoi voti, ma una parte dei moderati si allontana e i più duri si sentono traditi */
+  if (p.polo && C.estremi.has(p.polo)) e -= p.antisistema ? 0.13 : 0.065;
+  const o = onda_(S, p); e += dentro && o < 0 ? o * 0.4 : o; /* chi governa vive anche di ciò che fa, non solo delle correnti che lo hanno portato lì */
   return p.base * Math.exp(affinita(p.pos, GRUPPI[g].pos) + p.spinta + e);
 }
 /** Ogni partito vive di alcuni nodi della rete: se quei nodi salgono, sale anche lui. */

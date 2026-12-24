@@ -5,8 +5,10 @@ import { giu, s, su, v } from "./formule-vicende";
 import { STORIE } from "./storie";
 import { ALTRE } from "./vicende2";
 import { MONDO_E_REGOLE } from "./vicende3";
+import { bilancia } from "./bilancia";
+import { CAMPAGNA } from "./vicende-campagna";
 
-export const VICENDE: Vicenda[] = [
+export const VICENDE: Vicenda[] = [...bilancia([
   /* Lavoro e industria */
   v("acciaio", "imprese", "industria", "L’acciaieria di Taranto si ferma", "L’ultimo compratore si è ritirato. Diecimila famiglie aspettano, la città chiede insieme lavoro e aria pulita.", [
     s("La riprende lo Stato", "I forni restano accesi. Il conto entra nel bilancio e Bruxelles apre un fascicolo sugli aiuti.", { voci: { industria: 4, sud: 3, territorio: -3 }, gruppi: { ope: 6, ipr: -3 }, poteri: { sindacati: 7, bruxelles: -7 }, costo: 1.6, assi: { e: -7 } }),
@@ -225,9 +227,9 @@ export const VICENDE: Vicenda[] = [
   ]),
   /* Istituzioni e politica */
   v("ministro", "istituzioni", "magistratura", "Indagato un sottosegretario", "Appalti e consulenze in una vicenda di provincia. Lui dice di non sapere nulla, le carte dicono di chiedere meglio.", [
-    s("Chiedigli di lasciare", "Se ne va in serata. Il suo partito ti presenterà il conto.", { voci: { fiducia: 2 }, gruppi: { imp: 3 }, poteri: { stampa: 4 }, capitale: -9 }),
+    s("Chiedigli di lasciare", "Se ne va in serata. Il suo partito ti presenterà il conto.", { voci: { fiducia: 2 }, gruppi: { imp: 3 }, poteri: { stampa: 4 }, capitale: -4 }, { speciale: "sgarbo:12" }),
     s("Garantismo: resta fino a sentenza", "Una scelta di principio, letta da molti come una difesa della casta.", { voci: { fiducia: -4 }, gruppi: { imp: -4, ope: -4, gio: -3, ipr: 1 }, poteri: { stampa: -6 }, correnti: { rabbia: 5 }, assi: { s: 1 } }),
-    s("Attacca i magistrati", "I tuoi si compattano. Il Quirinale chiama due volte.", { voci: { giustizia: -3 }, gruppi: { aut: 2, imp: -4 }, poteri: { magistratura: -13, quirinale: -8 }, correnti: { polar: 7 }, assi: { s: 4 } }),
+    s("Attacca i magistrati", "I tuoi si compattano. Il Quirinale chiama due volte.", { voci: { giustizia: -3 }, gruppi: { aut: 2, imp: -4 }, poteri: { magistratura: -13, quirinale: -8 }, correnti: { polar: 7 }, assi: { s: 4 } }, { speciale: "unita:7" }),
   ], { ogni: 44, peso: 1.2, dal: 5 }),
   v("balneari", "imprese", "bruxelles", "Spiagge: Bruxelles perde la pazienza", "Le concessioni non vengono messe a gara dal 2009. Trentamila famiglie vivono di ombrelloni, l’Europa prepara la multa.", [
     s("Gare subito", "Alcune spiagge cambiano mano. Le proteste riempiono agosto.", { gruppi: { aut: -7, imp: 2 }, poteri: { bruxelles: 9 }, correnti: { rabbia: 3 }, una: -0.3, assi: { e: 6, u: 6 } }),
@@ -300,4 +302,4 @@ export const VICENDE: Vicenda[] = [
     s("Manda una figura di rottura", "I tuoi applaudono. A Bruxelles le porte si chiudono piano, una per una.", { poteri: { bruxelles: -12 }, correnti: { identita: 3 }, spread: 7, assi: { u: -7 } }),
   ], { seguito: true, ogni: 50 }),
   ...STORIE, ...ALTRE, ...MONDO_E_REGOLE,
-];
+]), ...CAMPAGNA];

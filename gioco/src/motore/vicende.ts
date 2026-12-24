@@ -5,13 +5,16 @@ import { QUIRINALE } from "../contenuti/partiti";
 import { GRUPPI, POTERI, VOCI, CORRENTI, TENSIONI } from "../contenuti/paese";
 import { pescaPesata, tra } from "./caso";
 import { distanza, haMaggioranza, vicinanza } from "./parlamento";
+import { blocchi, intenzioni } from "./elezioni";
 import { conteQuirinale } from "./conte";
 import { accoda, anno, cade, fatto, media, nota, ricorda, ricordaTutti } from "./politica";
 import { clima, democrazia, GARANZIE, ordineDi, spingiOrdine } from "./ordine";
 import { NODI, scarto, spingi, valore } from "./rete";
 import type { Condizione, Effetto, Gruppo, Nodo, Potere, Scelta, Stato, Vicenda } from "./tipi";
 
-export const vera = (S: Stato, c: Condizione) => { const v = c.k == "leadership" ? S.io.leadership : c.k == "democrazia" ? democrazia(S) : c.k == "clima" ? clima(S) : c.k == "resistenza" ? (S.ordine?.resistenza ?? 0) : valore(S, c.k as Nodo); return v >= (c.min ?? -1e9) && v <= (c.max ?? 1e9); };
+/** Punti di vantaggio della propria coalizione sulla più forte delle altre. */
+const distacco = (S: Stato) => { const b = blocchi(S, intenzioni(S)), v = b.find((x) => x.partiti.includes(S.io.partito))?.voti ?? 0; return v - Math.max(...b.filter((x) => !x.partiti.includes(S.io.partito)).map((x) => x.voti)); };
+export const vera = (S: Stato, c: Condizione) => { const v = c.k == "leadership" ? S.io.leadership : c.k == "vantaggio" ? distacco(S) : c.k == "democrazia" ? democrazia(S) : c.k == "clima" ? clima(S) : c.k == "resistenza" ? (S.ordine?.resistenza ?? 0) : valore(S, c.k as Nodo); return v >= (c.min ?? -1e9) && v <= (c.max ?? 1e9); };
 /** Le vicende che nascono dalle regole: Quirinale ed Europa. */
 function quirinale(S: Stato): Vicenda {
   const pos = media(S, S.governo.partiti), lato = pos.s + pos.e > 0 ? "d" : "s", e = (x: [string, string, number]) => anno(S) - x[2] < 82 && anno(S) - x[2] >= 50 && !S.usati["ex:" + x[0]] && x[0] != S.presidente.nome;
@@ -50,6 +53,7 @@ export function applica(S: Stato, e: Effetto, perche: string) {
   if (e.costo) S.conti.altreEntrate -= (e.costo / S.conti.pil) * 100;
   if (e.crescita) S.conti.crescita += e.crescita; if (e.spread) S.conti.spread = Math.max(20, S.conti.spread + e.spread);
   if (e.capitale) S.capitale = tra(S.capitale + e.capitale, 0, 100);
+  if (e.voti) { const io = S.partiti[S.io.partito]!; for (const p of Object.values(S.partiti)) if (p == io || (p.polo && p.polo == io.polo)) p.spinta += e.voti * 0.04; }
   if (e.assi) for (const p of Object.values(S.partiti)) {
     if (p.id == S.io.partito) { p.unita = tra(p.unita + vicinanza(p.pos, e.assi) * 1.1, 20, 96); p.spinta += vicinanza(p.pos, e.assi) * 0.003; }
     else p.fiducia = tra(p.fiducia + vicinanza(p.pos, e.assi) * (S.governo.partiti.includes(p.id) ? 1.6 : 0.8), 2, 98);
@@ -64,6 +68,8 @@ function speciale(S: Stato, k: string, ok: boolean, i: number, esito: string) {
   if (k.startsWith("ordine:")) { const [, g, n] = k.split(":"); for (const x of g == "tutto" ? Object.keys(GARANZIE) : [g!]) spingiOrdine(S, x as keyof typeof GARANZIE, +n!); return; }
   if (k.startsWith("resiste:")) { const o = ordineDi(S); o.resistenza = tra(o.resistenza + +k.slice(8), 0, 100); return; }
   const io = S.partiti[S.io.partito]!;
+  if (k.startsWith("unita:")) { io.unita = tra(io.unita + +k.slice(6), 15, 96); return; }
+  if (k.startsWith("sgarbo:")) { const p = Object.values(S.partiti).filter((p) => p != io && p.polo && p.polo == io.polo).sort((a, b) => b.camera - a.camera)[0]; if (p) p.fiducia = tra(p.fiducia - +k.slice(7), 2, 98); return; }
   if (k.startsWith("pres:")) { const [, a, b] = k.split(":"), n = ok ? a! : (b ?? a!); S.usati["ex:" + n] = S.mese; accoda(S, conteQuirinale(S, n, ok ? (["mio", "largo", "stallo"] as const)[i]! : "franchi", esito, a)); S.presidente = { nome: n, dal: S.mese }; fatto(S, "presidente", 9, { leader: n, nodo: "quirinale" }); }
   if (k == "correggi") { const C = S.conti; for (const s of ["alt", "san", "inv"] as const) C.spese[s] -= 0.17; C.impulso -= 0.5; C.procedura = Math.max(1, C.procedura); C.correzione = S.mese; }
   if (k == "sfida") { S.conti.procedura = 3; } if (k == "rinvia") S.conti.procedura = ok ? Math.max(1, S.conti.procedura) : 2;
@@ -94,7 +100,19 @@ export function pesi(e: Effetto): { piu: string[]; meno: string[] } {
   const mld = (v: number) => Math.abs(v).toLocaleString("it-IT") + " mld";
   if (e.una) (e.una > 0 ? meno : piu).push(`${e.una > 0 ? "Costa" : "Incassa"} ${mld(e.una)} una volta`); if (e.costo) (e.costo > 0 ? meno : piu).push(`${e.costo > 0 ? "Costa" : "Incassa"} ${mld(e.costo)} l’anno`);
   if (e.capitale) (e.capitale < 0 ? meno : piu).push(`Forza politica ${e.capitale > 0 ? "+" : "−"}${Math.abs(e.capitale)}`); if (e.spread) (e.spread > 0 ? meno : piu).push(`Spread ${e.spread > 0 ? "+" : "−"}${Math.abs(e.spread)}`);
-  if (e.crescita) M("Crescita", e.crescita); if (e.consenso) M("Consenso", e.consenso); return { piu, meno };
+  if (e.crescita) M("Crescita", e.crescita); if (e.consenso) M("Consenso", e.consenso); if (e.voti) (e.voti > 0 ? piu : meno).unshift(`Voti ${e.voti > 0 ? "+" : "−"}${Math.abs(e.voti).toLocaleString("it-IT")}`); return { piu, meno };
+}
+/** Effetti che non passano dai numeri della rete, detti in parole. */
+export function altroSu(S: Stato, c: Scelta): { bene: boolean; t: string }[] {
+  const k = c.speciale ?? "", o: { bene: boolean; t: string }[] = [];
+  if (k.startsWith("unita:")) o.push(+k.slice(6) > 0 ? { bene: true, t: "Il partito si compatta" } : { bene: false, t: "Il partito si divide" });
+  if (k.startsWith("sgarbo:")) { const io = S.partiti[S.io.partito]!, p = Object.values(S.partiti).filter((p) => p != io && p.polo && p.polo == io.polo).sort((a, b) => b.camera - a.camera)[0]; if (p) o.push(+k.slice(7) > 0 ? { bene: false, t: `${p.nome} se la lega al dito` } : { bene: true, t: `${p.nome} si avvicina` }); }
+  return o;
+}
+/** Tre momenti di campagna, diversi ogni volta. */
+export function settimane(S: Stato, n = 3): string[] {
+  const l = VICENDE.filter((v) => v.ruolo == "campagna" && (S.viste[v.id] === undefined || S.mese - S.viste[v.id]! >= v.ogni!) && (v.se ?? []).every((c) => vera(S, c)) && (Object.values(S.partiti).some((p) => p.id != S.io.partito && p.polo && p.polo == S.partiti[S.io.partito]!.polo) || !v.scelte.some((c) => c.speciale?.startsWith("sgarbo")))), o: string[] = [];
+  while (o.length < n) { const x = pescaPesata(S, l.filter((v) => !o.includes(v.id)).map((v) => [1, v.id] as const)); if (!x) break; o.push(x); } return o;
 }
 /** Come la prendono gli alleati. */
 export const alleatiSu = (S: Stato, c: Scelta) => (!c.eff.assi ? [] : S.governo.partiti.filter((p) => p != S.io.partito && S.partiti[p]).map((p) => ({ p: S.partiti[p]!, v: vicinanza(S.partiti[p]!.pos, c.eff.assi!) })).filter((x) => Math.abs(x.v) > 0.5));

@@ -22,9 +22,9 @@ function raccogli(n: Stato) { if (!viste.size) return; n.lette ??= {}; for (cons
 export function metti(n: Stato | null) { S = n; G.fogli = []; G.tab = "oggi"; G.esito = ""; G.aperto = false; G.fatti = 0; viste.clear(); salva(); }
 function salva() { if (!S) return; try { localStorage.setItem(CHIAVE, JSON.stringify(S)); G.errore = false; } catch { G.errore = true; } }
 /** Esegue un'azione del motore. Se restituisce un testo, lo mostra per qualche secondo. Se nasce qualcosa da decidere, lo apre. */
-export function fai<T>(f: (S: Stato) => T, apre = true): T { const n = structuredClone(S!), prima = n.coda.length; const r = f(n); raccogli(n); S = n; G.fatti += Math.max(0, prima - n.coda.length); if (!n.coda.length) { G.aperto = false; G.fatti = 0; } else if (apre && n.coda.length > prima) G.aperto = true; salva(); if (typeof r == "string" && r) avvisa(r); return r; }
+export function fai<T>(f: (S: Stato) => T, apre = true, muto = false): T { const n = structuredClone(S!), prima = n.coda.length; const r = f(n); raccogli(n); S = n; G.fatti += Math.max(0, prima - n.coda.length); if (!n.coda.length) { G.aperto = false; G.fatti = 0; } else if (apre && n.coda.length > prima) G.aperto = true; salva(); if (typeof r == "string" && r && !muto) avvisa(r); return r; }
 let orologio = 0;
-export function avvisa(t: string) { G.avviso = t; clearTimeout(orologio); orologio = window.setTimeout(() => (G.avviso = ""), 4200); }
+export function avvisa(t: string) { G.avviso = t; clearTimeout(orologio); orologio = window.setTimeout(() => (G.avviso = ""), Math.min(4200, 1400 + t.length * 32)); }
 export const apri = (f: Foglio) => { G.fogli = [...G.fogli, f]; };
 export const chiudi = () => { G.fogli = G.fogli.slice(0, -1); };
 export const vai = (t: Tab, area = "") => { G.tab = t; G.fogli = []; G.area = area; G.aperto = false; scrollTo(0, 0); };

@@ -87,7 +87,8 @@ function seggiGuadagnati(nuovo: string, ora: string, q: number, p: Partito): num
 export const consenso = (S: Stato) => { let t = 0; for (const g in GRUPPI) t += GRUPPI[g as keyof typeof GRUPPI].peso * S.giudizio[g as keyof typeof GRUPPI]; return t; };
 
 export interface Previsione { si: number; min: number; max: number; serve: number; prob: number; presenti: number }
-const quotaSi = (x: number) => tra(logistica(x), 0.004, 0.965);
+/* in ogni gruppo qualcuno manca o vota di testa sua: una maggioranza di pochi seggi non è mai al sicuro */
+const quotaSi = (x: number) => tra(logistica(x), 0.004, 0.955);
 export function previsione(S: Stato, it: Iter, ramo: "camera" | "senato"): Previsione {
   let si = 0, no = 0, va = 0;
   for (const p of Object.values(S.partiti)) {

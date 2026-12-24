@@ -32,7 +32,7 @@ export function lasciaRicordo(S: Stato, g: Governo) {
   if (g.tecnico || S.mese - g.dal < 6) return; const R = (S.ricordi ??= {});
   g.partiti.forEach((p, i) => { if (!S.partiti[p]) return; const x = (R[p] ??= {}); for (const k in GRUPPI) { const d = 45 - S.giudizio[k as Gruppo]; x[k as Gruppo] = Math.round(tra((x[k as Gruppo] ?? 0) * 0.5 + d * (i ? 0.5 : 1), -7, 26) * 10) / 10; } });
 }
-export function sbiadisci(S: Stato) { for (const p in S.ricordi) { const x = S.ricordi[p]!; for (const g in x) { x[g as Gruppo] = x[g as Gruppo]! * 0.985; if (Math.abs(x[g as Gruppo]!) < 0.5) delete x[g as Gruppo]; } if (!Object.keys(x).length || !S.partiti[p]) delete S.ricordi[p]; } }
+export function sbiadisci(S: Stato) { for (const p in S.ricordi) { const x = S.ricordi[p]!; for (const g in x) { x[g as Gruppo] = x[g as Gruppo]! * 0.99; if (Math.abs(x[g as Gruppo]!) < 0.5) delete x[g as Gruppo]; } if (!Object.keys(x).length || !S.partiti[p]) delete S.ricordi[p]; } }
 
 /* ---------- L'imprevisto prima del voto ---------- */
 const IMPREVISTI: [string, string, string][] = [

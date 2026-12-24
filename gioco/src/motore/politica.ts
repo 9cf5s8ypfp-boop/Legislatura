@@ -1,4 +1,5 @@
 /* La politica: alleati, richieste, crisi, nascita dei governi, congressi, opposizione. */
+import { giura } from "./ministri";
 import { MINISTERI, GRUPPI, VOCI } from "../contenuti/paese";
 import { LEGGI } from "../contenuti/leggi";
 import { COLORI_NUOVI, NUOVI } from "../contenuti/partiti";
@@ -57,7 +58,7 @@ export function formaSquadra(S: Stato) {
 /** Cambiare un ministro costa, soprattutto se il posto passa a un altro partito. */
 export const COSTO_MINISTRO = 5;
 export function cambiaMinistro(S: Stato, a: Area, nome: string): string {
-  const m = candidatiMinistro(S, a).find((x) => x.nome == nome), v = S.ministri[a]; if (!m || S.capitale < COSTO_MINISTRO) return ""; S.capitale -= COSTO_MINISTRO; S.ministri[a] = m;
+  const m = candidatiMinistro(S, a).find((x) => x.nome == nome), v = S.ministri[a]; if (!m || S.capitale < COSTO_MINISTRO) return ""; S.capitale -= COSTO_MINISTRO; S.ministri[a] = m; giura(S, a, m);
   if (v && v.partito != m.partito) { const x = S.partiti[v.partito], y = S.partiti[m.partito]; if (x) x.fiducia = tra(x.fiducia - 6, 0, 98); if (y) y.fiducia = tra(y.fiducia + 5, 0, 98); }
   nota(S, `${m.nome} è ministro al posto di ${v?.nome ?? "nessuno"}.`); return `${m.nome} giura al Quirinale.`;
 }
@@ -65,7 +66,8 @@ export function cambiaMinistro(S: Stato, a: Area, nome: string): string {
 /** Mentre il governo nasce si può cambiare chiunque senza spendere: conta solo come finisce la divisione dei posti. */
 export const scambiaMinistro = (S: Stato, a: Area, nome: string): string => { const m = candidatiMinistro(S, a).find((x) => x.nome == nome); if (m) S.ministri[a] = m; return ""; };
 export function chiudiSquadra(S: Stato): string {
-  S.coda = S.coda.filter((x) => x.t != "squadra"); let t = `Il governo ${S.governo.nome} ha giurato.`; const q = spettano(S);
+  S.coda = S.coda.filter((x) => x.t != "squadra"); let t = `Il governo ${S.governo.nome} ha giurato.`; const q = spettano(S); for (const a in S.ministri) giura(S, a as Area, S.ministri[a as Area]!);
+  { const io = S.partiti[S.io.partito], n = ministeriDi(S, "tec"); if (io && n) { io.unita = tra(io.unita - n * 1.5, 20, 96); for (const id of S.governo.partiti) if (id != io.id) S.partiti[id]!.fiducia = tra(S.partiti[id]!.fiducia - n, 2, 98); } }
   for (const id of S.governo.partiti) { const p = S.partiti[id], d = ministeriDi(S, id) - (q[id] ?? 0); if (!p || !d) continue; if (id == S.io.partito) p.unita = tra(p.unita + (d > 0 ? 1 : d * 2), 20, 96); else { p.fiducia = tra(p.fiducia + tra(d * 5, -16, 6), 2, 98); if (d < 0) t += ` ${p.nome} si aspettava di più.`; } }
   return t;
 }
@@ -316,7 +318,7 @@ export function azioniAlleato(S: Stato, p: Partito): Azione[] {
   if (dentro) l.push({ id: "caccia", nome: "Mettilo fuori dal governo", cosa: haMaggioranza(S, S.governo.partiti.filter((x) => x != p.id)) ? "Hai i numeri anche senza." : "Senza i suoi voti il governo cade.", costo: 12 });
   else {
     if (S.ruolo == "governo") l.push({ id: "entra", nome: "Invitalo nella maggioranza", cosa: "Porta i suoi voti, chiede ministeri. Gli alleati lontani da lui si irritano.", costo: 16, no: p.camera < 1 ? "Non ha deputati" : S.governo.partiti.some((x) => incompatibili(S, x, p.id)) ? "Un tuo alleato metterebbe il veto" : p.fiducia < 50 ? `Serve un rapporto di 50, ora è ${Math.round(p.fiducia)}` : undefined });
-    if (p.polo != io.polo || !io.polo) l.push({ id: "coalizione", nome: "Proponi un’alleanza elettorale", cosa: "Correrete insieme alle prossime elezioni." + (veto ? ` ${veto.nome} non lo sopporta: potrebbe andarsene.` : ""), costo: 12, no: incompatibili(S, io.id, p.id) ? "Le idee sono troppo lontane" : p.fiducia < 48 ? `Serve un rapporto di 48, ora è ${Math.round(p.fiducia)}` : undefined });
+    if (p.polo != io.polo || !io.polo) l.push({ id: "coalizione", nome: "Proponi un’alleanza elettorale", cosa: "Correrete insieme alle prossime elezioni." + (p.antisistema && !io.antisistema ? " È una forza antisistema: porta voti, ma allontana una parte dei moderati." : "") + (veto ? ` ${veto.nome} non lo sopporta: potrebbe andarsene.` : ""), costo: 12, no: incompatibili(S, io.id, p.id) ? "Le idee sono troppo lontane" : p.fiducia < 48 ? `Serve un rapporto di 48, ora è ${Math.round(p.fiducia)}` : undefined });
     else l.push({ id: "rompi", nome: "Rompi l’alleanza elettorale", cosa: "Alle elezioni correrà da solo.", costo: 4 });
   }
   return l;

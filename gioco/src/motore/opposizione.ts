@@ -14,6 +14,9 @@ const avversari = (S: Stato) => Object.values(S.partiti).filter((p) => !S.govern
 export const capo = (S: Stato): Partito | undefined => { const q = intenzioni(S); return avversari(S).sort((a, b) => q[b.id]! - q[a.id]!)[0]; };
 export const puntoDebole = (S: Stato): Voce => (Object.keys(VOCI) as Voce[]).sort((a, b) => S.voci[a] - S.abitudine[a] + S.voci[a] * 0.12 - (S.voci[b] - S.abitudine[b] + S.voci[b] * 0.12))[0]!;
 
+/** Chi è già salito molto nei sondaggi fatica a salire ancora. */
+const cresce = (p: Partito, v: number) => { p.spinta += v * tra(1 - p.spinta / 0.28, 0.12, 1); };
+
 export function muoviOpposizione(S: Stato) {
   const c = capo(S); if (!c) return;
   const cons = consenso(S), eta = S.mese - S.governo.dal, margine = Math.min(seggi(S, S.governo.partiti, "camera") - 200, (seggi(S, S.governo.partiti, "senato") - 100) * 1.6), k = puntoDebole(S), calo = S.abitudine[k] - S.voci[k];
@@ -40,8 +43,8 @@ export function muoviOpposizione(S: Stato) {
   if (!mossa) return; S.usati["opp:" + mossa] = S.mese; const f = S.fronte / 55;
   switch (mossa) {
     case "ostruzionismo": { const i = odiata!.i; i.ostacoli++; i.mesi -= 1; fatto(S, "ostruzionismo", 6, { p: c.nome, leader: c.leader, legge: LEGGI[i.legge]!.nome, n: 300 + Math.floor(caso(S) * 2600), idea: c.idea.corrente.toLowerCase() }); break; }
-    case "campagna": c.spinta += 0.014 * f; for (const g in GRUPPI) if (GRUPPI[g as Gruppo].guarda[k]) ricorda(S, g as Gruppo, -(1.6 + Math.max(0, calo) * 0.35) * f, "Campagna dell’opposizione su " + VOCI[k].nome.toLowerCase()); spingi(S, "polar", 1.2); fatto(S, "campagna_opp", 6, { p: c.nome, leader: c.leader, tema: VOCI[k].nome.toLowerCase() }); break;
-    case "piazza": { const s = c.pos.e < 0, n = s ? "conflitto" : S.correnti.identita > 58 ? "identita" : "rabbia"; spingi(S, n, 5 * f); spingi(S, "polar", 3); c.spinta += 0.012; ricorda(S, s ? "ope" : "aut", -2.6 * f, "Piazze contro il governo"); ricorda(S, s ? "gio" : "pen", -2 * f, "Piazze contro il governo"); fatto(S, "piazza_opp", 7, { p: c.nome, leader: c.leader, tema: VOCI[k].nome.toLowerCase(), idea: s ? "salari, servizi e pace" : "sicurezza, tasse e confini" }); break; }
+    case "campagna": cresce(c, 0.014 * f); for (const g in GRUPPI) if (GRUPPI[g as Gruppo].guarda[k]) ricorda(S, g as Gruppo, -(1.6 + Math.max(0, calo) * 0.35) * f, "Campagna dell’opposizione su " + VOCI[k].nome.toLowerCase()); spingi(S, "polar", 1.2); fatto(S, "campagna_opp", 6, { p: c.nome, leader: c.leader, tema: VOCI[k].nome.toLowerCase() }); break;
+    case "piazza": { const s = c.pos.e < 0, n = s ? "conflitto" : S.correnti.identita > 58 ? "identita" : "rabbia"; spingi(S, n, 5 * f); spingi(S, "polar", 3); cresce(c, 0.012); ricorda(S, s ? "ope" : "aut", -2.6 * f, "Piazze contro il governo"); ricorda(S, s ? "gio" : "pen", -2 * f, "Piazze contro il governo"); fatto(S, "piazza_opp", 7, { p: c.nome, leader: c.leader, tema: VOCI[k].nome.toLowerCase(), idea: s ? "salari, servizi e pace" : "sicurezza, tasse e confini" }); break; }
     case "corteggia": debole!.fiducia -= tra(9 - distanza(debole!.pos, c.pos) * 0.9, 2, 8) * f; fatto(S, "corteggia", 6, { p: c.nome, leader: c.leader, alleato: debole!.nome, la: debole!.leader }); break;
     case "sfiducia": {
       const rib = somma(alleati.map((p) => Math.round(p.camera * tra((40 - p.fiducia) * 0.012 + (38 - cons) * 0.012 + (50 - p.unita) * 0.004, 0, 0.8)))), no = seggi(S, S.governo.partiti, "camera") - rib;
@@ -49,8 +52,8 @@ export function muoviOpposizione(S: Stato) {
       if (no < 200) { S.io.leadership -= 14; cade(S, `La mozione di sfiducia di ${c.nome} è passata: ${rib} deputati della maggioranza hanno votato contro di te.`); }
       else { S.fronte -= 8; for (const g in GRUPPI) ricorda(S, g as Gruppo, rib > 6 ? -1 : 0.8, "Il voto di sfiducia"); fatto(S, "sfiducia_opp", 7, { p: c.nome, leader: c.leader, no, rib }); } break; }
     case "firme": S.firme = { legge: impop!.v.legge, punti: 20, di: c.id }; fatto(S, "firme_opp", 7, { p: c.nome, legge: LEGGI[impop!.v.legge]!.nome }); nota(S, `${c.nome} raccoglie firme contro «${LEGGI[impop!.v.legge]!.nome}».`); break;
-    case "asse": { const x = poteri[Math.floor(caso(S) * poteri.length)]!; c.spinta += 0.016 * (x.forza / 60); S.poteri[x.k] = tra(S.poteri[x.k] - 3, 3, 97); fatto(S, "asse", 6, { p: c.nome, leader: c.leader, potere: POTERI[x.k].nome.toLowerCase() }); break; }
-    case "controproposta": { const l = c.idea.vuole.map((i) => LEGGI[i]).filter((L) => L && !S.vigore.some((v) => v.legge == L.id)); const L = l[Math.floor(caso(S) * l.length)]; if (L) { c.spinta += 0.01 * f; fatto(S, "controproposta", 4, { p: c.nome, leader: c.leader, legge: L.nome }); } break; }
+    case "asse": { const x = poteri[Math.floor(caso(S) * poteri.length)]!; cresce(c, 0.016 * (x.forza / 60)); S.poteri[x.k] = tra(S.poteri[x.k] - 3, 3, 97); fatto(S, "asse", 6, { p: c.nome, leader: c.leader, potere: POTERI[x.k].nome.toLowerCase() }); break; }
+    case "controproposta": { const l = c.idea.vuole.map((i) => LEGGI[i]).filter((L) => L && !S.vigore.some((v) => v.legge == L.id)); const L = l[Math.floor(caso(S) * l.length)]; if (L) { cresce(c, 0.01 * f); fatto(S, "controproposta", 4, { p: c.nome, leader: c.leader, legge: L.nome }); } break; }
   }
 }
 /** Le opposizioni si alleano se le idee lo permettono: è il momento più pericoloso per chi governa. */
@@ -72,7 +75,7 @@ export function contromosse(S: Stato) {
       magistratura: () => { const v = S.vigore.filter((y) => y.autore == "io" && y.attuata < 0.9)[0]; if (v) v.resa = Math.max(0.15, v.resa - 0.12); spingi(S, "polar", 2); },
       stampa: () => { for (const g in GRUPPI) ricorda(S, g as Gruppo, -1.6 * f, "Una campagna di stampa contro il governo"); },
       piattaforme: () => { spingi(S, "polar", 6 * f); spingi(S, "rabbia", 3 * f); ricorda(S, "gio", -3 * f, "Una campagna virale contro il governo"); },
-      patrimoni: () => { S.conti.spread += 16 * f; spingi(S, "industria", -2.5 * f); if (c) c.spinta += 0.03 * f; },
+      patrimoni: () => { S.conti.spread += 16 * f; spingi(S, "industria", -2.5 * f); if (c) cresce(c, 0.03 * f); },
       chiesa: () => { ricorda(S, "pen", -3.5 * f, "I vescovi criticano il governo"); spingi(S, "dialogo", -1.5); },
       movimenti: () => { spingi(S, "conflitto", 7 * f); spingi(S, "polar", 2 * f); ricorda(S, "gio", -4 * f, "Occupazioni e cortei"); },
     };

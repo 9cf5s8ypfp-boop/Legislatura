@@ -1,16 +1,16 @@
 /* Che cosa c'è da decidere questo mese: le cose che aspettano una risposta e quelle dove potresti muoverti. */
-import { LEGGI } from "../contenuti/leggi"; import { DOSSIER } from "../contenuti/dossier"; import { NODI, ORDINE, influenze, scarto, valore } from "../motore/rete"; import { passera } from "../motore/parlamento"; import { vicendaDi } from "../motore/vicende"; import type { Momento, Nodo, Stato, Voce } from "../motore/tipi"; import type { Foglio } from "./gioco.svelte"; import { COLORI, TEMI, temaDi, temaLegge } from "./temi";
+import { ELENCO, LEGGI } from "../contenuti/leggi"; import { DOSSIER } from "../contenuti/dossier"; import { NODI, ORDINE, influenze, scarto, valore } from "../motore/rete"; import { accordo, passera } from "../motore/parlamento"; import { impedimento, mancanti } from "../motore/leggi"; import { pattiAperti } from "../motore/trattativa"; import { trovate } from "../motore/eredita"; import { vicendaDi } from "../motore/vicende"; import type { Momento, Nodo, Stato, Voce } from "../motore/tipi"; import type { Foglio } from "./gioco.svelte"; import { COLORI, TEMI, temaDi } from "./temi";
 export interface SceltaMese { k: string; nome: string; testo: string; da: string; colore: string; reg: string; n?: string; foglio?: Foglio }
 const min = (t: string) => t[0]!.toLowerCase() + t.slice(1);
 export function coloreMomento(S: Stato, m: Momento): string {
-  switch (m.t) { case "vicenda": return temaDi(vicendaDi(S, m.id).nodo).colore; case "elezioni": case "europee": case "regionali": case "referendum": case "spoglio": case "candidature": case "versoeuropa": case "campagna": return COLORI.voto; case "formazione": case "squadra": return COLORI.governo; case "manovra": return COLORI.conti; case "fazione": case "congresso": return COLORI.partito; case "tappa": return COLORI.mondo; case "racconto": return COLORI.rete; case "svolta": return "#26231c"; case "giornale": return COLORI.giornale; default: return COLORI.aula; }
+  switch (m.t) { case "vicenda": { const v = vicendaDi(S, m.id); return v.ruolo == "campagna" ? COLORI.voto : temaDi(v.nodo).colore; } case "elezioni": case "europee": case "regionali": case "referendum": case "spoglio": case "candidature": case "versoeuropa": case "campagna": return COLORI.voto; case "formazione": case "squadra": return COLORI.governo; case "manovra": return COLORI.conti; case "fazione": case "congresso": return COLORI.partito; case "tappa": return COLORI.mondo; case "racconto": return COLORI.rete; case "svolta": return "#26231c"; case "giornale": return COLORI.giornale; default: return COLORI.aula; }
 }
 function dalMomento(S: Stato, m: Momento): Omit<SceltaMese, "k" | "colore"> {
   const P = (id: string) => S.partiti[id]?.nome ?? "", L = (id: string) => LEGGI[id]?.nome ?? "";
   switch (m.t) {
-    case "vicenda": { const v = vicendaDi(S, m.id), t = temaDi(v.nodo); return { nome: t.nome, testo: min(v.titolo), da: t.da, reg: t.reg ?? "laz", n: String(Math.round(valore(S, v.nodo))) }; }
-    case "giornale": return { nome: "Il giornale", testo: m.numero[0]?.titolo ? min(m.numero[0].titolo) : "le notizie del mese", da: "dal giornale", reg: "laz" };
-    case "voto": return { nome: m.voto.ramo == "camera" ? "Camera" : "Senato", testo: `«${L(m.legge)}», ${m.voto.passa ? "approvata" : "respinta"}`, da: "dal voto in aula", reg: "laz", n: String(m.voto.si) };
+    case "vicenda": { const v = vicendaDi(S, m.id), t = temaDi(v.nodo); if (v.ruolo == "campagna") return { nome: v.titolo, testo: "campagna elettorale", da: "dalla campagna", reg: t.reg ?? "laz" }; return { nome: t.nome, testo: min(v.titolo), da: t.da, reg: t.reg ?? "laz", n: String(Math.round(valore(S, v.nodo))) }; }
+    case "giornale": return { nome: "Il giornale", testo: "le notizie del mese", da: "dal giornale", reg: "laz" };
+    case "voto": return { nome: m.voto.ramo == "camera" ? "Alla Camera" : "Al Senato", testo: `si vota «${L(m.legge)}»`, da: "dal voto in aula", reg: "laz" };
     case "emendamento": return { nome: "Emendamento", testo: `su «${L(m.legge)}»`, da: "dall’emendamento", reg: "laz" };
     case "manovra": return { nome: "Manovra", testo: "si decide chi paga e chi riceve", da: "dalla manovra", reg: "laz" };
     case "campagna": return { nome: "Campagna elettorale", testo: "tema, tono e collegi", da: "dalla campagna", reg: "laz" };
@@ -28,12 +28,25 @@ function dalMomento(S: Stato, m: Momento): Omit<SceltaMese, "k" | "colore"> {
 }
 export const allarmi = (S: Stato) => { const f = influenze(S); return ORDINE.filter((k) => NODI[k].famiglia != "gruppo" && NODI[k].bene != 0).map((k) => ({ k, v: scarto(S, k) * NODI[k].bene })).filter((x) => x.v < -3).sort((a, b) => a.v * (1 + f[a.k] * 0.3) - b.v * (1 + f[b.k] * 0.3)); };
 const FASI: Record<string, string> = { cantiere: "in preparazione", commissione: "in commissione", camera: "alla Camera", senato: "al Senato", camera2: "di nuovo alla Camera", senato2: "di nuovo al Senato", referendum: "verso il referendum" };
+/** Momenti con un risultato dentro: finché non sono passati, quello che viene dopo resta coperto. */
+const SVELA = new Set<Momento["t"]>(["voto", "elezioni", "europee", "regionali", "referendum", "spoglio", "campagna"]);
+export const coperto = (S: Stato) => S.coda.some((m) => SVELA.has(m.t));
 /** Ciò che chiede una risposta, nell'ordine in cui la chiede. */
-export const daDecidere = (S: Stato): SceltaMese[] => S.coda.map((m, i) => ({ k: "m" + i, colore: coloreMomento(S, m), ...dalMomento(S, m) }));
-/** Dove puoi muoverti se vuoi: le tue leggi e i problemi che peggiorano. */
+export function daDecidere(S: Stato): SceltaMese[] { const i = S.coda.findIndex((m) => SVELA.has(m.t)); return (i < 0 ? S.coda : S.coda.slice(0, i + 1)).map((m, i) => ({ k: "m" + i, colore: coloreMomento(S, m), ...dalMomento(S, m) })); }
+/** Le scelte vere: leggere il giornale non lo è. */
+export const quanteScelte = (S: Stato) => { const i = S.coda.findIndex((m) => SVELA.has(m.t)); return (i < 0 ? S.coda : S.coda.slice(0, i)).filter((m) => m.t != "giornale" && m.t != "racconto" && m.t != "pagella" && m.t != "avviso").length; };
+/** Dove puoi muoverti se vuoi: leggi da chiudere, promesse, alleati, problemi con le risposte possibili. */
 export function doveMuoversi(S: Stato, max = 4): SceltaMese[] {
-  const o: SceltaMese[] = [];
-  for (const it of S.iter.filter((i) => i.autore == "io")) { const t = temaLegge(it.legge), p = Math.round(passera(S, it) * 100); o.push({ k: "l" + it.legge, nome: LEGGI[it.legge]!.nome, testo: `${FASI[it.fase]}${it.fase == "referendum" ? "" : `, oggi passa al ${p}%`}`, da: "", colore: COLORI.aula, reg: "laz", n: it.fase == "referendum" ? undefined : p + "%", foglio: { t: "legge", id: it.legge, abroga: it.abroga } }); void t; }
-  for (const a of allarmi(S).slice(0, Math.max(2, max - o.length))) { const t = temaDi(a.k), v = Math.round(valore(S, a.k)); o.push({ k: "n" + a.k, nome: t.nome, testo: `${NODI[a.k].bene > 0 ? "a" : "salita a"} ${v}, di norma ${Math.round(NODI[a.k].riposo)}`, da: t.da, colore: t.colore, reg: TEMI[a.k as Voce]?.reg ?? "laz", n: String(v), foglio: { t: "nodo", id: a.k as Nodo } }); }
+  const o: SceltaMese[] = [], io = S.partiti[S.io.partito]!, gov = S.ruolo == "governo";
+  for (const it of S.iter.filter((i) => i.autore == "io").slice(0, 2)) {
+    const p = Math.round(passera(S, it) * 100), m = it.fase == "cantiere" ? mancanti(S, it) : [];
+    o.push({ k: "l" + it.legge, nome: LEGGI[it.legge]!.nome, testo: it.fase == "cantiere" ? (m.length ? `prima manca: ${min(m[0]!.nome)}` : `è pronta, oggi passa al ${p}%`) : it.fase == "referendum" ? "verso il referendum" : `${FASI[it.fase]}, oggi passa al ${p}%`, da: "", colore: COLORI.aula, reg: "laz", n: it.fase == "referendum" ? undefined : p + "%", foglio: { t: "legge", id: it.legge, abroga: it.abroga } });
+  }
+  if (gov) for (const x of pattiAperti(S).filter((x) => x.tipo == "fai" && x.entro - S.mese <= 10 && !S.iter.some((i) => i.legge == x.legge)).slice(0, 1)) o.push({ k: "p" + x.legge, nome: LEGGI[x.legge]!.nome, testo: `promessa a ${S.partiti[x.p]?.nome ?? "un alleato"}, ${x.entro - S.mese < 2 ? "scade ora" : `${x.entro - S.mese} mesi rimasti`}`, da: "", colore: COLORI.governo, reg: "ven", foglio: { t: "legge", id: x.legge } });
+  const freddo = Object.values(S.partiti).filter((p) => p != io && (gov ? S.governo.partiti.includes(p.id) : p.polo && p.polo == io.polo) && p.fiducia < 38 && p.camera > 4).sort((a, b) => a.fiducia - b.fiducia)[0];
+  if (freddo) o.push({ k: "a" + freddo.id, nome: freddo.nome, testo: `è scontento, il rapporto è a ${Math.round(freddo.fiducia)}`, da: "", colore: COLORI.governo, reg: "lom", foglio: { t: "coalizione" } });
+  const tutti = allarmi(S).filter((a) => NODI[a.k].famiglia != "potere" && (NODI[a.k].famiglia != "mondo" || a.v < -14)).sort((a, b) => +(NODI[b.k].famiglia == "paese") - +(NODI[a.k].famiglia == "paese")), ris = (k: string) => ELENCO.filter((L) => (L.effetti[k as Voce] ?? 0) > 2 && accordo(io, L, { forza: "piena", resto: 1 }) > 0.4 && !impedimento(S, L.id)).length;
+  for (const a of tutti.slice(0, Math.max(1, max - o.length))) { const t = temaDi(a.k), v = Math.round(valore(S, a.k)), n = NODI[a.k].famiglia == "paese" ? ris(a.k) : 0; o.push({ k: "n" + a.k, nome: t.nome, testo: `${NODI[a.k].bene > 0 ? "peggiora" : "cresce"}${n ? `, ${n == 1 ? "una risposta vicina" : `${n} risposte vicine`} alle tue idee` : ""}`, da: t.da, colore: t.colore, reg: TEMI[a.k as Voce]?.reg ?? "laz", n: String(v), foglio: { t: "nodo", id: a.k as Nodo } }); }
+  if (o.length < max && !S.usati["guida:trovate"]) { const x = trovate(S).filter((x) => x.vicina < -0.8)[0]; if (x) o.push({ k: "t" + x.id, nome: x.nome, testo: "l’hai trovata in vigore ed è lontana dalle tue idee", da: "", colore: COLORI.aula, reg: "cam", foglio: x.reale ? { t: "vecchia", id: x.id } : { t: "legge", id: x.id } }); }
   return o.slice(0, Math.max(max, 1));
 }
