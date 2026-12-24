@@ -1,4 +1,5 @@
 /* La vita dentro il partito di chi gioca: correnti con idee, un capo, un peso e un umore. Possono sostenerti, logorarti o andarsene. */
+import { usa } from "./agenda";
 import { CAPI, FAZIONI, GUIDE, type Seme } from "../contenuti/fazioni";
 import { LEGGI } from "../contenuti/leggi";
 import { NATI, PERSONE } from "../contenuti/persone";
@@ -65,38 +66,37 @@ export interface SceltaFazione { nome: string; cosa: string; no?: string }
 const conta = (S: Stato, f: Fazione) => tra(0.5 + (S.io.leadership - 50) * 0.012 + (tuoPeso(S) - f.peso) * 0.008 - (50 - f.umore) * 0.003, 0.08, 0.93);
 const deputati = (S: Stato, f: Fazione) => Math.max(2, Math.round((S.partiti[S.io.partito]!.camera * f.peso) / 165));
 export function scelteFazione(S: Stato, m: M): SceltaFazione[] {
-  const f = S.fazioni?.find((x) => x.nome == m.nome); if (!f) return []; const poco = (n: number) => (S.capitale < n ? `Serve ${n} di forza politica` : undefined);
+  const f = S.fazioni?.find((x) => x.nome == m.nome); if (!f) return []; 
   if (m.tipo == "richiesta") return [
     { nome: S.ruolo == "governo" ? `Prometti «${LEGGI[m.legge!]!.nome}»` : `Metti «${LEGGI[m.legge!]!.nome}» nel programma`, cosa: S.ruolo == "governo" ? "La corrente si calma. Se entro un anno e mezzo la legge non c’è, sarà peggio di prima." : "La corrente si calma. Al governo te ne chiederà conto." },
-    { nome: `Dai un incarico a ${f.capo}`, cosa: "Costa 5 di forza politica. Avrà un motivo per restare e più peso. Le altre correnti prendono nota.", no: poco(5) },
+    { nome: `Dai un incarico a ${f.capo}`, cosa: "Avrà un motivo per restare e più peso. Le altre correnti prendono nota, umore −5." },
     { nome: "No, la linea la decidi tu", cosa: "La tua guida ne esce un po’ più forte, il partito un po’ più freddo." }];
   if (m.tipo == "attacco") return [
     { nome: "Chiama un voto in direzione", cosa: `Vinci circa ${Math.round(conta(S, f) * 100)} volte su 100. Chi perde, perde molto.` },
-    { nome: "Pranzo a due, senza giornalisti", cosa: "Costa 8 di forza politica. Fai pace e concedi un incarico.", no: poco(8) },
+    { nome: "Pranzo a due, senza giornalisti", cosa: "Fai pace e concedi un incarico. La tua guida −3, umore delle altre correnti −3." },
     { nome: "Fai finta di niente", cosa: "Nessun costo oggi. La corrente cresce e i giornali raccontano un partito diviso." }];
   return [
-    { nome: `Offri a ${f.capo} di guidare il partito con te`, cosa: "Costa 10 di forza politica e parte della tua autorità. La corrente resta, le altre protestano.", no: poco(10) },
+    { nome: `Offri a ${f.capo} di guidare il partito con te`, cosa: "La corrente resta. La tua guida −8, le altre protestano." },
     { nome: "Convoca il congresso", cosa: "Gli iscritti scelgono tra voi due. Puoi perdere la guida." },
     { nome: "La porta è aperta", cosa: `Se ne vanno circa ${deputati(S, f)} deputati e fondano un altro partito.` }];
 }
 export function rispondiFazione(S: Stato, m: M, i: number): string {
-  const f = S.fazioni?.find((x) => x.nome == m.nome), io = S.partiti[S.io.partito]!; if (!f) return ""; const altre = S.fazioni!.filter((x) => x != f), paga = (n: number) => (S.capitale = tra(S.capitale - n, 0, 100)), umore = (x: Fazione, v: number) => (x.umore = tra(x.umore + v, 2, 98));
+  const f = S.fazioni?.find((x) => x.nome == m.nome), io = S.partiti[S.io.partito]!; if (!f) return ""; const altre = S.fazioni!.filter((x) => x != f), guida = (n: number) => (S.io.leadership = tra(S.io.leadership - n, 3, 97)), umore = (x: Fazione, v: number) => (x.umore = tra(x.umore + v, 2, 98));
   if (m.tipo == "richiesta") {
     if (i == 0) { umore(f, 10); if (S.ruolo == "governo") f.promessa = { legge: m.legge!, entro: S.mese + 18 }; else if (!S.programma.includes(m.legge!)) S.programma.push(m.legge!); return `${f.capo} ringrazia e segna la data.`; }
-    if (i == 1) { paga(5); umore(f, 14); f.posti++; f.peso = tra(f.peso + 2, 4, 42); for (const x of altre) umore(x, -5); return `${f.capo} entra nella segreteria.`; }
+    if (i == 1) { umore(f, 14); f.posti++; f.peso = tra(f.peso + 2, 4, 42); for (const x of altre) umore(x, -5); return `${f.capo} entra nella segreteria.`; }
     umore(f, -11); S.io.leadership = tra(S.io.leadership + 2, 3, 97); return `${f.capo} esce dalla stanza senza salutare.`;
   }
   if (m.tipo == "attacco") {
     if (i == 0) { const si = caso(S) < conta(S, f); if (si) { umore(f, -5); f.peso = tra(f.peso - 5, 4, 42); S.io.leadership = tra(S.io.leadership + 6, 3, 97); fatto(S, "conta_vinta", 5, { capo: f.capo, corrente: f.nome, p: io.nome }); return "La direzione vota per te. La corrente esce più piccola e più arrabbiata."; } umore(f, 6); f.peso = tra(f.peso + 6, 4, 42); S.io.leadership = tra(S.io.leadership - 9, 3, 97); io.unita = tra(io.unita - 6, 20, 96); fatto(S, "conta_persa", 7, { capo: f.capo, corrente: f.nome, p: io.nome }); return `La direzione dà ragione a ${f.capo}. Resti alla guida, ma tutti hanno visto i numeri.`; }
-    if (i == 1) { paga(8); umore(f, 15); f.posti++; for (const x of altre) umore(x, -3); return "Al dolce siete di nuovo d’accordo, almeno in pubblico."; }
+    if (i == 1) { guida(3); umore(f, 15); f.posti++; for (const x of altre) umore(x, -3); return "Al dolce siete di nuovo d’accordo, almeno in pubblico."; }
     f.peso = tra(f.peso + 3, 4, 42); umore(f, -3); io.spinta -= 0.012; io.unita = tra(io.unita - 4, 20, 96); return "L’intervista è la più letta della settimana.";
   }
-  if (i == 0) { paga(10); umore(f, 30); f.posti += 2; f.peso = tra(f.peso + 3, 4, 42); S.io.leadership = tra(S.io.leadership - 5, 3, 97); for (const x of altre) umore(x, -8); return `${f.capo} resta. Da oggi ogni decisione ha due firme.`; }
+  if (i == 0) { guida(3); umore(f, 30); f.posti += 2; f.peso = tra(f.peso + 3, 4, 42); S.io.leadership = tra(S.io.leadership - 5, 3, 97); for (const x of altre) umore(x, -8); return `${f.capo} resta. Da oggi ogni decisione ha due firme.`; }
   if (i == 1) { S.usati.congresso = S.mese; S.coda.splice(1, 0, { t: "congresso", sfidante: f.nome }); return ""; }
   const n = io.camera; strappa(S, f); return `${n - io.camera} deputati lasciano il partito. Chi resta è più d’accordo con te.`;
 }
 /** La corrente se ne va e fonda un partito; al suo posto, col tempo, ne nasce un'altra più piccola. */
 export function strappa(S: Stato, f: Fazione) { scinde(S, S.partiti[S.io.partito]!, { quota: tra(f.peso / 165, 0.05, 0.3), capo: f.capo, assi: f.assi, nome: f.nome }); S.fazioni = S.fazioni!.map((x) => (x == f ? { ...nata(S, [f.nome.startsWith("Eredi") ? f.nome : "Eredi di " + f.nome, 6, f.assi, f.cosa]), base: Math.max(8, f.base * 0.6) } : x)); allinea(S); }
 /** Incontrare una corrente dal foglio del partito. */
-export const COSTO_FAZIONE = 5;
-export function incontra(S: Stato, nome: string): string { const f = S.fazioni?.find((x) => x.nome == nome), k = "fazione:" + nome; if (!f || S.capitale < COSTO_FAZIONE || S.mese - (S.usati[k] ?? -9) < 3) return ""; S.capitale -= COSTO_FAZIONE; S.usati[k] = S.mese; f.umore = tra(f.umore + 7, 2, 98); return `${f.capo} apprezza che tu abbia ascoltato.`; }
+export function incontra(S: Stato, nome: string): string { const f = S.fazioni?.find((x) => x.nome == nome), k = "fazione:" + nome; if (!f || S.mese - (S.usati[k] ?? -9) < 3) return ""; const r = usa(S, "incontri"); if (!r) return ""; S.usati[k] = S.mese; f.umore = tra(f.umore + 10 * r, 2, 98); return `${f.capo} apprezza che tu abbia ascoltato.`; }

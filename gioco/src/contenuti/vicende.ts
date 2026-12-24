@@ -32,7 +32,7 @@ export const VICENDE: Vicenda[] = [...bilancia([
   ], { ogni: 70 }),
   v("caporalato", "lavoro", "salari", "Un bracciante muore abbandonato sulla strada", "Lavorava in nero a quattro euro l’ora. L’imprenditore lo ha lasciato davanti a casa invece di chiamare i soccorsi.", [
     s("Ispettori e permessi a chi denuncia", "In un mese emergono duemila posizioni irregolari. Le campagne si riempiono di verbali.", { voci: { salari: 2, migranti: 1 }, gruppi: { pre: 5, aut: -5 }, poteri: { sindacati: 6, chiesa: 5, imprese: -4 }, correnti: { identita: 3 }, assi: { e: -5, s: -4 } }),
-    s("Pene più dure ai caporali", "La norma è severa. Gli ispettori restano gli stessi.", { voci: { giustizia: -1 }, gruppi: { aut: 1, pre: 1 }, capitale: -3, correnti: { rabbia: 1 }, assi: { s: 3 } }),
+    s("Pene più dure ai caporali", "La norma è severa. Gli ispettori restano gli stessi.", { voci: { giustizia: -1 }, gruppi: { aut: 1, pre: 1 }, rapporti: -3, correnti: { rabbia: 1 }, assi: { s: 3 } }),
     s("Più ingressi regolari per l’agricoltura", "Le aziende respirano, la destra accusa il governo di premiare gli irregolari.", { voci: { industria: 2, migranti: 2 }, gruppi: { ipr: 3, ope: -3 }, poteri: { imprese: 6 }, correnti: { identita: 6 }, assi: { u: 3, s: -3, e: 2 } }),
   ], { ogni: 80 }),
   v("caldo", "lavoro", "territorio", "Quarantadue gradi, tre morti in cantiere", "La terza ondata di caldo dell’estate. I sindacati chiedono di fermare il lavoro all’aperto, le imprese contano le penali.", [
@@ -43,7 +43,7 @@ export const VICENDE: Vicenda[] = [...bilancia([
   v("sciopero", "lavoro", "conflitto", "Sciopero generale: il Paese si ferma", "Treni fermi, scuole chiuse, porti bloccati. In piazza ci sono contratti scaduti da anni e ragazzi che non erano mai scesi prima.", [
     s("Rinnova i contratti pubblici", "La firma arriva all’alba. Il ministero dell’Economia cerca i soldi.", { voci: { salari: 3 }, gruppi: { pub: 7, ope: 2, aut: -4 }, poteri: { sindacati: 9 }, costo: 2.6, correnti: { conflitto: -8 }, assi: { e: -5 } }),
     s("Precettazione e multe", "I treni ripartono. La protesta anche, più arrabbiata.", { voci: { dialogo: -3 }, gruppi: { aut: 4, pen: 2, ope: -5, pub: -5 }, poteri: { sindacati: -11, imprese: 4 }, correnti: { conflitto: 6, polar: 4 }, assi: { s: 5, e: 5 } }),
-    s("Tavolo a Palazzo Chigi", "Si parla per due settimane. I sindacati aspettano fatti.", { gruppi: { ope: 1, ipr: -1 }, poteri: { sindacati: 3, imprese: -2 }, capitale: -6, correnti: { conflitto: -3 } }, { prova: { k: "sindacati", min: 40 }, male: { esito: "I sindacati lasciano il tavolo dopo un’ora: «Una presa in giro».", eff: { gruppi: { ope: -3 }, poteri: { sindacati: -5 }, capitale: -6, correnti: { conflitto: 5 } } } }),
+    s("Tavolo a Palazzo Chigi", "Si parla per due settimane. I sindacati aspettano fatti.", { gruppi: { ope: 1, ipr: -1 }, poteri: { sindacati: 3, imprese: -2 }, rapporti: -6, correnti: { conflitto: -3 } }, { prova: { k: "sindacati", min: 40 }, male: { esito: "I sindacati lasciano il tavolo dopo un’ora: «Una presa in giro».", eff: { gruppi: { ope: -3 }, poteri: { sindacati: -5 }, rapporti: -6, correnti: { conflitto: 5 } } } }),
   ], { se: [su("conflitto", 54)], ogni: 22, peso: 1.6 }),
   v("trattori", "imprese", "rabbia", "I trattori assediano Roma", "Gasolio caro, regole europee, prezzi decisi dalla grande distribuzione. Duemila mezzi sul raccordo.", [
     s("Gasolio scontato e regole sospese", "I trattori tornano a casa. Le associazioni ambientaliste vanno a Bruxelles.", { voci: { territorio: -3, energia: 1 }, gruppi: { aut: 6, gio: -3 }, poteri: { bruxelles: -5, movimenti: -5 }, costo: 0.8, assi: { a: -6 } }),
@@ -52,7 +52,7 @@ export const VICENDE: Vicenda[] = [...bilancia([
   ], { se: [su("rabbia", 53)], ogni: 60 }),
   v("riders", "digitale", "piattaforme", "Un fattorino licenziato da un algoritmo", "L’app lo ha disattivato perché ha saltato un turno: era in ospedale. Il tribunale gli dà ragione, la multinazionale minaccia di lasciare l’Italia.", [
     s("Assunzione obbligatoria", "Quarantamila contratti veri. Le consegne costano di più.", { voci: { salari: 2 }, gruppi: { gio: 4, pre: 6, imp: -2 }, poteri: { sindacati: 7, piattaforme: -10 }, assi: { e: -7 } }),
-    s("Minimo orario, ma restano autonomi", "Un passo avanti che non accontenta nessuno.", { gruppi: { pre: 2, gio: 1 }, poteri: { piattaforme: -3, sindacati: -2 }, capitale: -3, assi: { e: -2 } }),
+    s("Minimo orario, ma restano autonomi", "Un passo avanti che non accontenta nessuno.", { gruppi: { pre: 2, gio: 1 }, poteri: { piattaforme: -3, sindacati: -2 }, rapporti: -3, assi: { e: -2 } }),
     s("Non inseguire ogni caso", "Le piattaforme investono. La sentenza resta un caso isolato.", { voci: { digitale: 2 }, gruppi: { gio: -4, pre: -5 }, poteri: { piattaforme: 7 }, correnti: { conflitto: 3 }, assi: { e: 6 } }),
   ]),
   /* Sanità, scuola, casa */
@@ -90,7 +90,7 @@ export const VICENDE: Vicenda[] = [...bilancia([
   v("naufragio", "migranti", "migranti", "Novanta morti davanti alla costa calabrese", "La barca era stata avvistata sei ore prima. Tra le vittime, trentadue bambini.", [
     s("Missione di soccorso italiana", "Le navi salvano quattromila persone. Arrivano anche più barche.", { voci: { migranti: -3 }, gruppi: { gio: 3, ope: -4 }, poteri: { chiesa: 10, movimenti: 7 }, costo: 0.3, correnti: { identita: 6 }, assi: { s: -8 } }),
     s("Colpa degli scafisti: più controlli in partenza", "La Libia riceve altre motovedette. Le ong pubblicano i video.", { voci: { migranti: 2, fiducia: -2 }, gruppi: { ope: 3, aut: 2, gio: -4 }, poteri: { chiesa: -9, movimenti: -7 }, una: 0.3, correnti: { diritti: 3 }, assi: { s: 7 } }),
-    s("Chiedi una missione europea", "Bruxelles discute. Le quote restano il vero nodo.", { voci: { migranti: 1 }, poteri: { chiesa: 3 }, capitale: -5, correnti: { identita: 2 }, assi: { u: 6 } }, { prova: { k: "bruxelles", min: 50 }, male: { esito: "Il vertice finisce senza una firma. Le barche no.", eff: { voci: { fiducia: -3 }, capitale: -5, correnti: { identita: 4 }, poteri: { bruxelles: -3 } } } }),
+    s("Chiedi una missione europea", "Bruxelles discute. Le quote restano il vero nodo.", { voci: { migranti: 1 }, poteri: { chiesa: 3 }, rapporti: -5, correnti: { identita: 2 }, assi: { u: 6 } }, { prova: { k: "bruxelles", min: 50 }, male: { esito: "Il vertice finisce senza una firma. Le barche no.", eff: { voci: { fiducia: -3 }, rapporti: -5, correnti: { identita: 4 }, poteri: { bruxelles: -3 } } } }),
   ], { se: [su("sahel", 48)], ogni: 50, peso: 1.2 }),
   v("centri", "migranti", "magistratura", "I giudici liberano i trattenuti", "Un tribunale ha annullato il trasferimento di quaranta persone in un centro all’estero: il Paese di origine non è sicuro.", [
     s("Decreto per scavalcare i tribunali", "Il centro riapre. I ricorsi arrivano alla Corte europea.", { voci: { giustizia: -3, migranti: 1 }, gruppi: { ope: 3, aut: 2, imp: -2 }, poteri: { magistratura: -11, quirinale: -5 }, correnti: { polar: 5 }, assi: { s: 8, u: -5 } }),
@@ -105,7 +105,7 @@ export const VICENDE: Vicenda[] = [...bilancia([
   v("femminicidio", "diritti", "diritti", "Uccisa a ventidue anni. Aveva denunciato tre volte", "Il braccialetto elettronico non era disponibile. Mezzo milione di persone in piazza, quasi tutte giovani.", [
     s("Educazione affettiva obbligatoria", "Le scuole partono a settembre. Nascono comitati di genitori contrari.", { voci: { scuola: 1, sicurezza: 1 }, gruppi: { gio: 5, pen: -3 }, poteri: { chiesa: -6, movimenti: 7 }, costo: 0.2, correnti: { identita: 3 }, assi: { s: -7 } }),
     s("Ergastolo e braccialetti per tutti", "Il Parlamento vota unito. Le associazioni: serviva prima.", { voci: { sicurezza: 2, giustizia: -1 }, gruppi: { pen: 3, gio: -2 }, una: 0.4, correnti: { diritti: 2 }, assi: { s: 5 } }),
-    s("Fondi stabili ai centri antiviolenza", "Aprono sessanta case rifugio. Nessun titolo in prima pagina.", { voci: { sicurezza: 2, giustizia: 1 }, gruppi: { gio: 2 }, poteri: { movimenti: 4 }, costo: 0.4, capitale: -2, assi: { s: -3, e: -2 } }),
+    s("Fondi stabili ai centri antiviolenza", "Aprono sessanta case rifugio. Nessun titolo in prima pagina.", { voci: { sicurezza: 2, giustizia: 1 }, gruppi: { gio: 2 }, poteri: { movimenti: 4 }, costo: 0.4, rapporti: -2, assi: { s: -3, e: -2 } }),
   ], { ogni: 60, peso: 1.2 }),
   v("finevitacaso", "diritti", "diritti", "Chiede di morire, la Regione non risponde", "Ha quarantacinque anni e una malattia senza cura. La Corte costituzionale ha già chiesto due volte una legge.", [
     s("Decreto con le regole della Corte", "Muore a casa sua, a modo suo. I vescovi parlano di giorno triste.", { voci: { giustizia: 1 }, gruppi: { gio: 3, imp: 2, pen: -3 }, poteri: { chiesa: -12 }, assi: { s: -8 } }),
@@ -118,7 +118,7 @@ export const VICENDE: Vicenda[] = [...bilancia([
     s("Nessuna indulgenza", "Una rivolta a Torino, due morti. La linea resta quella.", { voci: { giustizia: -4, sicurezza: 1 }, gruppi: { ope: 2, pen: 2 }, poteri: { chiesa: -7, magistratura: -5 }, correnti: { conflitto: 3 }, assi: { s: 8 } }),
   ], { se: [giu("giustizia", 48)] }),
   v("candidato", "sicurezza", "polar", "Aggredito un consigliere comunale durante un comizio", "È grave ma vivo. L’aggressore pubblicava da mesi messaggi d’odio. I suoi seguaci lo chiamano eroe.", [
-    s("Appello comune con le opposizioni", "Per una sera tutti nella stessa piazza. I più duri dei tuoi non vengono.", { gruppi: { imp: 3, pen: 3 }, poteri: { quirinale: 7 }, correnti: { polar: -7, rabbia: 2 }, capitale: -6 }, { prova: { k: "polar", max: 66 }, male: { esito: "L’opposizione rifiuta: «Le vostre parole hanno armato quella mano».", eff: { capitale: -8, correnti: { polar: 6 }, gruppi: { imp: -2 } } } }),
+    s("Appello comune con le opposizioni", "Per una sera tutti nella stessa piazza. I più duri dei tuoi non vengono.", { gruppi: { imp: 3, pen: 3 }, poteri: { quirinale: 7 }, correnti: { polar: -7, rabbia: 2 }, rapporti: -6 }, { prova: { k: "polar", max: 66 }, male: { esito: "L’opposizione rifiuta: «Le vostre parole hanno armato quella mano».", eff: { rapporti: -8, correnti: { polar: 6 }, gruppi: { imp: -2 } } } }),
     s("Stretta sui gruppi estremisti", "Quaranta perquisizioni. Qualcuna era sbagliata.", { voci: { sicurezza: 2, giustizia: -2 }, gruppi: { pen: 3, gio: -3 }, poteri: { magistratura: -3 }, correnti: { polar: 2 }, assi: { s: 5 } }),
     s("Accusa la propaganda dell’altra parte", "I tuoi applaudono. L’odio trova altre parole.", { gruppi: { ope: 2, imp: -4 }, poteri: { quirinale: -8, stampa: -4 }, correnti: { polar: 10 } }),
   ], { se: [su("polar", 57)], ogni: 70, peso: 1.2 }),
@@ -146,7 +146,7 @@ export const VICENDE: Vicenda[] = [...bilancia([
   v("blackout", "energia", "energia", "Al buio per undici ore", "Un guasto a catena ha spento mezzo Paese. C’è chi accusa le rinnovabili, chi la mancanza di investimenti nella rete.", [
     s("Batterie e rete nuova", "I tecnici sono d’accordo. La bolletta porta una voce in più.", { voci: { energia: 3, salari: -1 }, gruppi: { ipr: 2, pen: -2 }, costo: 1, assi: { a: 5 } }),
     s("Tieni accese le centrali a gas", "La rete è più sicura. Le emissioni e la dipendenza anche.", { voci: { energia: 2, territorio: -2 }, gruppi: { ipr: 3, gio: -4 }, poteri: { imprese: 4, movimenti: -6 }, mondo: { gas: 3 }, assi: { a: -6 } }),
-    s("Riapri il dossier nucleare", "Dieci anni prima del primo reattore. Il dibattito comincia stasera.", { gruppi: { ipr: 4, gio: -2 }, poteri: { imprese: 5, movimenti: -8 }, correnti: { ecologia: 4, tecno: 3 }, capitale: -4, assi: { a: -4, d: 2 } }),
+    s("Riapri il dossier nucleare", "Dieci anni prima del primo reattore. Il dibattito comincia stasera.", { gruppi: { ipr: 4, gio: -2 }, poteri: { imprese: 5, movimenti: -8 }, correnti: { ecologia: 4, tecno: 3 }, rapporti: -4, assi: { a: -4, d: 2 } }),
   ], { se: [giu("energia", 52)] }),
   v("bollette", "energia", "gas", "Bollette raddoppiate in tre mesi", "Una nave cisterna colpita nel Golfo e il gas schizza. Panifici e ceramiche spengono i forni.", [
     s("Sconto a tutti in bolletta", "Le famiglie respirano. Il bilancio meno.", { voci: { energia: 4 }, gruppi: { pen: 4, aut: 5, pre: 3 }, una: 6, spread: 7 }),
@@ -155,7 +155,7 @@ export const VICENDE: Vicenda[] = [...bilancia([
   ], { se: [su("gas", 55)], ogni: 30, peso: 1.5 }),
   v("datacenter", "digitale", "bolla", "Il centro dati che beve come una città", "Una multinazionale vuole costruire vicino a Milano il più grande centro di calcolo d’Europa. Consumerà quanto quattrocentomila abitanti.", [
     s("Via libera con procedura speciale", "Cinquecento posti stabili e un gigante in più in casa.", { voci: { digitale: 3, industria: 2, energia: -3, territorio: -2 }, gruppi: { ipr: 5, gio: -2 }, poteri: { piattaforme: 8, regioni: -3 }, correnti: { tecno: 3 }, assi: { e: 6, a: -5 } }),
-    s("Sì, ma energia pulita e dati in Italia", "L’azienda tratta per mesi e accetta a metà.", { voci: { digitale: 2, energia: -1 }, gruppi: { imp: 2 }, poteri: { piattaforme: -4 }, capitale: -5, assi: { a: 3, e: -2 } }),
+    s("Sì, ma energia pulita e dati in Italia", "L’azienda tratta per mesi e accetta a metà.", { voci: { digitale: 2, energia: -1 }, gruppi: { imp: 2 }, poteri: { piattaforme: -4 }, rapporti: -5, assi: { a: 3, e: -2 } }),
     s("No: acqua ed energia servono altrove", "I comitati festeggiano. L’azienda va in Spagna.", { voci: { territorio: 2, digitale: -3, industria: -2 }, gruppi: { gio: 2, ipr: -5 }, poteri: { movimenti: 7, piattaforme: -7, imprese: -6 }, assi: { a: 7, e: -4 } }),
   ]),
   v("turismo", "casa", "casa", "Venezia, Firenze e Roma: basta turisti", "Comitati con le pistole ad acqua, residenti in calo, albergatori furiosi. In centro restano più chiavi elettroniche che cognomi.", [
@@ -175,9 +175,9 @@ export const VICENDE: Vicenda[] = [...bilancia([
     s("Rispondi con un contrattacco", "Un gruppo vicino a Mosca sparisce dalla rete. Per un po’.", { voci: { difesa: 2, sanita: -2 }, gruppi: { gio: -3 }, mondo: { est: 5 }, correnti: { pace: 3 }, assi: { d: 7 } }),
   ], { se: [su("est", 46)], ogni: 60 }),
   v("spie", "giustizia", "stampa", "Un programma spia nei telefoni di tre giornalisti", "Lo stesso programma è venduto solo ai governi. Il Copasir convoca i vertici dei servizi.", [
-    s("Togli il segreto e apri tutto", "Emerge un errore grave, nato prima di te. Gli apparati non lo perdonano.", { voci: { fiducia: 3, difesa: -3 }, gruppi: { imp: 3, gio: 3 }, poteri: { stampa: 10 }, capitale: -7, assi: { s: -4 } }),
+    s("Togli il segreto e apri tutto", "Emerge un errore grave, nato prima di te. Gli apparati non lo perdonano.", { voci: { fiducia: 3, difesa: -3 }, gruppi: { imp: 3, gio: 3 }, poteri: { stampa: 10 }, rapporti: -7, assi: { s: -4 } }),
     s("Segreto di Stato", "La storia si ferma in tribunale e continua sui giornali.", { voci: { fiducia: -5 }, gruppi: { gio: -4, imp: -4 }, poteri: { stampa: -12, magistratura: -6, quirinale: -4 }, assi: { s: 5 } }),
-    s("Commissione d’inchiesta", "Diciotto mesi di audizioni. L’opposizione ne presiede metà.", { gruppi: { imp: 1 }, poteri: { stampa: 3 }, capitale: -9, correnti: { polar: 2 } }),
+    s("Commissione d’inchiesta", "Diciotto mesi di audizioni. L’opposizione ne presiede metà.", { gruppi: { imp: 1 }, poteri: { stampa: 3 }, rapporti: -9, correnti: { polar: 2 } }),
   ]),
   v("borsa", "conti", "bolla", "Crollano le azioni dell’intelligenza artificiale", "In tre giorni persi quattromila miliardi. I fondi pensione italiani tengono metà dei loro risparmi in America.", [
     s("Garanzia pubblica sui fondi pensione", "Nessun assegno viene tagliato. Il rischio passa allo Stato.", { gruppi: { pen: 4, imp: 4 }, una: 5, spread: 14, poteri: { patrimoni: 5 }, mondo: { bolla: -20 }, assi: { e: -2 } }),
@@ -187,7 +187,7 @@ export const VICENDE: Vicenda[] = [...bilancia([
   v("miliardario", "digitale", "tecno", "Il padrone del social sostiene un partito italiano", "Ogni giorno, a duecento milioni di persone, spiega perché il tuo governo dovrebbe cadere.", [
     s("Applica le regole europee fino in fondo", "La piattaforma riduce la visibilità dei tuoi. Nessuno può dimostrarlo.", { voci: { digitale: 2 }, gruppi: { gio: -2 }, poteri: { piattaforme: -11, bruxelles: 6 }, mondo: { dazi: 4 }, correnti: { polar: 3 }, assi: { u: 6, e: -4 } }),
     s("Invitalo a Palazzo Chigi", "Una fabbrica promessa e molte fotografie. I tuoi alleati non sorridono.", { voci: { industria: 2, digitale: -3 }, gruppi: { ipr: 3, pub: -4 }, poteri: { piattaforme: 10, stampa: -5 }, correnti: { tecno: 5 }, assi: { e: 7, u: -3 } }),
-    s("Rispondi colpo su colpo", "Le visualizzazioni sono enormi. Anche le sue.", { gruppi: { gio: 3, pen: -3 }, poteri: { piattaforme: -5 }, correnti: { polar: 6 }, capitale: -4 }),
+    s("Rispondi colpo su colpo", "Le visualizzazioni sono enormi. Anche le sue.", { gruppi: { gio: 3, pen: -3 }, poteri: { piattaforme: -5 }, correnti: { polar: 6 }, rapporti: -4 }),
   ], { se: [su("tecno", 50)] }),
   v("cripto", "conti", "tecno", "Spariti i risparmi di sessantamila famiglie", "Una moneta digitale pubblicizzata da calciatori e influencer valeva zero. Molti ci avevano messo la liquidazione.", [
     s("Rimborsa i piccoli risparmiatori", "Un miliardo dallo Stato. Chi non aveva giocato chiede perché.", { gruppi: { pre: 3, ope: 3, pen: -4 }, una: 1.1, correnti: { rabbia: -2 } }),
@@ -197,12 +197,12 @@ export const VICENDE: Vicenda[] = [...bilancia([
   /* Mondo e difesa */
   v("flottiglia", "difesa", "pace", "Fermata una nave italiana diretta a Gaza", "A bordo sessanta persone, tra cui due parlamentari. I portuali di Genova minacciano di bloccare tutto.", [
     s("Condanna e richiama l’ambasciatore", "Le piazze esultano. Con Washington e Tel Aviv cala il freddo.", { voci: { difesa: -2 }, gruppi: { gio: 6, pub: 3, ipr: -3 }, poteri: { movimenti: 10, sindacati: 4 }, mondo: { dazi: 3 }, correnti: { pace: -4 }, assi: { d: -8 } }),
-    s("Lavora in silenzio per riportarli a casa", "Tornano in cinque giorni. Nessuno dei due fronti è soddisfatto.", { gruppi: { gio: -3 }, poteri: { quirinale: 5 }, correnti: { pace: 4 }, capitale: -3 }),
+    s("Lavora in silenzio per riportarli a casa", "Tornano in cinque giorni. Nessuno dei due fronti è soddisfatto.", { gruppi: { gio: -3 }, poteri: { quirinale: 5 }, correnti: { pace: 4 }, rapporti: -3 }),
     s("Se la sono cercata", "Gli alleati atlantici capiscono. I porti si fermano per due giorni.", { voci: { industria: -2 }, gruppi: { aut: 3, gio: -8, pub: -4 }, poteri: { movimenti: -11, sindacati: -6 }, correnti: { pace: 7, conflitto: 6 }, assi: { d: 7, s: 4 } }),
   ], { se: [su("golfo", 50)], ogni: 80 }),
   v("riarmo", "difesa", "est", "La Nato chiede il conto", "Al vertice l’Italia è in fondo alla classifica della spesa militare. Gli alleati vogliono un calendario, non una promessa.", [
     s("Firma un piano pluriennale", "I generali ringraziano. La sanità chiede dove sono i suoi soldi.", { voci: { difesa: 5, sanita: -1 }, gruppi: { gio: -5, pre: -4, ipr: 2 }, poteri: { bruxelles: 4, movimenti: -8 }, costo: 2.6, correnti: { pace: 7 }, assi: { d: 8 } }),
-    s("Conta come difesa ponti e ospedali", "I numeri tornano sulla carta. Gli alleati sanno leggere.", { voci: { difesa: -1 }, gruppi: { imp: 1 }, poteri: { bruxelles: -4 }, capitale: -4 }),
+    s("Conta come difesa ponti e ospedali", "I numeri tornano sulla carta. Gli alleati sanno leggere.", { voci: { difesa: -1 }, gruppi: { imp: 1 }, poteri: { bruxelles: -4 }, rapporti: -4 }),
     s("No: prima scuola e sanità", "Applausi nelle piazze. Al tavolo delle decisioni una sedia si allontana.", { voci: { difesa: -4 }, gruppi: { gio: 5, pre: 3, ipr: -3 }, poteri: { bruxelles: -8, movimenti: 8 }, spread: 5, assi: { d: -8 } }),
   ], { se: [su("est", 44)], ogni: 40, peso: 1.3 }),
   v("droni", "difesa", "est", "Droni sconosciuti sopra la base di Sigonella", "Tre notti di fila. Lo stesso è accaduto in Danimarca e in Polonia.", [
@@ -227,19 +227,19 @@ export const VICENDE: Vicenda[] = [...bilancia([
   ]),
   /* Istituzioni e politica */
   v("ministro", "istituzioni", "magistratura", "Indagato un sottosegretario", "Appalti e consulenze in una vicenda di provincia. Lui dice di non sapere nulla, le carte dicono di chiedere meglio.", [
-    s("Chiedigli di lasciare", "Se ne va in serata. Il suo partito ti presenterà il conto.", { voci: { fiducia: 2 }, gruppi: { imp: 3 }, poteri: { stampa: 4 }, capitale: -4 }, { speciale: "sgarbo:12" }),
+    s("Chiedigli di lasciare", "Se ne va in serata. Il suo partito ti presenterà il conto.", { voci: { fiducia: 2 }, gruppi: { imp: 3 }, poteri: { stampa: 4 }, rapporti: -4 }, { speciale: "sgarbo:12" }),
     s("Garantismo: resta fino a sentenza", "Una scelta di principio, letta da molti come una difesa della casta.", { voci: { fiducia: -4 }, gruppi: { imp: -4, ope: -4, gio: -3, ipr: 1 }, poteri: { stampa: -6 }, correnti: { rabbia: 5 }, assi: { s: 1 } }),
     s("Attacca i magistrati", "I tuoi si compattano. Il Quirinale chiama due volte.", { voci: { giustizia: -3 }, gruppi: { aut: 2, imp: -4 }, poteri: { magistratura: -13, quirinale: -8 }, correnti: { polar: 7 }, assi: { s: 4 } }, { speciale: "unita:7" }),
   ], { ogni: 44, peso: 1.2, dal: 5 }),
   v("balneari", "imprese", "bruxelles", "Spiagge: Bruxelles perde la pazienza", "Le concessioni non vengono messe a gara dal 2009. Trentamila famiglie vivono di ombrelloni, l’Europa prepara la multa.", [
     s("Gare subito", "Alcune spiagge cambiano mano. Le proteste riempiono agosto.", { gruppi: { aut: -7, imp: 2 }, poteri: { bruxelles: 9 }, correnti: { rabbia: 3 }, una: -0.3, assi: { e: 6, u: 6 } }),
-    s("Gare con indennizzo a chi esce", "Un compromesso caro che regge fino alla prossima sentenza.", { gruppi: { aut: -2 }, poteri: { bruxelles: 3 }, una: 0.6, capitale: -3, assi: { u: 3 } }),
+    s("Gare con indennizzo a chi esce", "Un compromesso caro che regge fino alla prossima sentenza.", { gruppi: { aut: -2 }, poteri: { bruxelles: 3 }, una: 0.6, rapporti: -3, assi: { u: 3 } }),
     s("Un’altra proroga", "Gli ombrelloni restano dove sono. La multa arriva per posta.", { gruppi: { aut: 5, imp: -3 }, poteri: { bruxelles: -11 }, una: 0.7, assi: { u: -7 } }),
   ]),
   v("banche", "conti", "patrimoni", "Una banca straniera compra la seconda banca italiana", "I risparmi di nove milioni di famiglie. Il governo può usare i poteri speciali, Bruxelles osserva.", [
     s("Blocca l’operazione", "La banca resta italiana. Le azioni crollano e Bruxelles apre una procedura.", { gruppi: { aut: 3, pen: 2, ipr: -4 }, poteri: { bruxelles: -8, patrimoni: -5 }, spread: 9, assi: { u: -7, e: -3 } }),
     s("Lascia decidere gli azionisti", "Nasce un gigante europeo. Chiudono quattrocento sportelli.", { voci: { sud: -2 }, gruppi: { ipr: 4, pen: -5, aut: -3 }, poteri: { bruxelles: 6, patrimoni: 6, sindacati: -5 }, assi: { e: 6, u: 6 } }),
-    s("Sì, ma con impegni sul credito", "Tre anni di garanzie, scritte in modo che scadano in silenzio.", { gruppi: { aut: 1 }, poteri: { patrimoni: -3 }, capitale: -5, assi: { u: 2 } }),
+    s("Sì, ma con impegni sul credito", "Tre anni di garanzie, scritte in modo che scadano in silenzio.", { gruppi: { aut: 1 }, poteri: { patrimoni: -3 }, rapporti: -5, assi: { u: 2 } }),
   ]),
   v("paesi", "sud", "nascite", "L’ultimo bambino della scuola", "In un paese dell’Appennino la primaria chiude: resta un solo iscritto. Altri quattrocento Comuni sono vicini alla stessa soglia.", [
     s("Scuole aperte anche con pochi alunni", "I paesi resistono. I numeri dicono che è una battaglia lunga.", { voci: { sud: 3, scuola: 1 }, gruppi: { pub: 3 }, poteri: { regioni: 5 }, costo: 0.6, assi: { e: -4 } }),
@@ -257,12 +257,12 @@ export const VICENDE: Vicenda[] = [...bilancia([
     s("Lascia scattare l’aumento", "I conti tengono. Nei cantieri lavorano uomini di sessantasette anni.", { gruppi: { ope: -7, pen: -1, ipr: 2 }, poteri: { sindacati: -8, bruxelles: 5 }, correnti: { conflitto: 5 }, assi: { e: 5 } }),
   ], { ogni: 24, dal: 4 }),
   v("sanremo", "istituzioni", "stampa", "Tre minuti sul palco che dividono l’Italia", "Un cantante parla di guerra e bandiere davanti a dodici milioni di spettatori. Un tuo ministro chiede la testa del direttore di rete.", [
-    s("Difendi la libertà del palco", "Gli artisti ringraziano. Il ministro ti toglie il saluto.", { gruppi: { gio: 4, pen: -2 }, poteri: { stampa: 6 }, capitale: -4, assi: { s: -4 } }),
+    s("Difendi la libertà del palco", "Gli artisti ringraziano. Il ministro ti toglie il saluto.", { gruppi: { gio: 4, pen: -2 }, poteri: { stampa: 6 }, rapporti: -4, assi: { s: -4 } }),
     s("Il servizio pubblico deve essere equilibrato", "Il direttore lascia. Per un mese non si parla d’altro.", { gruppi: { gio: -5, aut: 2, pen: 1 }, poteri: { stampa: -9 }, correnti: { polar: 4 }, assi: { s: 5 } }),
     s("È solo una canzone", "La polemica dura tre giorni invece di dieci. Qualcuno ti trova debole.", { gruppi: { imp: 1, ope: -2 }, correnti: { polar: -1 } }),
   ], { ogni: 50, peso: 0.8 }),
   v("generazione", "istituzioni", "giovani", "Studenti senza sigle occupano cinquanta città", "Nessun leader, una bandiera presa da un fumetto, tutto organizzato in chat. È la stessa onda vista in Nepal, Marocco e Perù.", [
-    s("Ascoltali in diretta", "Tre ore di domande senza filtro. Alcune risposte non le avevi.", { gruppi: { gio: 5, pen: -2 }, poteri: { movimenti: 7 }, correnti: { rabbia: -4 }, capitale: -7, assi: { s: -2 } }, { prova: { k: "leadership", min: 45 }, male: { esito: "Ti contestano in diretta. Il video diventa un simbolo.", eff: { gruppi: { gio: -5, imp: -2 }, correnti: { rabbia: 4 }, capitale: -7 } } }),
+    s("Ascoltali in diretta", "Tre ore di domande senza filtro. Alcune risposte non le avevi.", { gruppi: { gio: 5, pen: -2 }, poteri: { movimenti: 7 }, correnti: { rabbia: -4 }, rapporti: -7, assi: { s: -2 } }, { prova: { k: "leadership", min: 45 }, male: { esito: "Ti contestano in diretta. Il video diventa un simbolo.", eff: { gruppi: { gio: -5, imp: -2 }, correnti: { rabbia: 4 }, rapporti: -7 } } }),
     s("Un ministero e un fondo per loro", "Qualcuno entra nelle istituzioni. Gli altri lo chiamano venduto.", { voci: { giovani: 2 }, gruppi: { gio: 2 }, poteri: { movimenti: -3 }, costo: 0.5 }),
     s("Sgomberi e denunce", "Le piazze si svuotano. I telefoni no.", { voci: { sicurezza: 1, dialogo: -3 }, gruppi: { gio: -9, pen: 4, aut: 3 }, poteri: { movimenti: -12 }, correnti: { conflitto: 6, rabbia: 5 }, assi: { s: 7 } }),
   ], { se: [giu("giovani", 46)], ogni: 60, peso: 1.3 }),
@@ -273,32 +273,32 @@ export const VICENDE: Vicenda[] = [...bilancia([
   ], { se: [giu("regioni", 44)], ogni: 80 }),
   /* Quando si è all'opposizione */
   v("oppvoto", "istituzioni", "polar", "Il governo chiede i tuoi voti su una missione all’estero", "Senza di voi passerebbe lo stesso, ma il segnale sarebbe diverso. La base del partito è divisa.", [
-    s("Vota a favore", "Il Quirinale apprezza il senso di responsabilità. Una parte dei tuoi strappa la tessera.", { gruppi: { ipr: 2 }, poteri: { quirinale: 7, movimenti: -7 }, correnti: { polar: -4 }, capitale: -4, assi: { d: 6, u: 3 } }),
+    s("Vota a favore", "Il Quirinale apprezza il senso di responsabilità. Una parte dei tuoi strappa la tessera.", { gruppi: { ipr: 2 }, poteri: { quirinale: 7, movimenti: -7 }, correnti: { polar: -4 }, rapporti: -4, assi: { d: 6, u: 3 } }),
     s("Vota contro", "La piazza è con te. Le cancellerie alleate prendono nota.", { poteri: { movimenti: 7, bruxelles: -5 }, correnti: { polar: 3 }, assi: { d: -7 } }),
-    s("Astieniti", "Nessuno è contento e nessuno se ne va.", { capitale: -2, voci: { fiducia: -1 } }),
+    s("Astieniti", "Nessuno è contento e nessuno se ne va.", { rapporti: -2, voci: { fiducia: -1 } }),
   ], { ruolo: "opposizione", ogni: 26 }),
   v("oppscandalo", "istituzioni", "stampa", "Un tuo tesoriere e quarantamila euro senza ricevuta", "La somma è piccola, il titolo è grande. Il governo non aspettava altro.", [
-    s("Fuori dal partito in giornata", "Il caso si chiude. La corrente del tesoriere no.", { capitale: -6, poteri: { stampa: 4 } }),
-    s("Difendilo e chiedi prove", "Le prove arrivano dopo due settimane.", { correnti: { rabbia: 3 }, voci: { fiducia: -2 }, poteri: { stampa: -5 }, capitale: -3 }),
-    s("Pubblica tutti i conti del partito", "Un gesto forte. Emergono altre due spese da spiegare.", { voci: { fiducia: 2 }, poteri: { stampa: 6, patrimoni: -4 }, capitale: -8 }),
+    s("Fuori dal partito in giornata", "Il caso si chiude. La corrente del tesoriere no.", { rapporti: -6, poteri: { stampa: 4 } }),
+    s("Difendilo e chiedi prove", "Le prove arrivano dopo due settimane.", { correnti: { rabbia: 3 }, voci: { fiducia: -2 }, poteri: { stampa: -5 }, rapporti: -3 }),
+    s("Pubblica tutti i conti del partito", "Un gesto forte. Emergono altre due spese da spiegare.", { voci: { fiducia: 2 }, poteri: { stampa: 6, patrimoni: -4 }, rapporti: -8 }),
   ], { ruolo: "opposizione", ogni: 40 }),
   v("oppluogo", "lavoro", "conflitto", "Una fabbrica occupata ti chiede di venire", "Gli operai dormono in reparto da un mese. Il governo ha promesso un incontro e non si è presentato.", [
     s("Vai e resta a dormire lì", "Le foto girano ovunque. Gli imprenditori ti cancellano da un convegno.", { gruppi: { ope: -3, ipr: 1 }, poteri: { sindacati: 9, imprese: -7 }, correnti: { conflitto: 4 }, assi: { e: -7 } }, { speciale: "spinta" }),
-    s("Porta la proprietà a un tavolo", "Un accordo a metà, ma un accordo. Il governo ci mette il cappello.", { gruppi: { ope: 1 }, poteri: { sindacati: 3, imprese: 3 }, capitale: -6 }),
+    s("Porta la proprietà a un tavolo", "Un accordo a metà, ma un accordo. Il governo ci mette il cappello.", { gruppi: { ope: 1 }, poteri: { sindacati: 3, imprese: 3 }, rapporti: -6 }),
     s("Manda un comunicato", "Nessuno lo legge.", { poteri: { sindacati: -6 } }),
   ], { ruolo: "opposizione", se: [su("conflitto", 50)], ogni: 40 }),
   v("oppalleato", "istituzioni", "fiducia", "Un alleato vuole passare con il governo", "Gli hanno offerto due ministeri. Chiede a te un motivo per restare.", [
-    s("Offrigli collegi sicuri", "Resta. I tuoi candidati locali protestano.", { capitale: -9 }, { speciale: "trattieni" }),
+    s("Offrigli collegi sicuri", "Resta. I tuoi candidati locali protestano.", { rapporti: -9 }, { speciale: "trattieni" }),
     s("Rendi pubblica l’offerta", "Imbarazzo a Palazzo Chigi e rapporto rotto con l’alleato.", { gruppi: { imp: -2 }, voci: { fiducia: -2 }, correnti: { polar: 3 } }, { speciale: "perdi" }),
-    s("La porta è aperta", "Se ne va davvero.", { capitale: 3, correnti: { rabbia: 1 } }, { speciale: "perdi" }),
+    s("La porta è aperta", "Se ne va davvero.", { rapporti: 3, correnti: { rabbia: 1 } }, { speciale: "perdi" }),
   ], { ruolo: "opposizione", ogni: 40 }),
   v("oppdiretta", "digitale", "piattaforme", "Il video che ti fa volare, o cadere", "Lo staff propone una campagna aggressiva sui social. Funziona, dicono i dati. Il prezzo è il tono.", [
     s("Lanciala", "Milioni di visualizzazioni. Il Paese urla un po’ di più.", { correnti: { polar: 6, rabbia: 3 }, poteri: { stampa: -4 } }, { speciale: "spinta" }),
-    s("Meglio le assemblee nei quartieri", "Lento e faticoso. I volontari aumentano.", { capitale: -5, poteri: { regioni: 3, movimenti: 3 } }, { speciale: "unita" }),
+    s("Meglio le assemblee nei quartieri", "Lento e faticoso. I volontari aumentano.", { rapporti: -5, poteri: { regioni: 3, movimenti: 3 } }, { speciale: "unita" }),
   ], { ruolo: "opposizione", se: [su("polar", 50)], ogni: 36 }),
   v("commissario", "europa", "bruxelles", "Quale commissario per l’Italia", "La nuova Commissione europea prende forma. A ogni Paese spetta un posto: conta il nome, ma ancora di più la materia che gli verrà affidata.", [
-    s("Chiedi l’Economia", "Un portafoglio pesante, con i conti italiani sotto gli occhi di tutti. Bruxelles si aspetta che tu dia l’esempio.", { poteri: { bruxelles: 9, imprese: 3 }, spread: -8, capitale: -8, assi: { u: 4 } }, { prova: { k: "bruxelles", min: 50 }, male: { esito: "La richiesta è respinta con garbo. Arriva un incarico minore, e tutti se ne accorgono.", eff: { poteri: { bruxelles: -4 }, capitale: -10, consenso: -1 } } }),
-    s("Chiedi la Coesione", "I fondi per le aree povere passano da un italiano. Il Nord Europa controllerà ogni euro.", { voci: { sud: 3 }, poteri: { regioni: 5, bruxelles: 2 }, gruppi: { pre: 2 }, capitale: -4 }),
+    s("Chiedi l’Economia", "Un portafoglio pesante, con i conti italiani sotto gli occhi di tutti. Bruxelles si aspetta che tu dia l’esempio.", { poteri: { bruxelles: 9, imprese: 3 }, spread: -8, rapporti: -8, assi: { u: 4 } }, { prova: { k: "bruxelles", min: 50 }, male: { esito: "La richiesta è respinta con garbo. Arriva un incarico minore, e tutti se ne accorgono.", eff: { poteri: { bruxelles: -4 }, rapporti: -10, consenso: -1 } } }),
+    s("Chiedi la Coesione", "I fondi per le aree povere passano da un italiano. Il Nord Europa controllerà ogni euro.", { voci: { sud: 3 }, poteri: { regioni: 5, bruxelles: 2 }, gruppi: { pre: 2 }, rapporti: -4 }),
     s("Manda una figura di rottura", "I tuoi applaudono. A Bruxelles le porte si chiudono piano, una per una.", { poteri: { bruxelles: -12 }, correnti: { identita: 3 }, spread: 7, assi: { u: -7 } }),
   ], { seguito: true, ogni: 50 }),
   ...STORIE, ...ALTRE, ...MONDO_E_REGOLE,

@@ -77,7 +77,7 @@ export function contromosse(S: Stato) {
     const A: Record<Potere, () => void> = {
       sindacati: () => { spingi(S, "conflitto", 9 * f); spingi(S, "industria", -2 * f); ricorda(S, "ope", -4 * f, "Sciopero generale"); ricorda(S, "pub", -3 * f, "Sciopero generale"); },
       imprese: () => { spingi(S, "industria", -5 * f); S.conti.crescita -= 0.15 * f; ricorda(S, "ipr", -5 * f, "Le aziende rinviano gli investimenti"); },
-      quirinale: () => { for (const i of S.iter) if (i.autore == "io") i.mesi -= 1; S.capitale -= 6; spingi(S, "fiducia", -2); },
+      quirinale: () => { for (const i of S.iter) if (i.autore == "io") i.mesi -= 1; S.io.leadership = tra(S.io.leadership - 2, 3, 97); spingi(S, "fiducia", -2); },
       bruxelles: () => { S.conti.spread += 22 * f; spingi(S, "sud", -2 * f); },
       regioni: () => { for (const v of S.vigore) if (v.autore == "io" && v.attuata < 0.9) v.resa = Math.max(0.15, v.resa - 0.07 * f); spingi(S, "uffici", -2); },
       magistratura: () => { const v = S.vigore.filter((y) => y.autore == "io" && y.attuata < 0.9)[0]; if (v) v.resa = Math.max(0.15, v.resa - 0.12); spingi(S, "polar", 2); },

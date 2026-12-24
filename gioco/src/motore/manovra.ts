@@ -1,4 +1,5 @@
 /* La manovra: una volta l'anno si decide chi riceve e chi paga. Vale dal primo gennaio. */
+import { aiuta } from "./agenda";
 import { ENTRATE, GRUPPI, SPESE } from "../contenuti/paese";
 import { campana, somma, tra } from "./caso";
 import { quadro, spreadAtteso, tettoDeficit } from "./conti";
@@ -41,7 +42,7 @@ export function gruppiManovra(S: Stato, b: Bilancio): Record<Gruppo, number> {
   const o = {} as Record<Gruppo, number>; for (const g in GRUPPI) { let v = 0; for (const k in b.spese) v += (SPESE[k as VoceSpesa].gruppi[g as Gruppo] ?? 0) * (b.spese[k as VoceSpesa] - S.conti.spese[k as VoceSpesa]); for (const k in b.entrate) v += (ENTRATE[k as VoceEntrata].gruppi[g as Gruppo] ?? 0) * (b.entrate[k as VoceEntrata] - S.conti.entrate[k as VoceEntrata]); o[g as Gruppo] = v * 1.3; } return o;
 }
 export function presenta(S: Stato, b: Bilancio): string {
-  for (const r of richieste(S)) { const si = accolta(S, b, r), x = r.partito ? S.partiti[r.partito] : undefined; if (x) x.fiducia = tra(x.fiducia + (si ? 4 : -5), 2, 98); else for (const g in SPESE[r.voce as VoceSpesa].gruppi) if (SPESE[r.voce as VoceSpesa].gruppi[g as Gruppo]! > 1) ricorda(S, g as Gruppo, si ? 1.6 : -2, si ? "Ascoltati nella manovra" : "Ignorati nella manovra"); }
+  for (const r of richieste(S)) { const si = accolta(S, b, r), x = r.partito ? S.partiti[r.partito] : undefined; if (x) { x.fiducia = tra(x.fiducia + (si ? 4 : -5), 2, 98); if (si) aiuta(S, x.id, "la richiesta nella manovra"); } else for (const g in SPESE[r.voce as VoceSpesa].gruppi) if (SPESE[r.voce as VoceSpesa].gruppi[g as Gruppo]! > 1) ricorda(S, g as Gruppo, si ? 1.6 : -2, si ? "Ascoltati nella manovra" : "Ignorati nella manovra"); }
   S.manovra = b; const p = prevede(S, b); let peggiore: Partito | undefined, m = 0;
   for (const id of S.governo.partiti) { const x = S.partiti[id]!; const v = umoreManovra(S, x, b); if (id == S.io.partito) x.unita = tra(x.unita + v * 0.5, 20, 96); else x.fiducia = tra(x.fiducia + v, 2, 98); if (v < m && id != S.io.partito) { m = v; peggiore = x; } }
   if (p.deficit > p.tetto) { S.poteri.bruxelles = tra(S.poteri.bruxelles - (p.deficit - p.tetto) * 9 - 2, 3, 97); S.conti.spread += (p.deficit - p.tetto) * 14; }

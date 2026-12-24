@@ -9,6 +9,7 @@ import { blocchi, intenzioni } from "./elezioni";
 import { conteQuirinale } from "./conte";
 import { accoda, anno, cade, fatto, media, nota, ricorda, ricordaTutti } from "./politica";
 import { clima, democrazia, GARANZIE, ordineDi, spingiOrdine } from "./ordine";
+import { diRapporti, rapporti } from "./agenda";
 import { NODI, scarto, spingi, valore } from "./rete";
 import type { Condizione, Effetto, Gruppo, Nodo, Potere, Scelta, Stato, Vicenda } from "./tipi";
 
@@ -20,8 +21,8 @@ function quirinale(S: Stato): Vicenda {
   const pos = media(S, S.governo.partiti), lato = pos.s + pos.e > 0 ? "d" : "s", e = (x: [string, string, number]) => anno(S) - x[2] < 82 && anno(S) - x[2] >= 50 && !S.usati["ex:" + x[0]] && x[0] != S.presidente.nome;
   const mio = QUIRINALE.filter((x) => x[1] == lato && e(x))[S.mese % 3] ?? QUIRINALE.find((x) => x[1] == lato)!, com = QUIRINALE.filter((x) => x[1] == "c" && e(x))[S.mese % 3] ?? QUIRINALE[2]!, alt = QUIRINALE.filter((x) => x[1] != lato && x[1] != "c" && e(x))[0] ?? com;
   return { id: "quirinale", area: "istituzioni", nodo: "quirinale", titolo: "Si elegge il Presidente della Repubblica", testo: `Il mandato di ${S.presidente.nome} finisce. Resterà in carica sette anni: può rinviare le tue leggi, sciogliere le Camere, scegliere chi prova a formare un governo.`, peso: 0, scelte: [
-    { nome: `Prova con un nome tuo: ${mio[0]}`, esito: `${mio[0]} è eletto al quarto scrutinio, con i soli voti della maggioranza.`, eff: { poteri: { quirinale: 14 }, correnti: { polar: 5 }, capitale: -14 }, prova: { k: "leadership", min: 58 }, male: { esito: `Cento franchi tiratori. Al settimo voto passa ${alt[0]}, il nome dell’opposizione.`, eff: { poteri: { quirinale: -16 }, capitale: -20, consenso: -2 } }, speciale: "pres:" + mio[0] + ":" + alt[0] },
-    { nome: `Cerca un nome condiviso: ${com[0]}`, esito: `${com[0]} è eletto con 540 voti. I tuoi alleati più duri lo considerano un regalo agli avversari.`, eff: { poteri: { quirinale: 3 }, correnti: { polar: -4 }, capitale: -6 }, speciale: "pres:" + com[0] },
+    { nome: `Prova con un nome tuo: ${mio[0]}`, esito: `${mio[0]} è eletto al quarto scrutinio, con i soli voti della maggioranza.`, eff: { poteri: { quirinale: 14 }, correnti: { polar: 5 }, rapporti: -14 }, prova: { k: "leadership", min: 58 }, male: { esito: `Cento franchi tiratori. Al settimo voto passa ${alt[0]}, il nome dell’opposizione.`, eff: { poteri: { quirinale: -16 }, rapporti: -20, consenso: -2 } }, speciale: "pres:" + mio[0] + ":" + alt[0] },
+    { nome: `Cerca un nome condiviso: ${com[0]}`, esito: `${com[0]} è eletto con 540 voti. I tuoi alleati più duri lo considerano un regalo agli avversari.`, eff: { poteri: { quirinale: 3 }, correnti: { polar: -4 }, rapporti: -6 }, speciale: "pres:" + com[0] },
     { nome: "Lascia che decida il Parlamento", esito: `Dopo sei giorni di voti a vuoto viene eletto ${alt[0]}. Ti è riconoscente solo chi ti è contro.`, eff: { poteri: { quirinale: -8 }, voci: { fiducia: -2 } }, speciale: "pres:" + alt[0] },
   ] };
 }
@@ -29,7 +30,7 @@ function europa(S: Stato): Vicenda {
   const p = S.conti.procedura, d = S.conti.ultimoDeficit.toFixed(1).replace(".", ",");
   return { id: "europa", area: "conti", nodo: "deficit", titolo: p >= 2 ? "Bruxelles passa alle sanzioni" : "Bruxelles apre la procedura per deficit", testo: `Il deficit è al ${d} per cento. ${p >= 2 ? "Le correzioni promesse non sono arrivate: ora si parla di multa e di fondi bloccati." : "La Commissione chiede un piano di rientro con cifre e date."}`, peso: 0, scelte: [
     { nome: "Accetta e correggi subito", esito: "Tagli per mezzo punto di Pil da luglio. I mercati si calmano, i ministeri no.", eff: { voci: { uffici: -2, sanita: -1 }, gruppi: { pub: -5, pen: -3, ipr: 2 }, poteri: { bruxelles: 8, sindacati: -7 }, spread: -18, assi: { e: 5, u: 5 } }, speciale: "correggi" },
-    { nome: "Tratta più tempo", esito: "Sei mesi in più, con ispettori a Roma. Se il deficit non scende tornerà peggio.", eff: { poteri: { bruxelles: -3 }, capitale: -10, spread: 8 }, prova: { k: "bruxelles", min: 46 }, male: { esito: "La richiesta è respinta: niente sconti a chi non ha credito politico.", eff: { poteri: { bruxelles: -6 }, capitale: -10, spread: 24 } }, speciale: "rinvia" },
+    { nome: "Tratta più tempo", esito: "Sei mesi in più, con ispettori a Roma. Se il deficit non scende tornerà peggio.", eff: { poteri: { bruxelles: -3 }, rapporti: -10, spread: 8 }, prova: { k: "bruxelles", min: 46 }, male: { esito: "La richiesta è respinta: niente sconti a chi non ha credito politico.", eff: { poteri: { bruxelles: -6 }, rapporti: -10, spread: 24 } }, speciale: "rinvia" },
     { nome: "Rifiuta: decide l’Italia", esito: "I sovranisti esultano. Fondi europei congelati e aste dei titoli più care.", eff: { gruppi: { ope: 2, aut: 1, ipr: -7, imp: -4 }, poteri: { bruxelles: -16, quirinale: -9, imprese: -7 }, spread: 55, una: 2, correnti: { identita: 3 }, assi: { u: -9 } }, speciale: "sfida" },
   ] };
 }
@@ -52,7 +53,7 @@ export function applica(S: Stato, e: Effetto, perche: string) {
   if (e.una) S.conti.una += (e.una / S.conti.pil) * 100;
   if (e.costo) S.conti.altreEntrate -= (e.costo / S.conti.pil) * 100;
   if (e.crescita) S.conti.crescita += e.crescita; if (e.spread) S.conti.spread = Math.max(20, S.conti.spread + e.spread);
-  if (e.capitale) S.capitale = tra(S.capitale + e.capitale, 0, 100);
+  if (e.rapporti) rapporti(S, e.rapporti, `una mano su «${perche}»`, e.assi);
   if (e.voti) { const io = S.partiti[S.io.partito]!; for (const p of Object.values(S.partiti)) if (p == io || (p.polo && p.polo == io.polo)) p.spinta += e.voti * 0.04; }
   if (e.assi) for (const p of Object.values(S.partiti)) {
     if (p.id == S.io.partito) { p.unita = tra(p.unita + vicinanza(p.pos, e.assi) * 1.1, 20, 96); p.spinta += vicinanza(p.pos, e.assi) * 0.003; }
@@ -93,13 +94,13 @@ export function pescaVicenda(S: Stato): string | undefined {
   return pescaPesata(S, l);
 }
 /** Gli effetti di una scelta in parole, divisi tra ciò che si guadagna e ciò che si paga. */
-export function pesi(e: Effetto): { piu: string[]; meno: string[] } {
+export function pesi(e: Effetto, S?: Stato): { piu: string[]; meno: string[] } {
   const piu: string[] = [], meno: string[] = [], M = (n: string, v: number, bene = 1) => (v * bene > 0 ? piu : meno).push(n + (Math.abs(v) >= 7 ? (v > 0 ? " ▲▲" : " ▼▼") : v > 0 ? " ▲" : " ▼"));
   for (const k in e.voci) M(VOCI[k as keyof typeof VOCI].nome, e.voci[k as keyof typeof e.voci]!); for (const k in e.gruppi) M(GRUPPI[k as Gruppo].nome, e.gruppi[k as Gruppo]!); for (const k in e.poteri) M(POTERI[k as Potere].nome, e.poteri[k as Potere]!);
   for (const k in e.correnti) M(CORRENTI[k as keyof typeof CORRENTI].nome, e.correnti[k as keyof typeof e.correnti]!, -1); for (const k in e.mondo) M(TENSIONI[k as keyof typeof TENSIONI].nome, e.mondo[k as keyof typeof e.mondo]!, -1);
   const mld = (v: number) => Math.abs(v).toLocaleString("it-IT") + " mld";
   if (e.una) (e.una > 0 ? meno : piu).push(`${e.una > 0 ? "Costa" : "Incassa"} ${mld(e.una)} una volta`); if (e.costo) (e.costo > 0 ? meno : piu).push(`${e.costo > 0 ? "Costa" : "Incassa"} ${mld(e.costo)} l’anno`);
-  if (e.capitale) (e.capitale < 0 ? meno : piu).push(`Forza politica ${e.capitale > 0 ? "+" : "−"}${Math.abs(e.capitale)}`); if (e.spread) (e.spread > 0 ? meno : piu).push(`Spread ${e.spread > 0 ? "+" : "−"}${Math.abs(e.spread)}`);
+  if (e.rapporti) (e.rapporti < 0 ? meno : piu).push(S ? diRapporti(S, e.rapporti, e.assi) : "Un alleato"); if (e.spread) (e.spread > 0 ? meno : piu).push(`Spread ${e.spread > 0 ? "+" : "−"}${Math.abs(e.spread)}`);
   if (e.crescita) M("Crescita", e.crescita); if (e.consenso) M("Consenso", e.consenso); if (e.voti) (e.voti > 0 ? piu : meno).unshift(`Voti ${e.voti > 0 ? "+" : "−"}${Math.abs(e.voti).toLocaleString("it-IT")}`); return { piu, meno };
 }
 /** Effetti che non passano dai numeri della rete, detti in parole. */

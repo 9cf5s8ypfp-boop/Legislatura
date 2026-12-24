@@ -1,4 +1,5 @@
 /* La politica: alleati, richieste, crisi, nascita dei governi, congressi, opposizione. */
+import { usa } from "./agenda";
 import { giura } from "./ministri";
 import { MINISTERI, GRUPPI, VOCI } from "../contenuti/paese";
 import { LEGGI } from "../contenuti/leggi";
@@ -55,10 +56,9 @@ export function formaSquadra(S: Stato) {
     if (m) { S.ministri[a] = m; if (m.partito != "tec") resta[m.partito] = (resta[m.partito] ?? 0) - 1; }
   }
 }
-/** Cambiare un ministro costa, soprattutto se il posto passa a un altro partito. */
-export const COSTO_MINISTRO = 5;
+/** Cambiare un ministro prende l'incontro del mese, e fa male a chi perde il posto. */
 export function cambiaMinistro(S: Stato, a: Area, nome: string): string {
-  const m = candidatiMinistro(S, a).find((x) => x.nome == nome), v = S.ministri[a]; if (!m || S.capitale < COSTO_MINISTRO) return ""; S.capitale -= COSTO_MINISTRO; S.ministri[a] = m; giura(S, a, m);
+  const m = candidatiMinistro(S, a).find((x) => x.nome == nome), v = S.ministri[a]; if (!m || !usa(S, "incontri")) return ""; S.ministri[a] = m; giura(S, a, m);
   if (v && v.partito != m.partito) { const x = S.partiti[v.partito], y = S.partiti[m.partito]; if (x) x.fiducia = tra(x.fiducia - 6, 0, 98); if (y) y.fiducia = tra(y.fiducia + 5, 0, 98); }
   nota(S, `${m.nome} è ministro al posto di ${v?.nome ?? "nessuno"}.`); return `${m.nome} giura al Quirinale.`;
 }
@@ -167,7 +167,7 @@ export function insedia(S: Stato, partiti: string[], premier: string, tecnico = 
   for (const p of Object.values(S.partiti)) { p.ultimatum = undefined; p.richiesta = undefined; }
   formaSquadra(S); S.iter = S.iter.filter((i) => i.fase != "cantiere");
   fatto(S, "nuovo_governo", 10, { gov: g.nome, premier, n: seggi(S, ord, "camera"), ps: ord.map((p) => S.partiti[p]!.sigla).join(", ") }); nota(S, `Giura il governo ${g.nome}.`);
-  if (S.ruolo == "governo") S.capitale = tra(S.capitale + 18, 25, 100); else S.capitale = tra(S.capitale, 25, 60);
+  if (S.ruolo != "governo") S.favori = S.favori.filter((f) => f.verso < 0); for (const i of S.iter) i.delega = false;
   for (const k in GRUPPI) S.giudizio[k as Gruppo] = tra(S.giudizio[k as Gruppo] * 0.35 + 47 * 0.65 + vicinanza(GRUPPI[k as Gruppo].pos, media(S, ord)) * 1.2, 25, 68);
   S.memorie = S.memorie.filter((m) => m.v < -4);
 }
@@ -310,23 +310,23 @@ export function nasceDa(S: Stato, c: Culla) {
 }
 
 /* ---------- Azioni di chi gioca ---------- */
-export interface Azione { id: string; nome: string; cosa: string; costo: number; no?: string }
+export interface Azione { id: string; nome: string; cosa: string; tipo: "leggi" | "incontri" | "libera"; no?: string }
 export function azioniAlleato(S: Stato, p: Partito): Azione[] {
   const dentro = S.governo.partiti.includes(p.id) && S.ruolo == "governo", io = S.partiti[S.io.partito]!;
   const veto = Object.values(S.partiti).find((x) => x != io && x != p && io.polo && x.polo == io.polo && incompatibili(S, x.id, p.id));
-  const l: Azione[] = [{ id: "vertice", nome: "Fai un vertice", cosa: "Il rapporto migliora di 6 punti, meno se le idee sono lontane.", costo: 7, no: S.usati["vertice:" + p.id] && S.mese - S.usati["vertice:" + p.id]! < 3 ? "Vi siete visti da poco" : undefined }];
-  if (dentro) l.push({ id: "caccia", nome: "Mettilo fuori dal governo", cosa: haMaggioranza(S, S.governo.partiti.filter((x) => x != p.id)) ? "Hai i numeri anche senza." : "Senza i suoi voti il governo cade.", costo: 12 });
+  const l: Azione[] = [{ id: "vertice", nome: "Fai un vertice", cosa: `Fiducia +${Math.round(tra(9 - distanza(p.pos, io.pos) * 0.6, 3, 8))}.`, tipo: "incontri", no: S.usati["vertice:" + p.id] && S.mese - S.usati["vertice:" + p.id]! < 3 ? "Vi siete visti da poco" : undefined }];
+  if (dentro) l.push({ id: "caccia", nome: "Mettilo fuori dal governo", cosa: haMaggioranza(S, S.governo.partiti.filter((x) => x != p.id)) ? "Hai i numeri anche senza." : "Senza i suoi voti il governo cade.", tipo: "incontri" });
   else {
-    if (S.ruolo == "governo") l.push({ id: "entra", nome: "Invitalo nella maggioranza", cosa: "Porta i suoi voti, chiede ministeri. Gli alleati lontani da lui si irritano.", costo: 16, no: p.camera < 1 ? "Non ha deputati" : S.governo.partiti.some((x) => incompatibili(S, x, p.id)) ? "Un tuo alleato metterebbe il veto" : p.fiducia < 50 ? `Serve un rapporto di 50, ora è ${Math.round(p.fiducia)}` : undefined });
-    if (p.polo != io.polo || !io.polo) l.push({ id: "coalizione", nome: "Proponi un’alleanza elettorale", cosa: "Correrete insieme alle prossime elezioni." + (p.antisistema && !io.antisistema ? " È una forza antisistema: porta voti, ma allontana una parte dei moderati." : "") + (veto ? ` ${veto.nome} non lo sopporta: potrebbe andarsene.` : ""), costo: 12, no: incompatibili(S, io.id, p.id) ? "Le idee sono troppo lontane" : p.fiducia < 48 ? `Serve un rapporto di 48, ora è ${Math.round(p.fiducia)}` : undefined });
-    else l.push({ id: "rompi", nome: "Rompi l’alleanza elettorale", cosa: "Alle elezioni correrà da solo.", costo: 4 });
+    if (S.ruolo == "governo") l.push({ id: "entra", nome: "Invitalo nella maggioranza", cosa: "Porta i suoi voti, chiede ministeri. Gli alleati lontani da lui si irritano.", tipo: "incontri", no: p.camera < 1 ? "Non ha deputati" : S.governo.partiti.some((x) => incompatibili(S, x, p.id)) ? "Un tuo alleato metterebbe il veto" : p.fiducia < 50 ? `Serve un rapporto di 50, ora è ${Math.round(p.fiducia)}` : undefined });
+    if (p.polo != io.polo || !io.polo) l.push({ id: "coalizione", nome: "Proponi un’alleanza elettorale", cosa: "Correrete insieme alle prossime elezioni." + (p.antisistema && !io.antisistema ? " È una forza antisistema: porta voti, ma allontana una parte dei moderati." : "") + (veto ? ` ${veto.nome} non lo sopporta: potrebbe andarsene.` : ""), tipo: "incontri", no: incompatibili(S, io.id, p.id) ? "Le idee sono troppo lontane" : p.fiducia < 48 ? `Serve un rapporto di 48, ora è ${Math.round(p.fiducia)}` : undefined });
+    else l.push({ id: "rompi", nome: "Rompi l’alleanza elettorale", cosa: "Alle elezioni correrà da solo.", tipo: "libera" });
   }
   return l;
 }
-export function agisciAlleato(S: Stato, id: string, az: string): string {
-  const p = S.partiti[id]!, a = azioniAlleato(S, p).find((x) => x.id == az), io = S.partiti[S.io.partito]!; if (!a || a.no || S.capitale < a.costo) return "";
-  S.capitale -= a.costo;
-  if (az == "vertice") { const v = tra(8 - distanza(p.pos, io.pos) * 0.6, 2, 7); p.fiducia = tra(p.fiducia + v, 0, 98); S.usati["vertice:" + id] = S.mese; return `Il rapporto con ${p.nome} sale di ${Math.round(v)} punti.`; }
+/** `gratis`: la risposta a un ultimatum non passa dall'agenda. */
+export function agisciAlleato(S: Stato, id: string, az: string, gratis = false): string {
+  const p = S.partiti[id]!, a = azioniAlleato(S, p).find((x) => x.id == az), io = S.partiti[S.io.partito]!; if (!a || a.no) return ""; const resa = gratis || a.tipo == "libera" ? 1 : usa(S, a.tipo); if (!resa) return "";
+  if (az == "vertice") { const v = tra(9 - distanza(p.pos, io.pos) * 0.6, 3, 8) * resa; p.fiducia = tra(p.fiducia + v, 0, 98); S.usati["vertice:" + id] = S.mese; return `Il rapporto con ${p.nome} sale di ${Math.round(v)} punti.`; }
   if (az == "caccia") { esce(S, id); p.fiducia = 10; return `${p.nome} è fuori dal governo.`; }
   if (az == "entra") {
     S.governo.partiti.push(id); p.polo = io.polo; for (const x of S.governo.partiti) if (x != id && x != S.io.partito) S.partiti[x]!.fiducia -= Math.max(0, distanza(S.partiti[x]!.pos, p.pos) - 3) * 3;
@@ -342,32 +342,32 @@ export function mosse(S: Stato): Azione[] {
   const gia = (k: string, n: number) => (S.usati[k] !== undefined && S.mese - S.usati[k]! < n ? `Di nuovo tra ${n - (S.mese - S.usati[k]!)} mesi` : undefined);
   const peggio = (Object.keys(VOCI) as Voce[]).sort((a, b) => S.voci[a] - S.abitudine[a] - (S.voci[b] - S.abitudine[b]))[0]!;
   if (S.ordine && S.ordine.livello == 0) return [
-    { id: "clandestina", nome: "Tieni viva la rete clandestina", cosa: "Case sicure, fogli stampati di notte, messaggi a mano. La resistenza cresce poco, ma non si spegne.", costo: 6, no: gia("clandestina", 2) },
-    { id: "fronte", nome: "Costruisci un fronte di tutte le opposizioni", cosa: "Cattolici, socialisti, liberali, comunisti contrari al regime: nella storia ha funzionato quando nessuno chiedeva la tessera.", costo: 16, no: gia("fronte", 12) },
-    { id: "estero", nome: "Porta il caso all’estero", cosa: "Parlamenti e giornali stranieri. Vale quanto valgono i vicini ancora liberi.", costo: 10, no: gia("estero", 8) },
-    { id: "sciopero", nome: "Lancia uno sciopero generale", cosa: "È la mossa più forte e la più pericolosa. Funziona se il Paese è già stanco.", costo: 22, no: gia("sciopero", 14) },
+    { id: "clandestina", nome: "Tieni viva la rete clandestina", cosa: "Case sicure, fogli stampati di notte, messaggi a mano. La resistenza cresce poco, ma non si spegne.", tipo: "incontri", no: gia("clandestina", 2) },
+    { id: "fronte", nome: "Costruisci un fronte di tutte le opposizioni", cosa: "Cattolici, socialisti, liberali, comunisti contrari al regime: nella storia ha funzionato quando nessuno chiedeva la tessera.", tipo: "incontri", no: gia("fronte", 12) },
+    { id: "estero", nome: "Porta il caso all’estero", cosa: "Parlamenti e giornali stranieri. Vale quanto valgono i vicini ancora liberi.", tipo: "incontri", no: gia("estero", 8) },
+    { id: "sciopero", nome: "Lancia uno sciopero generale", cosa: "È la mossa più forte e la più pericolosa. Funziona se il Paese è già stanco.", tipo: "incontri", no: gia("sciopero", 14) },
   ];
   const minaccia = S.ordine && (S.ordine.livello < 3 || S.iter.some((i) => LEGGI[i.legge]!.svolta) || S.vigore.some((v) => LEGGI[v.legge]!.svolta));
   const firme = S.vigore.filter((v) => v.autore == "governo" && !LEGGI[v.legge]!.costituzionale && LEGGI[v.legge]!.area != "conti");
-  return [
-    { id: "piazza", nome: "Porta il tema in piazza", cosa: `Oggi il punto debole del governo è: ${VOCI[peggio].nome.toLowerCase()}. Rende solo se il Paese sente davvero il problema.`, costo: 12, no: gia("piazza", 4) },
-    { id: "proposta", nome: "Presenta una proposta alternativa", cosa: "Scegli una legge dal catalogo: entra nel programma. Al governo la dovrai mantenere.", costo: 8, no: gia("proposta", 3) ?? (S.programma.length > 5 ? "Il programma ha già sei proposte" : undefined) },
-    { id: "sfiducia", nome: "Mozione di sfiducia", cosa: "Se la maggioranza è spaccata il governo cade. Se fallisce, lo rafforzi.", costo: 16, no: camereSciolte(S) ? "Le Camere sono sciolte" : gia("sfiducia", 9) },
-    { id: "dialogo", nome: "Vota una legge utile al Paese", cosa: "Il Quirinale e i moderati apprezzano. I tuoi alleati più duri meno.", costo: 5, no: camereSciolte(S) ? "Le Camere sono sciolte" : gia("dialogo", 5) },
-    ...(minaccia ? [{ id: "difendi", nome: "Difendi le istituzioni", cosa: "Costituzionalisti, piazze, alleati insoliti. Rafforza le garanzie e rallenta le leggi che le toccano.", costo: 11, no: gia("difendi", 4) }] : []),
-    { id: "territori", nome: "Gira i territori", cosa: "Rafforza il partito e la tua guida. Lento ma sicuro.", costo: 8, no: gia("territori", 3) },
-    { id: "firme", nome: "Raccogli firme per un referendum", cosa: "Servono 500 mila firme e poi metà degli elettori alle urne.", costo: 14, no: S.firme ? "Una raccolta è già in corso" : !firme.length ? "Il governo non ha leggi da sottoporre a referendum" : undefined },
-  ];
+  return ([
+    { id: "piazza", nome: "Porta il tema in piazza", cosa: `Oggi il punto debole del governo è: ${VOCI[peggio].nome.toLowerCase()}. Rende solo se il Paese sente davvero il problema.`, tipo: "incontri", no: gia("piazza", 4) },
+    { id: "proposta", nome: "Presenta una proposta alternativa", cosa: "Scegli una legge dal catalogo: entra nel programma. Al governo la dovrai mantenere.", tipo: "leggi", no: gia("proposta", 3) ?? (S.programma.length > 5 ? "Il programma ha già sei proposte" : undefined) },
+    { id: "sfiducia", nome: "Mozione di sfiducia", cosa: "Se la maggioranza è spaccata il governo cade. Se fallisce, lo rafforzi.", tipo: "leggi", no: camereSciolte(S) ? "Le Camere sono sciolte" : gia("sfiducia", 9) },
+    { id: "dialogo", nome: "Vota una legge utile al Paese", cosa: "Il Quirinale e i moderati apprezzano. I tuoi alleati più duri meno.", tipo: "leggi", no: camereSciolte(S) ? "Le Camere sono sciolte" : gia("dialogo", 5) },
+    ...(minaccia ? [{ id: "difendi", nome: "Difendi le istituzioni", cosa: "Costituzionalisti, piazze, alleati insoliti. Rafforza le garanzie e rallenta le leggi che le toccano.", tipo: "incontri", no: gia("difendi", 4) }] : []),
+    { id: "territori", nome: "Gira i territori", cosa: "Rafforza il partito e la tua guida. Lento ma sicuro.", tipo: "incontri", no: gia("territori", 3) },
+    { id: "firme", nome: "Raccogli firme per un referendum", cosa: "Servono 500 mila firme e poi metà degli elettori alle urne.", tipo: "leggi", no: S.firme ? "Una raccolta è già in corso" : !firme.length ? "Il governo non ha leggi da sottoporre a referendum" : undefined },
+  ] as (Azione | undefined)[]).filter((x) => x != null);
 }
 export function giocaMossa(S: Stato, id: string, arg?: string): string {
-  const a = mosse(S).find((x) => x.id == id); if (!a || a.no || S.capitale < a.costo) return ""; S.capitale -= a.costo; S.usati[id] = S.mese;
+  const a = mosse(S).find((x) => x.id == id); if (!a || a.no) return ""; const resa = a.tipo == "libera" ? 1 : usa(S, a.tipo); if (!resa) return ""; S.usati[id] = S.mese;
   const io = S.partiti[S.io.partito]!;
   if (id == "difendi") { for (const k of ["giudici", "parola", "camere", "piazza"] as const) spingiOrdine(S, k, 4); for (const i of S.iter) if (LEGGI[i.legge]!.svolta && i.autore != "io") { i.ostacoli++; i.mesi -= 1; } io.spinta += 0.02; return "La piazza è mista: bandiere che non si vedevano insieme da anni."; }
   if (["clandestina", "fronte", "estero", "sciopero"].includes(id)) { const o = ordineDi(S), stanco = Math.max(0, 48 - consenso(S)), v = id == "clandestina" ? 3 : id == "fronte" ? 9 : id == "estero" ? 3 + ["ger", "fra", "gbr", "spa", "pol"].filter((k) => (S.regimi?.[k]?.l ?? 3) >= 2).length : 4 + stanco * 0.7; o.resistenza = tra(o.resistenza + v, 0, 100);
     if (caso(S) < (id == "sciopero" ? 0.4 : 0.15)) { S.io.leadership = tra(S.io.leadership - 6, 3, 97); io.unita = tra(io.unita - 5, 20, 96); return "La resistenza cresce, ma nella notte arrivano gli arresti."; } S.io.leadership = tra(S.io.leadership + 3, 3, 97); return "Un passo avanti. Nessun giornale ne parla, tutti lo sanno."; }
   if (id == "piazza") {
     const k = (Object.keys(VOCI) as Voce[]).sort((x, y) => S.voci[x] - S.abitudine[x] - (S.voci[y] - S.abitudine[y]))[0]!, d = S.abitudine[k] - S.voci[k], mio = io.temi.includes(k) ? 1.4 : 1;
-    if (d > 0.8 || S.voci[k] < 38) { io.spinta += (0.028 + d * 0.006) * mio; for (const g in GRUPPI) if (GRUPPI[g as Gruppo].guarda[k]) ricorda(S, g as Gruppo, -3.2 * mio, "La protesta su " + VOCI[k].nome.toLowerCase()); spingi(S, "polar", 2); fatto(S, "piazza_ok", 7, { io: io.nome, tema: VOCI[k].nome.toLowerCase() }); return "La piazza è piena: il problema è sentito e il governo perde consensi."; }
+    if (d > 0.8 || S.voci[k] < 38) { io.spinta += (0.028 + d * 0.006) * mio * resa; for (const g in GRUPPI) if (GRUPPI[g as Gruppo].guarda[k]) ricorda(S, g as Gruppo, -3.2 * mio, "La protesta su " + VOCI[k].nome.toLowerCase()); spingi(S, "polar", 2); fatto(S, "piazza_ok", 7, { io: io.nome, tema: VOCI[k].nome.toLowerCase() }); return "La piazza è piena: il problema è sentito e il governo perde consensi."; }
     io.spinta -= 0.01; fatto(S, "piazza_ko", 5, { io: io.nome, tema: VOCI[k].nome.toLowerCase() }); return "Piazza mezza vuota: su questo tema il Paese non sta peggio di prima.";
   }
   if (id == "proposta" && arg && !S.programma.includes(arg)) { S.programma.push(arg); const L = LEGGI[arg]!; let t = 0; for (const g in L.gruppi) t += L.gruppi[g as Gruppo]! * GRUPPI[g as Gruppo].peso; io.spinta += tra(0.012 + t * 0.012, -0.01, 0.045); fatto(S, "proposta", 5, { io: io.nome, legge: L.nome }); return `«${L.nome}» entra nel tuo programma.`; }
@@ -378,7 +378,7 @@ export function giocaMossa(S: Stato, id: string, arg?: string): string {
     ricordaTutti(S, 1.4, "Il governo ha superato la sfiducia"); io.spinta -= 0.012; fatto(S, "sfiducia_no", 6, { io: io.nome, n: no }); return "";
   }
   if (id == "dialogo") { S.poteri.quirinale = tra(S.poteri.quirinale + 6, 0, 100); spingi(S, "polar", -3); io.spinta += Math.abs(io.pos.s) < 6 && !io.antisistema ? 0.018 : -0.012; for (const p of Object.values(S.partiti)) if (p.polo == io.polo && p != io && (p.antisistema || Math.abs(p.pos.e) > 6)) p.fiducia -= 4; return "Il Quirinale apprezza. Una parte dei tuoi ti chiede da che parte stai."; }
-  if (id == "territori") { io.spinta += 0.018; S.io.leadership = tra(S.io.leadership + 7, 0, 100); io.unita = tra(io.unita + 5, 0, 96); return "Assemblee piene e nuovi iscritti: il partito è più unito."; }
+  if (id == "territori") { io.spinta += 0.018 * resa; S.io.leadership = tra(S.io.leadership + 7 * resa, 0, 100); io.unita = tra(io.unita + 5 * resa, 0, 96); return "Assemblee piene e nuovi iscritti: il partito è più unito."; }
   if (id == "firme" && arg) { S.firme = { legge: arg, punti: 0, di: S.io.partito }; return "I banchetti sono nelle piazze. Servono circa quattro mesi."; }
   return "";
 }

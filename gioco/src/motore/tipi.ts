@@ -103,7 +103,8 @@ export interface Effetto {
   una?: number;
   /** miliardi ogni anno */
   costo?: number;
-  capitale?: number;
+  /** sotto zero lo paga l'alleato più lontano dalla scelta, sopra lo zero ringrazia il più vicino */
+  rapporti?: number;
   crescita?: number;
   spread?: number;
   /** consenso generale */
@@ -212,6 +213,8 @@ export interface Iter {
   /** quota della legge rimasta dopo gli emendamenti, da 0 a 1 */
   resto: number;
   fiducia: boolean;
+  /** la segue il ministro competente */
+  delega?: boolean;
   autore: "io" | "governo";
   presentata: number;
   emendamento?: Emendamento;
@@ -370,6 +373,12 @@ export interface Ordine { g: Record<Garanzia, number>; spinte: Partial<Record<Ga
 export interface RegimeEstero { l: Livello; tipo?: string; dal: number; crisi?: boolean }
 export type IdDossier = "palestina" | "nato";
 
+/** Le mosse del mese: due per le leggi, una per le urgenze, una per gli incontri. `extra` sono quelle fuori agenda, `stanchi` la fatica che lasciano. */
+export type Mossa = "leggi" | "urgenza" | "incontri";
+export interface Agenda { leggi: number; urgenza: number; incontri: number; extra: number; stanchi: number }
+/** Un favore tra chi gioca e un partito o un centro di potere: verso 1 te lo devono, -1 lo devi tu. */
+export interface Favore { chi: string; verso: 1 | -1; dal: number; per: string; rinviato?: boolean }
+
 export type Momento =
   | { t: "squadra" }
   | { t: "svolta"; da: Livello; a: Livello; nome: string; tipo?: "plebiscito" | "liberazione"; n?: number }
@@ -391,6 +400,7 @@ export type Momento =
   | { t: "avviso"; titolo: string; testo: string }
   | { t: "congresso"; sfidante?: string }
   | { t: "patto"; p: string; legge: string }
+  | { t: "conto"; chi: string; legge?: string }
   | { t: "fazione"; nome: string; tipo: "richiesta" | "attacco" | "strappo"; legge?: string }
   | { t: "racconto"; c: Capitolo }
   | { t: "spoglio"; conte: Conta[]; esito: string }
@@ -405,7 +415,8 @@ export interface Stato {
   scadenza: number;
   io: { partito: string; nome: string; leadership: number };
   ruolo: "governo" | "opposizione";
-  capitale: number;
+  agenda: Agenda;
+  favori: Favore[];
   partiti: Record<string, Partito>;
   ministri: Partial<Record<Area, Ministro>>;
   governo: Governo;

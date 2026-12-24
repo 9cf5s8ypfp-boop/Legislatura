@@ -15,15 +15,15 @@ export const MONDO_E_REGOLE: Vicenda[] = [
   v("cronista", "giustizia", "stampa", "Perquisita una redazione", "All’alba la polizia porta via i computer di {nome} {cognome}, che da mesi scrive di appalti. La procura cerca una fonte dentro un ministero.", [
     s("Legge a tutela delle fonti", "Le redazioni ringraziano. Due inchieste scomode, sul tuo governo, ripartono.", { poteri: { stampa: -7, magistratura: 3 }, consenso: -0.8, voci: { fiducia: 2 }, assi: { s: -4 } }, { speciale: "ordine:parola:6" }),
     s("«Decidono i giudici»", "È vero, ed è anche comodo. Gli altri cronisti cambiano argomento.", { poteri: { stampa: 5 }, voci: { fiducia: -1 } }, { speciale: "ordine:parola:-3" }),
-    s("Apri un’inchiesta sulle fughe di notizie", "Le fughe finiscono. Anche le notizie.", { poteri: { stampa: 10 }, correnti: { polar: 3 }, capitale: 6, voci: { fiducia: -2 }, assi: { s: 5 } }, { speciale: "ordine:parola:-9" }),
+    s("Apri un’inchiesta sulle fughe di notizie", "Le fughe finiscono. Anche le notizie.", { poteri: { stampa: 10 }, correnti: { polar: 3 }, rapporti: 6, voci: { fiducia: -2 }, assi: { s: 5 } }, { speciale: "ordine:parola:-9" }),
   ], { ogni: 70 }),
   v("articolosette", "europa", "bruxelles", "L’Europa avvia l’articolo 7", "Il Parlamento europeo vota: in Italia c’è un rischio evidente per lo Stato di diritto. È il primo passo di una procedura che può arrivare a sospendere il diritto di voto.", [
-    s("Cambia le norme contestate", "Il fascicolo si chiude a metà. I tuoi parlano di resa.", { poteri: { bruxelles: 10, magistratura: -5 }, capitale: -10, assi: { u: 5, s: -4 } }, { speciale: "ordine:giudici:9" }),
+    s("Cambia le norme contestate", "Il fascicolo si chiude a metà. I tuoi parlano di resa.", { poteri: { bruxelles: 10, magistratura: -5 }, rapporti: -10, assi: { u: 5, s: -4 } }, { speciale: "ordine:giudici:9" }),
     s("Prendi tempo con un tavolo tecnico", "Sei riunioni, un comunicato comune, nessuna norma cambiata.", { poteri: { bruxelles: -3 }, spread: 10 }, { prova: { k: "bruxelles", min: 36 }, male: { esito: "La Commissione non aspetta: una parte dei fondi è congelata.", eff: { poteri: { bruxelles: -8 }, una: 1.5, spread: 22 } } }),
     s("Porta la gente in piazza contro Bruxelles", "Piazza piena, bandiere, un inno. I fondi restano fermi.", { poteri: { bruxelles: -12 }, una: 2, correnti: { identita: 5, polar: 4 }, gruppi: { aut: 1, ipr: -4 }, assi: { u: -8 } }, { speciale: "ordine:giudici:-3" }),
   ], { se: [giu("democrazia", 60)], ogni: 40 }),
   v("sciopero_generale", "lavoro", "conflitto", "Sciopero per la libertà di sciopero", "Per la prima volta da decenni i sindacati si fermano per una ragione politica. Treni, scuole, porti. Gli organizzatori parlano di sei milioni di persone.", [
-    s("Ricevi i sindacati e ritira i divieti", "Si torna al lavoro il giorno dopo. Chi ti voleva inflessibile prende nota.", { poteri: { sindacati: -10, movimenti: -5 }, capitale: -8, correnti: { conflitto: -5 }, assi: { s: -5, e: -2 } }, { speciale: "ordine:piazza:9" }),
+    s("Ricevi i sindacati e ritira i divieti", "Si torna al lavoro il giorno dopo. Chi ti voleva inflessibile prende nota.", { poteri: { sindacati: -10, movimenti: -5 }, rapporti: -8, correnti: { conflitto: -5 }, assi: { s: -5, e: -2 } }, { speciale: "ordine:piazza:9" }),
     s("Precetta i trasporti", "I treni ripartono con metà del personale. I tribunali del lavoro si riempiono.", { voci: { dialogo: -2 }, poteri: { sindacati: 7, imprese: -4 }, gruppi: { ope: -4, ipr: 2 }, assi: { s: 4 } }, { speciale: "ordine:piazza:-4" }),
     s("Licenziamenti esemplari", "Quattrocento lettere in una mattina. Le foto fanno il giro d’Europa.", { gruppi: { ope: -8, pub: -6, ipr: 1 }, poteri: { sindacati: 14, movimenti: 9, bruxelles: -6 }, correnti: { conflitto: 8 }, assi: { s: 8, e: 4 } }, { speciale: "ordine:piazza:-10" }),
   ], { se: [giu("democrazia", 56), su("conflitto", 50)], ogni: 40 }),
@@ -44,7 +44,7 @@ export const MONDO_E_REGOLE: Vicenda[] = [
   ], { se: [su("est", 58)], ogni: 90 }),
   v("flottiglia", "difesa", "golfo", "Una flottiglia verso Gaza", "Trentadue barche con farina e medicine, a bordo anche italiani: {nome} {cognome}, infermiera, scrive ogni sera ai figli. La marina israeliana avverte che le fermerà.", [
     s("Una nave militare le accompagna", "La fregata si ferma al limite delle acque contese. Le barche vengono abbordate a vista.", { correnti: { pace: -5 }, poteri: { movimenti: -7 }, una: 0.05, mondo: { golfo: 2 }, gruppi: { ipr: -1, gio: 2 }, assi: { d: -4 } }),
-    s("Tratta un corridoio con Cipro e la Chiesa", "Metà del carico arriva davvero. Chi è a bordo lo chiama un compromesso, chi mangia non lo chiama in nessun modo.", { poteri: { chiesa: -7 }, mondo: { golfo: -2 }, capitale: -8, assi: { d: -1, u: 2 } }, { prova: { k: "bruxelles", min: 42 }, male: { esito: "Nessuno garantisce il corridoio. Le barche vengono fermate comunque.", eff: { capitale: -8, poteri: { movimenti: 5 } } } }),
+    s("Tratta un corridoio con Cipro e la Chiesa", "Metà del carico arriva davvero. Chi è a bordo lo chiama un compromesso, chi mangia non lo chiama in nessun modo.", { poteri: { chiesa: -7 }, mondo: { golfo: -2 }, rapporti: -8, assi: { d: -1, u: 2 } }, { prova: { k: "bruxelles", min: 42 }, male: { esito: "Nessuno garantisce il corridoio. Le barche vengono fermate comunque.", eff: { rapporti: -8, poteri: { movimenti: 5 } } } }),
     s("Sconsiglia il viaggio", "Le barche vengono fermate, gli italiani rimpatriati dopo quattro giorni di cella. I porti si fermano.", { poteri: { movimenti: 10, sindacati: 5 }, correnti: { pace: 5 }, gruppi: { gio: -3, aut: 1 }, assi: { d: 4 } }),
   ], { se: [su("golfo", 50)], ogni: 60 }),
   v("atenei", "scuola", "movimenti", "Gli accordi con le università israeliane", "Il senato accademico {provincia} vota per sospenderli. Un gruppo di studenti ebrei racconta di non sentirsi più al sicuro in facoltà. Entrambe le cose sono vere nella stessa settimana.", [
@@ -58,11 +58,11 @@ export const MONDO_E_REGOLE: Vicenda[] = [
     s("No: non è compito nostro", "Il comando va ad altri, insieme ai contratti della ricostruzione.", { poteri: { imprese: 4, bruxelles: -4 }, mondo: { golfo: 1 }, gruppi: { aut: 1, ipr: -2 }, assi: { d: -3, u: -4 } }),
   ], { se: [su("golfo", 44)], ogni: 120 }),
   v("liste", "istituzioni", "fiducia", "Una lista esclusa per un timbro", "Alla vigilia delle comunali una lista d’opposizione viene esclusa: manca un timbro, e il funzionario che doveva metterlo era in ferie.", [
-    s("Riammettila con un decreto", "Vince in due quartieri, contro di te.", { voci: { fiducia: 2 }, consenso: -0.6, capitale: -4, assi: { s: -2 } }, { speciale: "ordine:voto:5" }),
-    s("La legge è uguale per tutti", "Il tribunale riammette la lista dopo il voto. Le schede sono già state contate.", { voci: { fiducia: -3 }, correnti: { rabbia: 3 }, capitale: 3 }, { speciale: "ordine:voto:-6" }),
+    s("Riammettila con un decreto", "Vince in due quartieri, contro di te.", { voci: { fiducia: 2 }, consenso: -0.6, rapporti: -4, assi: { s: -2 } }, { speciale: "ordine:voto:5" }),
+    s("La legge è uguale per tutti", "Il tribunale riammette la lista dopo il voto. Le schede sono già state contate.", { voci: { fiducia: -3 }, correnti: { rabbia: 3 }, rapporti: 3 }, { speciale: "ordine:voto:-6" }),
   ], { se: [giu("democrazia", 66)], ogni: 60 }),
   v("volantini", "istituzioni", "rabbia", "Volantini nella metropolitana", "Li stampa qualcuno di notte, su carta velina. Una frase sola: «Non è per sempre». La polizia ne ha raccolti undicimila.", [
-    s("Falli circolare", "In una settimana la frase è sui muri di quaranta città.", { capitale: -6, consenso: -0.3 }, { speciale: "resiste:9" }),
-    s("Non esporti: è una trappola", "Tre ragazzi vengono arrestati. Uno è figlio di un tuo amico.", { voci: { fiducia: -1 }, capitale: 3 }, { speciale: "resiste:-4" }),
+    s("Falli circolare", "In una settimana la frase è sui muri di quaranta città.", { rapporti: -6, consenso: -0.3 }, { speciale: "resiste:9" }),
+    s("Non esporti: è una trappola", "Tre ragazzi vengono arrestati. Uno è figlio di un tuo amico.", { voci: { fiducia: -1 }, rapporti: 3 }, { speciale: "resiste:-4" }),
   ], { ruolo: "opposizione", se: [giu("democrazia", 40)], ogni: 24 }),
 ];

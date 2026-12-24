@@ -1,4 +1,5 @@
 /* Israele-Palestina e Nato: la linea che scegli, come la giudicano partiti ed elettori, come va avanti la storia fuori dai nostri confini. */
+import { quale, usa as spendi } from "./agenda";
 import { DOSSIER, type Linea, type Tappa } from "../contenuti/dossier";
 import { caso, pescaPesata, tra } from "./caso";
 import { vicinanza } from "./parlamento";
@@ -26,14 +27,14 @@ export function nonPuoi(S: Stato, d: IdDossier, l: Linea): string {
   if (l.id == S.linee?.[d]?.id) return "È la linea di oggi";
   if (d == "nato" && fuoriNato(S)) return "L’Italia non è più nella Nato";
   const x = S.linee?.[d]?.dal ?? -99; if (S.mese - x < 9) return `Hai cambiato linea da poco: serve aspettare ${9 - (S.mese - x)} mesi`;
-  if (S.capitale < l.costo) return `Servono ${l.costo} di forza politica`;
+  if (!quale(S, "incontri")) return "Questo mese l’agenda è piena";
   return "";
 }
 export function scegliLinea(S: Stato, d: IdDossier, id: string): string {
-  const D = DOSSIER[d], l = D.linee.find((x) => x.id == id)!; if (nonPuoi(S, d, l)) return ""; S.capitale -= l.costo; (S.linee ??= lineeIniziali())[d] = { id, dal: S.mese };
+  const D = DOSSIER[d], l = D.linee.find((x) => x.id == id)!; if (nonPuoi(S, d, l)) return ""; spendi(S, "incontri"); (S.linee ??= lineeIniziali())[d] = { id, dal: S.mese };
   const pronta = !l.serve || valore(S, l.serve.k) >= l.serve.min; applica(S, l.eff, D.titolo);
   for (const p of Object.values(S.partiti)) if (p.id != S.io.partito) p.fiducia = tra(p.fiducia + giudizioPartito(p, l) * (S.governo.partiti.includes(p.id) ? 3 : 1.2), 2, 98); else p.unita = tra(p.unita + giudizioPartito(p, l) * 2, 20, 96);
-  if (!pronta) { spingi(S, "bruxelles", -5); spingi(S, "polar", 3); S.capitale = tra(S.capitale - 6, 0, 100); }
+  if (!pronta) { spingi(S, "bruxelles", -5); spingi(S, "polar", 3); S.io.leadership = tra(S.io.leadership - 4, 3, 97); }
   const usa = S.leaderMondo.usa?.or ?? 0; if (usa > 5 && ["sanzioni", "riconosci", "nucleare", "comando"].includes(id)) { spingi(S, "dazi", id == "riconosci" ? 3 : 7); fatto(S, "gelo", 7, { leader: S.leaderMondo.usa!.nome, legge: l.nome, nodo: "usa" }); }
   fatto(S, "linea", 8, { tema: D.titolo, linea: l.nome, gov: S.governo.nome, nodo: D.nodo }); nota(S, `${D.titolo}: la linea è «${l.nome}».`);
   return pronta ? `Nuova linea: ${l.nome}.` : `${l.serve!.perche}: la linea parte in salita.`;

@@ -2,6 +2,11 @@
 import type { Condizione, Nodo } from "../motore/tipi";
 type T = [string, string];
 export const TESTI: Record<string, { sez: string; testi: T[] }> = {
+  conto_no: { sez: "Politica", testi: [["{chi} presenta il conto, il governo non paga", "L’accordo c’era stato, e in cambio il governo aveva avuto {per}. Adesso il telefono squilla a vuoto."], ["Un favore non restituito", "{chi} aspettava una risposta e ha ricevuto un silenzio. In politica i silenzi si contano."]] },
+  conto_si: { sez: "Politica", testi: [["«{cosa}»: a chi serve davvero?", "La misura arriva poco dopo un accordo con {chi}. Il governo parla di coincidenza."]] },
+  gaffe: { sez: "Maggioranza", testi: [["{ministro} inciampa su «{legge}»", "Una frase di troppo, una correzione, poi la correzione della correzione. Il tavolo è saltato a metà mattina."], ["«{legge}», il ministro non convince", "{ministro} sbaglia due cifre davanti alle telecamere. A palazzo Chigi qualcuno riprende in mano il fascicolo."]] },
+  comizio: { sez: "Politica", testi: [["{leader} torna in piazza", "Bandiere di {p}, un palco, mezz’ora a braccio. I comitati contano i pullman."]] },
+  visita: { sez: "Esteri", testi: [["{io} incontra {leader}", "{paese}: due ore di colloquio, una dichiarazione breve, molte interpretazioni."], ["Una stretta di mano con {leader}", "Il viaggio di {io} dura un giorno. Gli accordi, se ci sono, si vedranno tra qualche mese."]] },
   tappa: { sez: "Esteri", testi: [["{titolo}", "{testo}"]] },
   linea: { sez: "Esteri", testi: [["{tema}: la linea è «{linea}»", "Il governo {gov} sceglie. Nelle ambasciate si riscrivono i telegrammi, in Parlamento ognuno misura la distanza da casa."], ["«{linea}», Roma cambia posizione", "La decisione su {tema} divide partiti e famiglie. Chi applaude oggi chiederà il conto dei risultati."]] },
   regime_giu: { sez: "La Repubblica", testi: [["Che Paese siamo diventati", "Un gradino alla volta, quasi sempre con una legge. Oggi gli studiosi usano un’altra parola per l’Italia: {regime}."]] },

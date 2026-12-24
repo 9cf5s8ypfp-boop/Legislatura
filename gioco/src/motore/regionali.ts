@@ -1,4 +1,5 @@
 /* Le elezioni regionali: chi si candida, chi vince, che cosa cambia a Roma. Un solo turno, vince chi ha un voto in più. */
+import { aiuta } from "./agenda";
 import { AUTONOMISTI, COGNOMI_CANDIDATI, NOMI_CANDIDATI, PRESIDENTI, TORNATE } from "../contenuti/regionali";
 import { REGIONI } from "../contenuti/regioni";
 import { CANDIDATI, FINE_GENERAZIONE } from "../contenuti/candidati";
@@ -47,13 +48,12 @@ export function preparaTornata(S: Stato, mese: number, ids: string[]) {
   }
   S.tornata = T; S.coda.push({ t: "candidature" });
 }
-export const COSTO_CANDIDATO = 5;
 export const mioCandidato = (S: Stato, id: string) => S.tornata?.candidati[id]?.find((c) => c.polo == lato(S, S.io.partito));
 /** Cambia il partito che esprime il candidato: chi lo perde se ne ricorda, chi lo riceve anche. */
 export function cambiaCandidato(S: Stato, id: string, p: string): string {
-  const c = mioCandidato(S, id), nuovo = S.partiti[p]; if (!c || !nuovo || c.p == p || S.capitale < COSTO_CANDIDATO) return ""; S.capitale -= COSTO_CANDIDATO;
+  const c = mioCandidato(S, id), nuovo = S.partiti[p]; if (!c || !nuovo || c.p == p) return "";
   const v = S.partiti[c.p]; if (v && v.id != S.io.partito) v.fiducia = tra(v.fiducia - (c.uscente ? 12 : 7), 2, 98); else if (v) v.unita = tra(v.unita - 4, 20, 96);
-  if (p != S.io.partito) nuovo.fiducia = tra(nuovo.fiducia + 7, 2, 98); c.p = p; c.uscente = false; c.nome = nomeNuovo(S, id, p);
+  if (p != S.io.partito) { nuovo.fiducia = tra(nuovo.fiducia + 5, 2, 98); aiuta(S, p, "il candidato in " + REG[id]!.nome); } c.p = p; c.uscente = false; c.nome = nomeNuovo(S, id, p);
   return `In ${REG[id]!.nome} si candida ${c.nome}, ${nuovo.nome}.`;
 }
 /** Le percentuali attese o vere di una Regione. `rumore` 0 dà la previsione. */

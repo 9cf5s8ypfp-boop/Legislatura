@@ -1,5 +1,6 @@
 /* La coalizione di chi gioca: il nome, la linea comune, le regole tra alleati, e tutto ciò che si può chiedere a un partito della maggioranza.
    Si può tentare qualunque cosa. Gli alleati però hanno idee loro: ogni mossa sposta fiducia, voti e unità, e il prezzo si vede prima. */
+import { aiuta, debiti, deve, prezzoDi, usa } from "./agenda";
 import { LEGGI } from "../contenuti/leggi";
 import { GRUPPI, VOCI } from "../contenuti/paese";
 import { EREDI, NATI } from "../contenuti/persone";
@@ -32,21 +33,19 @@ export function leggiNome(S: Stato, t: string) {
   const vicino = S.scadenza - S.mese < 6 && S.mese < S.scadenza, fresco = c.dal !== undefined && S.mese - c.dal < 18, confuso = (c.nome ? 0.008 : 0) + (vicino ? 0.012 : 0) + (fresco ? 0.014 : 0);
   const gruppi = (Object.keys(GRUPPI) as Gruppo[]).map((g) => ({ g, v: tra(vicinanza(GRUPPI[g].pos, toni) * 0.5, -1.5, 1.5) })).filter((x) => Math.abs(x.v) > 0.35).sort((a, b) => b.v - a.v);
   const reazioni = alleati(S).map((p) => ({ p, v: tra(vicinanza(p.pos, toni) * 1.6, -7, 4) })).filter((x) => Math.abs(x.v) > 0.8);
-  return { toni, dice, gruppi, reazioni, confuso, no: !pulisci(t) ? "Scrivi un nome" : pulisci(t) == c.nome ? "È già questo" : S.capitale < COSTO_NOME ? `Servono ${COSTO_NOME} di forza politica` : "" };
+  return { toni, dice, gruppi, reazioni, confuso, no: !pulisci(t) ? "Scrivi un nome" : pulisci(t) == c.nome ? "È già questo" : "" };
 }
-export const COSTO_NOME = 4;
 export function rinomina(S: Stato, t: string): string {
-  const l = leggiNome(S, t); if (l.no) return l.no; const c = coal(S), nome = pulisci(t), prima = c.nome; S.capitale -= COSTO_NOME; c.nome = nome; c.dal = S.mese; c.cambi = (c.cambi ?? 0) + 1; c.toni = l.toni;
+  const l = leggiNome(S, t); if (l.no) return l.no; const c = coal(S), nome = pulisci(t), prima = c.nome; c.nome = nome; c.dal = S.mese; c.cambi = (c.cambi ?? 0) + 1; c.toni = l.toni;
   for (const x of l.reazioni) x.p.fiducia = tra(x.p.fiducia + x.v, 2, 98); for (const x of l.gruppi) ricorda(S, x.g, x.v, "Il nome «" + nome + "»");
   for (const p of membri(S)) p.spinta += (prima ? 0 : 0.012) - l.confuso;
   fatto(S, "nome_coalizione", 5, { nome, prima: prima ?? "senza nome", leader: S.partiti[S.io.partito]!.leader }); nota(S, `La coalizione si chiama ora «${nome}».`); return `Da oggi siete «${nome}».`;
 }
 
 /* ---------- La linea comune ---------- */
-export const COSTO_LINEA = 9;
 export function leggiTemi(S: Stato, temi: Voce[]) { return alleati(S).map((p) => { const n = p.temi.filter((k) => temi.includes(k)).length; return { p, n, v: n ? n * 5 : -5 }; }); }
 export function scegliTemi(S: Stato, temi: Voce[]): string {
-  const c = coal(S); if (S.capitale < COSTO_LINEA || !temi.length) return ""; S.capitale -= COSTO_LINEA; const recente = c.temiDal !== undefined && S.mese - c.temiDal < 14;
+  const c = coal(S); if (!temi.length || !usa(S, "incontri")) return ""; const recente = c.temiDal !== undefined && S.mese - c.temiDal < 14;
   for (const x of leggiTemi(S, temi)) x.p.fiducia = tra(x.p.fiducia + x.v - (recente ? 4 : 0), 2, 98); c.temi = temi.slice(0, 3); c.temiDal = S.mese; c.livelli = Object.fromEntries(c.temi.map((k) => [k, S.voci[k]]));
   const n = c.temi.map((k) => VOCI[k].nome.toLowerCase()).join(", "); fatto(S, "linea_comune", 5, { nome: nomeCoalizione(S), temi: n }); nota(S, `Linea comune: ${n}.`); return "La linea comune è firmata. Tra un anno qualcuno farà i conti.";
 }
@@ -56,7 +55,7 @@ export const STILI: Record<Coalizione["stile"], { nome: string; cosa: string }> 
   collegiale: { nome: "Si decide insieme", cosa: "Vertice fisso ogni mese: più fiducia, ma ogni legge parte con un mese di ritardo." },
   disciplina: { nome: "Disciplina di coalizione", cosa: "In aula votano più compatti. La fiducia si consuma ogni mese, di più tra chi è lontano da te." },
 };
-export function scegliStile(S: Stato, s: Coalizione["stile"]): string { const c = coal(S); if (c.stile == s || S.capitale < 6 || (c.stileDal !== undefined && S.mese - c.stileDal < 6)) return ""; S.capitale -= 6; c.stile = s; c.stileDal = S.mese; for (const p of alleati(S)) p.fiducia = tra(p.fiducia + (s == "disciplina" ? -5 : 3), 2, 98); return STILI[s].nome + ": la regola vale da oggi."; }
+export function scegliStile(S: Stato, s: Coalizione["stile"]): string { const c = coal(S); if (c.stile == s || (c.stileDal !== undefined && S.mese - c.stileDal < 6)) return ""; if (!usa(S, "incontri")) return ""; c.stile = s; c.stileDal = S.mese; for (const p of alleati(S)) p.fiducia = tra(p.fiducia + (s == "disciplina" ? -5 : 3), 2, 98); return STILI[s].nome + ": la regola vale da oggi."; }
 /** Quanto un alleato vota compatto in più, su una certa legge. Letto dall'aula. */
 export function compattezza(S: Stato, p: Partito, legge: string): number { if (p.id == S.io.partito || S.ruolo != "governo" || !S.governo.partiti.includes(p.id)) return 0; return (S.compatti?.some((x) => x.p == p.id && x.legge == legge) ? 1 : 0) + (S.coalizione?.stile == "disciplina" ? 0.35 : 0); }
 
@@ -85,23 +84,24 @@ export function mosseAlleato(S: Stato, p: Partito): Azione[] {
   const io = S.partiti[S.io.partito]!, gov = S.ruolo == "governo" && S.governo.partiti.includes(p.id), polo = !!io.polo && io.polo == p.polo, l = azioniAlleato(S, p), da = (k: string, n: number) => { const x = S.usati[k + ":" + p.id]; return x !== undefined && S.mese - x < n ? `Già fatto: serve aspettare ${n - (S.mese - x)} mesi` : undefined; };
   if (gov) {
     const chi = Object.keys(S.ministri).length > 0 && Object.keys(S.ministri).some((a) => S.ministri[a as never] && (S.ministri[a as never] as { partito: string }).partito != p.id && candidatiMinistro(S, a as never).some((x) => x.partito == p.id));
-    l.push({ id: "ministero", nome: "Offri un ministero", cosa: "Fiducia +15. Chi cede il posto se la prende con te.", costo: 6, no: da("ministero", 12) ?? (chi ? undefined : "Non ha nessuno da indicare") });
+    l.push({ id: "ministero", nome: "Offri un ministero", cosa: `Fiducia +15 e ${debiti(S, p.id).length ? "siete pari" : "ti deve un favore"}. Chi cede il posto se la prende con te.`, tipo: "incontri", no: da("ministero", 12) ?? (chi ? undefined : "Non ha nessuno da indicare") });
     const it = S.iter.find((i) => i.autore == "io" && i.fase != "cantiere" && i.fase != "referendum" && !S.compatti?.some((x) => x.p == p.id && x.legge == i.legge));
-    if (it) { const a = accordo(p, LEGGI[it.legge]!, it); l.push({ id: "compatto", nome: "Chiedi un voto compatto", cosa: `Su «${LEGGI[it.legge]!.nome}» votano tutti con te. ${a < -1 ? "Non gli piace: fiducia −9." : "Fiducia −3."}`, costo: a < -1 ? 16 : 10, no: p.idea.mai.includes(it.legge) ? "Per loro è una linea rossa" : p.fiducia < 38 ? `Serve fiducia 38, ora è ${Math.round(p.fiducia)}` : undefined }); }
+    if (it) { const a = accordo(p, LEGGI[it.legge]!, it); l.push({ id: "compatto", nome: "Chiedi un voto compatto", cosa: `Su «${LEGGI[it.legge]!.nome}» votano tutti con te. ${a < -1 ? "Non gli piace: fiducia −9" : "Fiducia −3"}, ${prezzoDi(S, p.id)}.`, tipo: "leggi", no: p.idea.mai.includes(it.legge) ? "Per loro è una linea rossa" : p.fiducia < 38 ? `Serve fiducia 38, ora è ${Math.round(p.fiducia)}` : undefined }); }
   }
   if (gov || polo) {
-    const q = propostaDi(S, p); if (q && S.ruolo == "governo") l.push({ id: "accogli", nome: "Accogli una sua proposta", cosa: `Prometti «${LEGGI[q]!.nome}» entro venti mesi. Fiducia +10 subito, −22 se non arriva.${accordo(io, LEGGI[q]!, piena) < -0.5 ? " Una parte dei tuoi protesta." : ""}`, costo: 3, no: da("accogli", 8) });
+    const q = propostaDi(S, p); if (q && S.ruolo == "governo") l.push({ id: "accogli", nome: "Accogli una sua proposta", cosa: `Prometti «${LEGGI[q]!.nome}» entro venti mesi. Fiducia +10 subito, −22 se non arriva.${accordo(io, LEGGI[q]!, piena) < -0.5 ? " Una parte dei tuoi protesta." : ""}`, tipo: "incontri", no: da("accogli", 8) });
     const a = distacco(S, p), verso = io.pos[a] > p.pos[a] ? 1 : 0, lontano = Math.abs(io.pos[a] - p.pos[a]) > 1.5;
-    if (lontano) l.push({ id: "avvicina", nome: "Portalo sulla tua linea", cosa: `Sposta le sue idee su ${ASSE[a][verso]}. Voterà più spesso con te, ma perde unità ed elettori.`, costo: 14, no: da("avvicina", 14) ?? (p.fiducia < 56 ? `Serve fiducia 56, ora è ${Math.round(p.fiducia)}` : undefined) });
-    const e = eredeVicino(S, p); if (e) l.push({ id: "leader", nome: "Sostieni un’altra guida", cosa: `Lavori perché ${e} prenda il posto di ${p.leader}. Riesce ${Math.round(riesceLeader(p) * 100)} volte su 100; se si scopre, fiducia −24.`, costo: 18, no: da("leader", 24) ?? (p.leader == S.governo.premier ? "Guida il governo" : undefined) });
+    if (lontano) l.push({ id: "avvicina", nome: "Portalo sulla tua linea", cosa: `Sposta le sue idee su ${ASSE[a][verso]}. Voterà più spesso con te, ma perde unità ed elettori, e ${prezzoDi(S, p.id)}.`, tipo: "incontri", no: da("avvicina", 14) ?? (p.fiducia < 56 ? `Serve fiducia 56, ora è ${Math.round(p.fiducia)}` : undefined) });
+    const e = eredeVicino(S, p); if (e) l.push({ id: "leader", nome: "Sostieni un’altra guida", cosa: `Lavori perché ${e} prenda il posto di ${p.leader}. Riesce ${Math.round(riesceLeader(p) * 100)} volte su 100; se si scopre, fiducia −24.`, tipo: "incontri", no: da("leader", 24) ?? (p.leader == S.governo.premier ? "Guida il governo" : undefined) });
   }
   return l;
 }
 export function trattaCon(S: Stato, id: string, az: string): string {
-  const p = S.partiti[id]!, a = mosseAlleato(S, p).find((x) => x.id == az), io = S.partiti[S.io.partito]!; if (!a || a.no || S.capitale < a.costo) return "";
+  const p = S.partiti[id]!, a = mosseAlleato(S, p).find((x) => x.id == az), io = S.partiti[S.io.partito]!; if (!a || a.no) return "";
   if (!["ministero", "compatto", "accogli", "avvicina", "leader"].includes(az)) return agisciAlleato(S, id, az);
-  S.capitale -= a.costo; S.usati[az + ":" + id] = S.mese;
-  if (az == "ministero") return cediMinistero(S, id);
+  const itc = S.iter.find((i) => i.autore == "io" && i.fase != "cantiere"); if (a.tipo != "libera" && !usa(S, a.tipo, itc?.legge)) return ""; S.usati[az + ":" + id] = S.mese;
+  if (az == "ministero") { aiuta(S, id, "un ministero in più"); return cediMinistero(S, id); }
+  if (az == "compatto" || az == "avvicina") deve(S, id, az == "compatto" ? "un voto compatto in aula" : "il cambio di linea");
   if (az == "compatto") { const it = S.iter.find((i) => i.autore == "io" && i.fase != "cantiere" && i.fase != "referendum" && !S.compatti?.some((x) => x.p == id && x.legge == i.legge))!, no = accordo(p, LEGGI[it.legge]!, it) < -1; (S.compatti ??= []).push({ p: id, legge: it.legge }); p.fiducia = tra(p.fiducia - (no ? 9 : 3), 2, 98); if (no) { p.unita = tra(p.unita - 4, 20, 96); p.spinta -= 0.015; } return `${p.nome} voterà compatto su «${LEGGI[it.legge]!.nome}».`; }
   if (az == "accogli") { const q = propostaDi(S, p)!; (S.patti ??= []).push({ p: id, tipo: "fai", legge: q, dal: S.mese, entro: S.mese + 20, stato: "aperto" }); p.fiducia = tra(p.fiducia + 10, 2, 98); if (accordo(io, LEGGI[q]!, piena) < -0.5) io.unita = tra(io.unita - 4, 20, 96); for (const x of alleati(S)) if (x != p && accordo(x, LEGGI[q]!, piena) < -1.5) x.fiducia = tra(x.fiducia - 4, 2, 98); return `Promesso: «${LEGGI[q]!.nome}» entro venti mesi.`; }
   if (az == "avvicina") { const k = distacco(S, p), d = io.pos[k] - p.pos[k]; p.pos[k] += Math.sign(d) * Math.min(1.6, Math.abs(d) * 0.4); p.unita = tra(p.unita - 8, 20, 96); p.fiducia = tra(p.fiducia - 3, 2, 98); p.spinta -= 0.03; fatto(S, "avvicinato", 5, { p: p.nome, leader: p.leader, tema: ASSE[k][d > 0 ? 1 : 0] }); return `${p.nome} si sposta su ${ASSE[k][d > 0 ? 1 : 0]}. Non tutti nel partito applaudono.`; }

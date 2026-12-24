@@ -1,4 +1,5 @@
 /* La trattativa per formare il governo: che cosa chiede ogni alleato, quanto pesa un sì, e i patti che poi tornano a presentare il conto. */
+import { deve } from "./agenda";
 import { LEGGI } from "../contenuti/leggi";
 import { MINISTERI, VOCI } from "../contenuti/paese";
 import { PERSONE } from "../contenuti/persone";
@@ -82,7 +83,7 @@ export function muoviPatti(S: Stato) {
 export function rispondiPatto(S: Stato, m: { p: string; legge: string }, r: "avvia" | "tempo" | "ministero" | "salta"): string {
   const x = pattiAperti(S).find((y) => y.p == m.p && y.legge == m.legge), p = S.partiti[m.p]; if (!x || !p) return "";
   if (r == "avvia") { if (impedimento(S, x.legge)) return "Adesso non si può presentare."; S.iter.push(nuovoIter(S, x.legge, { copertura: consigliaCopertura(S, x.legge, "piena") })); x.entro += 6; p.fiducia = tra(p.fiducia + 4, 0, 98); return "La legge è in cantiere: preparala e portala in aula."; }
-  if (r == "tempo") { S.capitale = tra(S.capitale - 6, 0, 100); p.fiducia = tra(p.fiducia - 6, 2, 98); x.entro += 9; x.rinviato = true; return `${p.nome} aspetta altri nove mesi. È l’ultima volta.`; }
+  if (r == "tempo") { deve(S, p.id, `altro tempo su «${LEGGI[x.legge]!.nome}»`); p.fiducia = tra(p.fiducia - 6, 2, 98); x.entro += 9; x.rinviato = true; return `${p.nome} aspetta altri nove mesi. È l’ultima volta.`; }
   if (r == "ministero") { x.stato = "sciolto"; x.chiuso = S.mese; return cediMinistero(S, p.id); }
   chiudi(S, x, "tradito"); const io = S.partiti[S.io.partito]!; io.unita = tra(io.unita + 3, 20, 96); return `${p.nome} non lo dimenticherà. I tuoi, invece, approvano.`;
 }

@@ -6,7 +6,7 @@
 <Foglio tema={COLORI.aula} sopra="Patto di governo" titolo="{p?.nome ?? ''} mostra il foglio con la tua firma. Che cosa rispondi?">
   <p class="t">Avevi promesso «{L.nome}» entro {x ? data(x.entro) : "la scadenza"}. {p?.leader ?? "L’alleato"} vuole sapere se la parola vale ancora.</p><button class="testo-b" onclick={() => apri({ t: "legge", id: m.legge })}>Guarda la legge</button>
   <div class="pila"><button class="scheda" disabled={!!no} onclick={() => r("avvia")}><h3>Mantieni la promessa</h3><p class="poco">{no || `La legge entra in cantiere e guadagni sei mesi. Oggi passerebbe al ${num(pr * 100)}%`}</p></button>
-    <button class="scheda" disabled={!!x?.rinviato || S.capitale < 6} onclick={() => r("tempo")}><h3>Chiedi altri nove mesi</h3><p class="poco">{x?.rinviato ? "L’hai già chiesto una volta" : "Costa 6 di forza politica. Rapporto −6, e non lo concederà di nuovo"}</p></button>
+    <button class="scheda" disabled={!!x?.rinviato} onclick={() => r("tempo")}><h3>Chiedi altri nove mesi</h3><p class="poco">{x?.rinviato ? "L’hai già chiesto una volta" : "Fiducia −6 e gli devi un favore. Non lo concederà di nuovo"}</p></button>
     <button class="scheda" onclick={() => r("ministero")}><h3>Offri un ministero in cambio</h3><p class="poco">Il patto si scioglie. Chi perde il posto se ne ricorderà</p></button>
     <button class="scheda" onclick={() => r("salta")}><h3>Non se ne fa nulla</h3><p class="poco">Rapporto −22 con l’alleato. I tuoi approvano</p></button></div>
 </Foglio>

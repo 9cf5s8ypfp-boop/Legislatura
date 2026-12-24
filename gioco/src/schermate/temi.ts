@@ -2,6 +2,8 @@
 import { REGIONI } from "../contenuti/regioni"; import { TERRITORI } from "../contenuti/territori"; import { NODI, valore } from "../motore/rete";
 import { LEGGI } from "../contenuti/leggi"; import type { Area, Nodo, Stato, Voce } from "../motore/tipi";
 export const COLORI = { aula: "#5b2a35", voto: "#1c2333", governo: "#d6d0c1", rete: "#343a4d", conti: "#2f4a5c", mondo: "#2b4152", partito: "#4a3550", giornale: "#4d5257" } as const;
+/** Il colore del tempo e dei conti aperti. */
+export const COLORE_AGENDA = "#33473f";
 export interface Tema { nome: string; colore: string; da: string; reg?: string }
 const t = (nome: string, colore: string, da: string, reg = "laz"): Tema => ({ nome, colore, da, reg });
 export const TEMI: Record<Voce, Tema> = {

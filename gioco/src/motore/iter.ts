@@ -4,11 +4,12 @@ import { GRUPPI } from "../contenuti/paese";
 import { campana, caso, tra } from "./caso";
 import { scegliEmendamento, decidiEmendamento } from "./emendamenti";
 import { affluenza } from "./elezioni";
-import { attivaLegge, entraInVigore, gradimento, guadagnoPrep, mancanti, PREPARA, prezzo } from "./leggi";
+import { attivaLegge, entraInVigore, gradimento, guadagnoPrep, mancanti } from "./leggi";
 import { accordo, vota } from "./parlamento";
 import { reazioneEstera } from "./mondo";
 import { ordineDi, vantaggio } from "./ordine";
 import { cade, fatto, nota, ricorda, ricordaTutti } from "./politica";
+import { aiuta, deve, offeso, usa } from "./agenda";
 import { spingi } from "./rete";
 import type { Copertura, Forza, Gruppo, Iter, Nodo, Potere, Stato, Via } from "./tipi";
 
@@ -16,24 +17,27 @@ export const nuovoIter = (S: Stato, legge: string, x: { forza?: Forza; via?: Via
 export const nomeIter = (it: Iter) => (it.abroga ? "Cancellare: " : "") + LEGGI[it.legge]!.nome;
 /** Prepara una precondizione. Una volta al mese per ognuna. */
 export function prepara(S: Stato, it: Iter, chiave: string): boolean {
-  const k = `prep:${it.legge}:${chiave}`; if (S.capitale < PREPARA || S.usati[k] == S.mese) return false;
-  S.capitale -= PREPARA; S.usati[k] = S.mese; it.prep[chiave] = (it.prep[chiave] ?? 0) + guadagnoPrep(S, chiave); if (chiave == "clima") { spingi(S, "polar", 2.5); spingi(S, "rabbia", 1.5); spingi(S, "fiducia", -1.5); } return true;
+  const k = `prep:${it.legge}:${chiave}`; if (S.usati[k] == S.mese) return false; const r = usa(S, "leggi", it.legge); if (!r) return false;
+  S.usati[k] = S.mese; if (chiave.startsWith("potere:") && !S.usati[`aiuto:${it.legge}:${chiave}`]) { S.usati[`aiuto:${it.legge}:${chiave}`] = 1; deve(S, chiave.slice(7), `il sì a «${LEGGI[it.legge]!.nome}»`); }
+  it.prep[chiave] = (it.prep[chiave] ?? 0) + guadagnoPrep(S, chiave) * r * (chiave.startsWith("potere:") && offeso(S, chiave.slice(7)) ? 0.5 : 1); if (chiave == "clima") { spingi(S, "polar", 2.5); spingi(S, "rabbia", 1.5); spingi(S, "fiducia", -1.5); } return true;
 }
 export function inAula(S: Stato, it: Iter): string {
-  const c = prezzo(S, it); if (S.capitale < c) return "Non hai abbastanza forza politica"; S.capitale -= c; it.fase = "commissione"; it.mesi = S.coalizione?.stile == "collegiale" && S.ruolo == "governo" ? -1 : 0; it.presentata = S.mese; if (!S.iter.includes(it)) S.iter.push(it);
+  const r = usa(S, "leggi", it.legge); if (!r) return "Questo mese non hai più tempo"; if (r < 1) it.ostacoli++; it.fase = "commissione"; it.mesi = S.coalizione?.stile == "collegiale" && S.ruolo == "governo" ? -1 : 0; it.presentata = S.mese; if (!S.iter.includes(it)) S.iter.push(it);
   if (it.via == "decreto") {
     if (mancanti(S, it).some((m) => m.chiave == "urgenza")) { S.poteri.quirinale = tra(S.poteri.quirinale - 4, 3, 97); if (caso(S) < 0.6) { it.via = "ordinaria"; nota(S, `Il Quirinale rifiuta il decreto «${nomeIter(it)}».`); fatto(S, "decreto_no", 7, { legge: nomeIter(it), leader: S.presidente.nome, nodo: "quirinale" }); return "Il Presidente non firma: l’urgenza non c’è. La legge prosegue come disegno ordinario."; } }
     const v = entraInVigore(S, it, 0.35); subito(S, it, v.mancanti); it.fase = "camera"; it.mesi = -1; return "Il decreto è in vigore. Il Parlamento ha due mesi per convertirlo.";
   }
   return "La legge è in commissione.";
 }
-/** Il costo politico: più un partito è lontano dalla legge, meno serve trattare. */
-export const COSTO_TRATTA = 5;
+/** Tratti i voti di un partito: più è lontano dalla legge, meno serve. In cambio gli devi un favore, o scali quello che ti doveva. */
 export function tratta(S: Stato, it: Iter, id: string): string {
-  const p = S.partiti[id]!, n = S.usati[`tratta:${it.legge}:${id}`] ?? 0, mai = p.idea.mai.includes(it.legge); if (S.capitale < COSTO_TRATTA || n >= 2) return ""; S.capitale -= COSTO_TRATTA; S.usati[`tratta:${it.legge}:${id}`] = n + 1;
-  const a = accordo(p, LEGGI[it.legge]!, it), v = (mai ? 0.35 : a < -2 ? 0.7 : 1.15) * (S.governo.partiti.includes(id) ? 1 : 0.6); it.concessioni[id] = (it.concessioni[id] ?? 0) + v; p.fiducia = tra(p.fiducia + 1.5, 0, 98);
-  if (mai) return `${p.leader} ascolta, ma per ${p.nome} resta una linea rossa.`; return v > 1 ? `${p.nome} si avvicina.` : `${p.nome} concede poco: le idee sono lontane.`;
+  const p = S.partiti[id]!, n = S.usati[`tratta:${it.legge}:${id}`] ?? 0, mai = p.idea.mai.includes(it.legge); if (n >= 2) return ""; const r = usa(S, "leggi", it.legge); if (!r) return ""; S.usati[`tratta:${it.legge}:${id}`] = n + 1;
+  const a = accordo(p, LEGGI[it.legge]!, it), v = (mai ? 0.5 : a < -2 ? 1 : 1.6) * r * (offeso(S, id) ? 0.4 : 1) * (S.governo.partiti.includes(id) ? 1 : 0.6); it.concessioni[id] = (it.concessioni[id] ?? 0) + v; const c = deve(S, id, `i voti su «${LEGGI[it.legge]!.nome}»`) == "pari" ? "Siete pari." : "Gli devi un favore.";
+  if (mai) return `${p.leader} ascolta, ma per ${p.nome} resta una linea rossa. ${c}`; return v > 1 ? `${p.nome} si avvicina. ${c}` : `${p.nome} concede poco. ${c}`;
 }
+/** Metti la fiducia: chi vota contro fa cadere il governo. Passa più facilmente, ma gli alleati si sentono ricattati. */
+export const colpoFiducia = (S: Stato, it: Iter) => S.governo.partiti.filter((p) => p != S.io.partito).map((id) => ({ p: S.partiti[id]!, v: accordo(S.partiti[id]!, LEGGI[it.legge]!, it) < 0 ? -9 : -3 }));
+export function mettiFiducia(S: Stato, it: Iter): string { if (it.fiducia) return ""; for (const x of colpoFiducia(S, it)) x.p.fiducia = tra(x.p.fiducia + x.v, 2, 98); it.fiducia = true; return "Fiducia posta: se il voto va male, il governo cade."; }
 export function ritira(S: Stato, it: Iter) { S.iter = S.iter.filter((x) => x != it); if (it.via == "decreto" && it.fase != "cantiere") S.vigore = S.vigore.filter((v) => v.legge != it.legge); if (it.fase != "cantiere") { S.io.leadership = tra(S.io.leadership - 3, 0, 100); fatto(S, "ritirata", 4, { legge: nomeIter(it) }); } S.coda = S.coda.filter((m) => !(m.t == "emendamento" && m.legge == it.legge)); }
 
 /** Che cosa succede appena la legge vale: chi ringrazia, chi reagisce, quanto costano le precondizioni saltate. */
@@ -69,8 +73,8 @@ function approva(S: Stato, it: Iter) {
   if (L.regola == "rinvio") { S.scadenza += 24; S.regole = S.regole.filter((r) => r != "rinvio"); nota(S, "Le elezioni sono rinviate di due anni."); }
   if (L.corte && !L.costituzionale) { const p = L.corte * tra((ordineDi(S).g.giudici - 15) / 55, 0, 1.3) * (it.forza == "radicale" ? 1.4 : it.forza == "prudente" ? 0.6 : 1) * (it.via == "decreto" ? 1.2 : 1); if (caso(S) < p) v.corte = S.mese + 7 + Math.floor(caso(S) * 12); }
   if (it.autore == "io" && S.ruolo != "governo") { S.io.leadership = tra(S.io.leadership + 7, 0, 100); S.partiti[S.io.partito]!.spinta += 0.05; }
-  if (it.autore == "io") { S.statistiche.approvate++; if (v.mancanti.length) S.statistiche.forzate++; S.capitale = tra(S.capitale + 2, 0, 100); S.io.leadership = tra(S.io.leadership + (L.taglia == 3 ? 3 : 1), 0, 100); if (S.programma.includes(L.id)) { S.programma = S.programma.filter((x) => x != L.id); ricordaTutti(S, 1.5, "Una promessa mantenuta"); } }
-  for (const p of Object.values(S.partiti)) if (p.richiesta && it.autore == "io" && (L.effetti[p.richiesta.voce] ?? 0) > 2) { p.richiesta = undefined; p.fiducia = tra(p.fiducia + 11, 0, 98); nota(S, `${p.nome} ottiene la risposta che chiedeva.`); }
+  if (it.autore == "io") { S.statistiche.approvate++; if (v.mancanti.length) S.statistiche.forzate++; S.io.leadership = tra(S.io.leadership + (L.taglia == 3 ? 3 : 1), 0, 100); if (S.programma.includes(L.id)) { S.programma = S.programma.filter((x) => x != L.id); ricordaTutti(S, 1.5, "Una promessa mantenuta"); } }
+  for (const p of Object.values(S.partiti)) if (p.richiesta && it.autore == "io" && (L.effetti[p.richiesta.voce] ?? 0) > 2) { p.richiesta = undefined; p.fiducia = tra(p.fiducia + 8, 0, 98); aiuta(S, p.id, `«${L.nome}», che aspettava`); nota(S, `${p.nome} ottiene la risposta che chiedeva.`); }
   reazioneEstera(S, L.id);
   fatto(S, "approvata", 6 + L.taglia, { legge: L.nome, area: L.area, io: it.autore == "io" ? 1 : 0, gov: S.governo.nome, resto: Math.round(it.resto * 100) }); nota(S, `Approvata «${L.nome}».`);
 }
