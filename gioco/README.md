@@ -6,6 +6,7 @@ Simulatore politico nazionale. Tutto il gioco sta in un file html che funziona s
 
 - `src/motore/` le regole. `rete.ts` è il cuore: ogni variabile è un nodo, ogni influenza è un legame con forza, ritardo e motivo.
 - `src/contenuti/` ciò che si legge: leggi, vicende, idee dei partiti, legami della rete, giornale. Si può aggiungere una legge senza toccare le regole.
+  La mappa delle Regioni (`regioni.ts`) è adattata da [Map of Italy](https://www.npmjs.com/package/@svg-maps/italy) di Victor Cazanave, licenza CC BY 4.0.
 - `src/schermate/` ciò che si vede sul telefono (Svelte).
 - `prove/` controlli automatici, un giocatore automatico e un robot che tocca lo schermo.
 

@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Momento } from "../../motore/tipi"; import { alleatiSu, pesi, rispondi, vera, vicendaDi } from "../../motore/vicende"; import { NODI } from "../../motore/rete"; import type { Nodo } from "../../motore/tipi"; import { fai, G, prossimo, stato } from "../gioco.svelte"; import Foglio from "../parti/Foglio.svelte"; import Perche from "../parti/Perche.svelte";
   let { m }: { m: Extract<Momento, { t: "vicenda" }> } = $props(); const S = $derived(stato()), V = $derived(vicendaDi(S, m.id)); let titolo = $state("");
-  const scegli = (i: number) => { titolo = V.titolo; const r = fai((S) => rispondi(S, m.id, i)); G.esito = r.esito; };
+  const scegli = (i: number) => { titolo = V.titolo; const r = fai((S) => rispondi(S, m.id, i)); if (stato().coda[1]?.t == "spoglio") prossimo(); else G.esito = r.esito; };
 </script>
 <Foglio titolo={titolo || V.titolo}>
   {#if G.esito}<p class="esito">{G.esito}</p><p class="muto poco">Gli effetti entrano nella rete e continueranno per mesi.</p>

@@ -4,8 +4,9 @@ import { GRUPPI, VOCI, POTERI } from "../contenuti/paese";
 import { caso, pescaPesata, somma, tra } from "./caso";
 import { intenzioni } from "./elezioni";
 import { accordo, consenso, distanza, seggi, vicinanza } from "./parlamento";
-import { cade, fatto, incompatibili, nota, ricorda } from "./politica";
+import { accoda, cade, fatto, incompatibili, nota, ricorda } from "./politica";
 import { classificaPoteri, scarto, spingi } from "./rete";
+import { contaFiducia } from "./conte";
 import type { Gruppo, Partito, Potere, Stato, Voce } from "./tipi";
 
 const avversari = (S: Stato) => Object.values(S.partiti).filter((p) => !S.governo.partiti.includes(p.id) && p.id != S.io.partito);
@@ -44,6 +45,7 @@ export function muoviOpposizione(S: Stato) {
     case "corteggia": debole!.fiducia -= tra(9 - distanza(debole!.pos, c.pos) * 0.9, 2, 8) * f; fatto(S, "corteggia", 6, { p: c.nome, leader: c.leader, alleato: debole!.nome, la: debole!.leader }); break;
     case "sfiducia": {
       const rib = somma(alleati.map((p) => Math.round(p.camera * tra((40 - p.fiducia) * 0.012 + (38 - cons) * 0.012 + (50 - p.unita) * 0.004, 0, 0.8)))), no = seggi(S, S.governo.partiti, "camera") - rib;
+      accoda(S, contaFiducia(S, c.id, no));
       if (no < 200) { S.io.leadership -= 14; cade(S, `La mozione di sfiducia di ${c.nome} è passata: ${rib} deputati della maggioranza hanno votato contro di te.`); }
       else { S.fronte -= 8; for (const g in GRUPPI) ricorda(S, g as Gruppo, rib > 6 ? -1 : 0.8, "Il voto di sfiducia"); fatto(S, "sfiducia_opp", 7, { p: c.nome, leader: c.leader, no, rib }); } break; }
     case "firme": S.firme = { legge: impop!.v.legge, punti: 20, di: c.id }; fatto(S, "firme_opp", 7, { p: c.nome, legge: LEGGI[impop!.v.legge]!.nome }); nota(S, `${c.nome} raccoglie firme contro «${LEGGI[impop!.v.legge]!.nome}».`); break;

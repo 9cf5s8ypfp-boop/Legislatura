@@ -312,7 +312,14 @@ export interface Risultato {
   affluenza: number;
   sistema: string;
   prima: Record<string, number>;
+  /** come ha votato ogni gruppo sociale, in percentuale per partito */
+  gruppi?: Quote;
+  /** il voto precedente, per capire che cosa è cambiato */
+  scorso?: { voti: Record<string, number>; gruppi: Quote };
 }
+export type Quote = Partial<Record<Gruppo, Record<string, number>>>;
+/** Un voto che si segue scheda per scheda: fiducia, congresso, Quirinale. Il risultato è già deciso, qui si racconta. */
+export interface Conta { titolo: string; turno: string; soglia: number; voci: { nome: string; n: number; colore?: string }[]; esito: string }
 export type Momento =
   | { t: "giornale"; numero: Articolo[]; mese: number }
   | { t: "vicenda"; id: string }
@@ -326,7 +333,8 @@ export type Momento =
   | { t: "pagella"; anno: number; fine: boolean }
   | { t: "avviso"; titolo: string; testo: string }
   | { t: "congresso" }
-  | { t: "referendum"; legge: string; tipo: "costituzionale" | "abrogativo"; si: number; affluenza: number; passa: boolean };
+  | { t: "spoglio"; conte: Conta[]; esito: string }
+  | { t: "referendum"; legge: string; tipo: "costituzionale" | "abrogativo"; si: number; affluenza: number; passa: boolean; soglia?: number };
 
 export interface Stato {
   v: 8;
@@ -376,6 +384,8 @@ export interface Stato {
   storiaVoci?: Partial<Record<Voce, number>>;
   storia: { m: number; c: number; d: number; s: number; def: number; q: Record<string, number> }[];
   diario: { m: number; t: string }[];
+  /** l'ultimo voto politico, gruppo per gruppo */
+  ultime?: { voti: Record<string, number>; gruppi: Quote };
   campagna: { tema?: Voce; tono?: string; alleati: string[]; punti: number } | null;
   /** promesse fatte dall'opposizione */
   programma: string[];

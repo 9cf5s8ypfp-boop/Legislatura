@@ -9,7 +9,8 @@ import { intenzioni } from "./elezioni";
 import { accordo, consenso, distanza, haMaggioranza, seggi, vicinanza } from "./parlamento";
 import { peso } from "./paese";
 import { scarto, spingi, valore } from "./rete";
-import type { Area, Asse, Fatto, Governo, Gruppo, Ministro, Partito, Stato, Voce } from "./tipi";
+import { contaFiducia } from "./conte";
+import type { Area, Asse, Fatto, Governo, Gruppo, Ministro, Momento, Partito, Stato, Voce } from "./tipi";
 
 export const fatto = (S: Stato, tipo: string, p: number, dati: Fatto["dati"] = {}) => { S.fatti.push({ tipo, peso: p, dati }); };
 export const nota = (S: Stato, t: string) => { S.diario.unshift({ m: S.mese, t }); S.diario.length = Math.min(S.diario.length, 160); };
@@ -185,6 +186,8 @@ export function governoMinoranza(S: Stato): boolean {
   if (!m.length) return false; const g = m.reduce((a, b) => (S.partiti[a]!.camera > S.partiti[b]!.camera ? a : b)); insedia(S, m, S.partiti[g]!.leader); fatto(S, "minoranza", 8, { gov: S.governo.nome, n: seggi(S, m, "camera") }); return true;
 }
 /** Anticipa il voto. */
+/** Lo spoglio si guarda subito dopo la decisione che lo provoca, prima di tutto il resto. */
+export function accoda(S: Stato, m: Momento) { S.coda.splice(S.coda[0]?.t == "vicenda" || S.coda[0]?.t == "congresso" ? 1 : 0, 0, m); }
 /** Prima del voto non c'è un Parlamento che possa lavorare. */
 export const camereSciolte = (S: Stato) => S.mese >= S.scadenza;
 export function scioglie(S: Stato, fra = 3) { S.scadenza = S.mese + fra; fatto(S, "scioglimento", 10, { m: fra }); nota(S, "Il Presidente scioglie le Camere: si torna al voto."); }
@@ -320,8 +323,9 @@ export function giocaMossa(S: Stato, id: string, arg?: string): string {
   if (id == "proposta" && arg && !S.programma.includes(arg)) { S.programma.push(arg); const L = LEGGI[arg]!; let t = 0; for (const g in L.gruppi) t += L.gruppi[g as Gruppo]! * GRUPPI[g as Gruppo].peso; io.spinta += tra(0.012 + t * 0.012, -0.01, 0.045); fatto(S, "proposta", 5, { io: io.nome, legge: L.nome }); return `«${L.nome}» entra nel tuo programma.`; }
   if (id == "sfiducia") {
     const gov = S.governo.partiti, div = gov.map((p) => S.partiti[p]!).filter((p) => p.id != gov[0]), ribelli = somma(div.map((p) => Math.round(p.camera * tra((46 - p.unita) * 0.012 + (37 - consenso(S)) * 0.014 + campana(S) * 0.03, 0, 0.9)))), no = seggi(S, gov, "camera") - ribelli;
-    if (no < 200) { cade(S, `La mozione di sfiducia di ${io.nome} è passata con ${400 - no} voti.`); io.spinta += 0.06; S.io.leadership = tra(S.io.leadership + 12, 0, 100); return "La mozione passa: il governo è caduto."; }
-    ricordaTutti(S, 1.4, "Il governo ha superato la sfiducia"); io.spinta -= 0.012; fatto(S, "sfiducia_no", 6, { io: io.nome, n: no }); return `La mozione è respinta: ${no} deputati restano con il governo.`;
+    accoda(S, contaFiducia(S, io.id, no));
+    if (no < 200) { cade(S, `La mozione di sfiducia di ${io.nome} è passata con ${400 - no} voti.`); io.spinta += 0.06; S.io.leadership = tra(S.io.leadership + 12, 0, 100); return ""; }
+    ricordaTutti(S, 1.4, "Il governo ha superato la sfiducia"); io.spinta -= 0.012; fatto(S, "sfiducia_no", 6, { io: io.nome, n: no }); return "";
   }
   if (id == "dialogo") { S.poteri.quirinale = tra(S.poteri.quirinale + 6, 0, 100); spingi(S, "polar", -3); io.spinta += Math.abs(io.pos.s) < 6 && !io.antisistema ? 0.018 : -0.012; for (const p of Object.values(S.partiti)) if (p.polo == io.polo && p != io && (p.antisistema || Math.abs(p.pos.e) > 6)) p.fiducia -= 4; return "Il Quirinale apprezza. Una parte dei tuoi ti chiede da che parte stai."; }
   if (id == "territori") { io.spinta += 0.018; S.io.leadership = tra(S.io.leadership + 7, 0, 100); io.unita = tra(io.unita + 5, 0, 96); return "Assemblee piene e nuovi iscritti: il partito è più unito."; }

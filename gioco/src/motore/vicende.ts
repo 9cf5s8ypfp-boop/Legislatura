@@ -4,7 +4,8 @@ import { QUIRINALE } from "../contenuti/partiti";
 import { GRUPPI, POTERI, VOCI, CORRENTI, TENSIONI } from "../contenuti/paese";
 import { pescaPesata, tra } from "./caso";
 import { vicinanza } from "./parlamento";
-import { anno, fatto, media, nota, ricorda, ricordaTutti } from "./politica";
+import { conteQuirinale } from "./conte";
+import { accoda, anno, fatto, media, nota, ricorda, ricordaTutti } from "./politica";
 import { NODI, scarto, spingi, valore } from "./rete";
 import type { Condizione, Effetto, Gruppo, Nodo, Potere, Scelta, Stato, Vicenda } from "./tipi";
 
@@ -15,7 +16,7 @@ function quirinale(S: Stato): Vicenda {
   const mio = QUIRINALE.filter((x) => x[1] == lato && e(x))[S.mese % 3] ?? QUIRINALE.find((x) => x[1] == lato)!, com = QUIRINALE.filter((x) => x[1] == "c" && e(x))[S.mese % 3] ?? QUIRINALE[2]!, alt = QUIRINALE.filter((x) => x[1] != lato && x[1] != "c" && e(x))[0] ?? com;
   return { id: "quirinale", area: "istituzioni", nodo: "quirinale", titolo: "Si elegge il Presidente della Repubblica", testo: `Il mandato di ${S.presidente.nome} finisce. Resterà in carica sette anni: può rinviare le tue leggi, sciogliere le Camere, scegliere chi prova a formare un governo.`, peso: 0, scelte: [
     { nome: `Prova con un nome tuo: ${mio[0]}`, esito: `${mio[0]} è eletto al quarto scrutinio, con i soli voti della maggioranza.`, eff: { poteri: { quirinale: 14 }, correnti: { polar: 5 }, capitale: -14 }, prova: { k: "leadership", min: 58 }, male: { esito: `Cento franchi tiratori. Al settimo voto passa ${alt[0]}, il nome dell’opposizione.`, eff: { poteri: { quirinale: -16 }, capitale: -20, consenso: -2 } }, speciale: "pres:" + mio[0] + ":" + alt[0] },
-    { nome: `Cerca un nome condiviso: ${com[0]}`, esito: `${com[0]} è eletto con 780 voti. I tuoi alleati più duri lo considerano un regalo agli avversari.`, eff: { poteri: { quirinale: 3 }, correnti: { polar: -4 }, capitale: -6 }, speciale: "pres:" + com[0] },
+    { nome: `Cerca un nome condiviso: ${com[0]}`, esito: `${com[0]} è eletto con 540 voti. I tuoi alleati più duri lo considerano un regalo agli avversari.`, eff: { poteri: { quirinale: 3 }, correnti: { polar: -4 }, capitale: -6 }, speciale: "pres:" + com[0] },
     { nome: "Lascia che decida il Parlamento", esito: `Dopo sei giorni di voti a vuoto viene eletto ${alt[0]}. Ti è riconoscente solo chi ti è contro.`, eff: { poteri: { quirinale: -8 }, voci: { fiducia: -2 } }, speciale: "pres:" + alt[0] },
   ] };
 }
@@ -49,11 +50,11 @@ export function applica(S: Stato, e: Effetto, perche: string) {
 export function rispondi(S: Stato, id: string, i: number): { ok: boolean; esito: string } {
   const V = vicendaDi(S, id), c = V.scelte[i]!, ok = !c.prova || vera(S, c.prova), r = ok ? c : c.male!;
   applica(S, r.eff, V.titolo); S.viste[id] = S.mese; if (ok && c.poi) S.arrivi.push({ id: c.poi[0], mese: S.mese + c.poi[1] });
-  if (c.speciale) speciale(S, c.speciale, ok); nota(S, `${V.titolo}: ${c.nome.toLowerCase()}.`); return { ok, esito: r.esito };
+  if (c.speciale) speciale(S, c.speciale, ok, i, r.esito); nota(S, `${V.titolo}: ${c.nome.toLowerCase()}.`); return { ok, esito: r.esito };
 }
-function speciale(S: Stato, k: string, ok: boolean) {
+function speciale(S: Stato, k: string, ok: boolean, i: number, esito: string) {
   const io = S.partiti[S.io.partito]!;
-  if (k.startsWith("pres:")) { const [, a, b] = k.split(":"), n = ok ? a! : (b ?? a!); S.usati["ex:" + n] = S.mese; S.presidente = { nome: n, dal: S.mese }; fatto(S, "presidente", 9, { leader: n, nodo: "quirinale" }); }
+  if (k.startsWith("pres:")) { const [, a, b] = k.split(":"), n = ok ? a! : (b ?? a!); S.usati["ex:" + n] = S.mese; accoda(S, conteQuirinale(S, n, ok ? (["mio", "largo", "stallo"] as const)[i]! : "franchi", esito, a)); S.presidente = { nome: n, dal: S.mese }; fatto(S, "presidente", 9, { leader: n, nodo: "quirinale" }); }
   if (k == "correggi") { const C = S.conti; for (const s of ["alt", "san", "inv"] as const) C.spese[s] -= 0.17; C.impulso -= 0.5; C.procedura = Math.max(1, C.procedura); C.correzione = S.mese; }
   if (k == "sfida") { S.conti.procedura = 3; } if (k == "rinvia") S.conti.procedura = ok ? Math.max(1, S.conti.procedura) : 2;
   if (k == "spinta") io.spinta += 0.035; if (k == "unita") { io.unita = tra(io.unita + 10, 0, 96); io.spinta += 0.015; }

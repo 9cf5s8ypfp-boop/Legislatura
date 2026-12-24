@@ -1,5 +1,5 @@
 import { accordo, base, paese, prima, scheda as L, spread, uffici } from "./formule";
-import { SISTEMI } from "../../motore/elezioni";
+import { SISTEMI } from "../sistemi";
 import type { Legge } from "../../motore/tipi";
 export const STATO = [
   /* ---------- Sicurezza ---------- */
