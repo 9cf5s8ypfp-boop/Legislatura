@@ -2,13 +2,13 @@
 import { LEGGI } from "../contenuti/leggi";
 import { POTERI, VOCI, MINISTERI, GRUPPI } from "../contenuti/paese";
 import { DETTO } from "../contenuti/favori";
-import { tra } from "./caso";
+import { caso, tra } from "./caso";
 import { quadro, tenuta, tettoDeficit } from "./conti";
 import { superata } from "./eredita";
 import { FORZE } from "./paese";
 import { clima } from "./ordine";
 import { affanno } from "./fatica";
-import type { Area, Copertura, Forza, Gruppo, InVigore, Iter, Legge, Stato, Via, Voce } from "./tipi";
+import type { Area, Copertura, Forza, Gruppo, InVigore, Iter, Legge, Partito, Stato, Via, Voce } from "./tipi";
 
 export const VIE: Record<Via, { nome: string; cosa: string }> = {
   ordinaria: { nome: "Disegno di legge", cosa: "Commissione, Camera e Senato: circa quattro mesi. Gli alleati possono chiedere modifiche." },
@@ -106,11 +106,17 @@ export function impedimento(S: Stato, id: string, abroga = false, riscrivi = fal
 /** Decreti e deleghe sono strumenti del governo: dall'opposizione resta il disegno di legge. */
 export const vieAmmesse = (L: Legge, abroga = false, gov = true): Via[] => (L.costituzionale ? ["costituzionale"] : L.sistema || abroga || !gov ? ["ordinaria"] : L.taglia == 3 ? ["ordinaria", "delega"] : ["ordinaria", "decreto", "delega"]);
 
-export function consigliaCopertura(S: Stato, id: string, forza: Forza): Copertura {
+export function consigliaCopertura(S: Stato, id: string, forza: Forza, pos = S.partiti[S.io.partito]!.pos): Copertura {
   const L = LEGGI[id]!, c = L.costo * FORZE[forza].costo; if (c <= 0.4) return "deficit";
-  const pos = S.partiti[S.io.partito]!.pos, l: [Copertura, number][] = [["tagli", pos.e * 0.8], ["imposte", -pos.e * 0.5 - 2], ["patrimoni", -pos.e], ["fondi", pos.u * 0.5 + 1]];
+  const l: [Copertura, number][] = [["tagli", pos.e * 0.8], ["imposte", -pos.e * 0.5 - 2], ["patrimoni", -pos.e], ["fondi", pos.u * 0.5 + 1]];
   const ok = l.filter(([k]) => tenuta(S, k, c) > 0.9).sort((a, b) => b[1] - a[1]);
   return ok[0]?.[0] ?? "deficit";
+}
+/** La legge di un governo che non è il tuo: anche loro cercano i soldi e preparano il terreno, non sempre fino in fondo. */
+export function progettoAltrui(S: Stato, id: string, pos: Partito["pos"]): Iter {
+  const it: Iter = { legge: id, forza: "piena", via: "ordinaria", copertura: consigliaCopertura(S, id, "piena", pos), fase: "commissione", mesi: 0, prep: {}, concessioni: {}, esenti: [], ostacoli: 0, resto: 1, fiducia: caso(S) < 0.35, autore: "governo", presentata: S.mese };
+  for (const m of mancanti(S, it)) if (m.preparabile && caso(S) < 0.8) it.prep[m.chiave as keyof Iter["prep"]] = m.serve - m.vale + 1;
+  return it;
 }
 export function entraInVigore(S: Stato, it: Iter, avvio = 0.05): InVigore {
   const man = mancanti(S, it).map((m) => m.chiave);

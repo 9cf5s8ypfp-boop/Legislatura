@@ -10,7 +10,7 @@ export interface Urna {
   /** probabilità al mese che il governo cada prima */ fragile?: number; /** mandati di fila consentiti a chi guida */ limite?: number; /** mesi tra il voto e l'entrata in carica */ attesa?: number;
   /** voto di metà mandato o per il Parlamento: primo mese, che cosa si decide */ mezzo?: [number, string]; /** oltre quale fatica si rinuncia a fare un governo */ tetto?: number; /** partiti che non governano insieme se non costretti: quanto costa provarci */ veti?: [string, string, number][]; affluenza: number; gov: string[]; forze: Record<string, ForzaEstera>; nomi: [string[], string[]];
 }
-const B = "#5b7fa8", R = "#b0483e", V = "#5f8a4e", G = "#c79a3a", N = "#3f4654", A = "#7fa3c4", P = "#7d5a86", O = "#c4743a", T = "#4a8a86", X = "#8a8f98";
+const B = "#5b7fa8", R = "#b0483e", V = "#5f8a4e", G = "#c79a3a", N = "#6c7893", A = "#7fa3c4", P = "#7d5a86", O = "#c4743a", T = "#4a8a86", X = "#8a8f98";
 const f = (nome: string, or: number, via: number, colore: string, c: Candidato[], altro: Partial<ForzaEstera> = {}): ForzaEstera => ({ nome, or, via, colore, c, ...altro });
 export const URNE: Record<string, Urna> = {
   usa: { sistema: "elettori", come: "Prima le primarie, poi il voto Stato per Stato: chi vince uno Stato ne prende i grandi elettori. Ne servono 270 su 538, e si può vincere anche con meno voti.", primo: 10, ogni: 48, attesa: 2, limite: 2, mezzo: [34, "Congresso"], affluenza: 64, gov: ["rep"], nomi: [["Daniel", "Grace", "Marcus", "Elena", "Tyler", "Naomi", "Caleb", "Renee"], ["Whitlock", "Okafor", "Delgado", "Brennan", "Sorensen", "Tran", "Haywood", "Castellano"]], forze: {

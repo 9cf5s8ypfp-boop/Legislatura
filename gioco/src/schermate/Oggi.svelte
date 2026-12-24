@@ -62,5 +62,5 @@
   .fronti { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .fronti button { background: var(--t); color: #fff; border-radius: 18px; padding: 13px 14px; min-height: 92px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; } .fronti b { font-size: 17px; line-height: 1.15; } .fronti span { font-size: 14.5px; line-height: 1.28; } .voce { display: flex; gap: 22px; margin-top: 10px; font-size: 15px; color: var(--c-muto); } .voce b { color: var(--c-testo); font-size: 17px; }
   ul { list-style: none; padding: 0; display: grid; gap: 8px; margin-top: 8px; } ul span { display: block; font-size: 14px; }
   @media (min-width: 640px) and (orientation: landscape) { .oggi { display: grid; grid-template-columns: 44% 1fr; gap: 24px; margin-top: 0; } .sinistra { position: sticky; top: 12px; align-self: start; height: calc(100dvh - 24px); display: flex; flex-direction: column; } .mappa { flex: 1; height: auto; min-height: 0; margin: 4px 0 0; } .pannello { margin: 0; border-radius: 24px; } .presa { display: none; } }
-  @media (max-width: 374px) { .chips button { font-size: 12.5px; } }
+  @media (max-width: 374px), (orientation: landscape) and (max-width: 900px) { .chips button { font-size: 12px; } }
 </style>

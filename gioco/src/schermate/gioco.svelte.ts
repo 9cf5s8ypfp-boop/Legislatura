@@ -20,7 +20,7 @@ export const salvataggio = leggiSalvato();
 const viste = new Set<string>();
 export const incontra = (id: string) => { if (S && S.lette?.[id] === undefined) viste.add(id); };
 function raccogli(n: Stato) { if (!viste.size) return; n.lette ??= {}; for (const id of viste) n.lette[id] ??= 0; viste.clear(); }
-export function metti(n: Stato | null) { S = n; G.fogli = []; G.tab = "oggi"; G.esito = ""; G.aperto = false; G.fatti = 0; viste.clear(); salva(); }
+export function metti(n: Stato | null) { S = n; G.fogli = []; G.tab = "oggi"; G.esito = ""; G.aperto = false; G.fatti = 0; viste.clear(); salva(); requestAnimationFrame(() => scrollTo(0, 0)); }
 function salva() { if (!S) return; try { localStorage.setItem(CHIAVE, JSON.stringify(S)); G.errore = false; } catch { G.errore = true; } }
 /** Esegue un'azione del motore. Se restituisce un testo, lo mostra per qualche secondo. Se nasce qualcosa da decidere, lo apre. */
 export function fai<T>(f: (S: Stato) => T, apre = true, muto = false): T { const n = structuredClone(S!), prima = n.coda.length; const r = f(n); raccogli(n); S = n; G.fatti += Math.max(0, prima - n.coda.length); if (!n.coda.length) { G.aperto = false; G.fatti = 0; } else if (apre && n.coda.length > prima) G.aperto = true; salva(); if (typeof r == "string" && r && !muto) avvisa(r); return r; }

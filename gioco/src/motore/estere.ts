@@ -111,7 +111,7 @@ export function votaEstero(S: Stato, id: string, anticipato = false): EsitoEster
   }
   const v = cento(Object.fromEntries(Object.keys(F).map((s) => [s, Math.max(0.3, E.v[s]! + campana(S) * 1.7 * Math.sqrt(E.v[s]! / 30))])));
   if (U.sistema == "elettori") {
-    const m = v.dem! - v.rep!, d = Math.round(tra(269 + (m - 1.3) * 15 + campana(S) * 14, 120, 420)), e = d == 269 ? 268 : d, s = e > 269 ? "dem" : "rep", q = { dem: v.dem! * 0.985, rep: v.rep! * 0.985 }; r.turni = [turno(id, E, "Voto popolare", q, true)]; r.seggi = { dem: e, rep: 538 - e }; r.meta = 270; r.rovescio = (m > 0) != (s == "dem"); chiudi(s, [s]);
+    const m = v.dem! - v.rep!, d = Math.round(tra(269 + (m - 1.3) * 11 + campana(S) * 14, 120, 420)), e = d == 269 ? 268 : d, s = e > 269 ? "dem" : "rep", q = { dem: v.dem! * 0.985, rep: v.rep! * 0.985 }; r.turni = [turno(id, E, "Voto popolare", q, true)]; r.seggi = { dem: e, rep: 538 - e }; r.meta = 270; r.rovescio = (m > 0) != (s == "dem"); chiudi(s, [s]);
   } else if (U.sistema == "dueturni" || U.sistema == "controllato") {
     r.turni = [turno(id, E, "Primo turno", v, true)]; let s = ordinati(v)[0]![0]; if (v[s]! <= 50) { const b = ballottaggio(S, id, v); r.turni.push(turno(id, E, "Ballottaggio", b, true)); const w = ordinati(b)[0]![0]; r.rovescio = w != s; s = w; } chiudi(s, [s], id != "bra");
   } else {
@@ -123,7 +123,7 @@ export function votaEstero(S: Stato, id: string, anticipato = false): EsitoEster
 }
 function racconta(S: Stato, r: EsitoEstero, vecchio: string) {
   const P = PAESI[r.id]!, usa = r.id == "usa", forte = IN_DIRETTA.includes(r.id), u = r.turni.at(-1)!, F = URNE[r.id]!.forze, primo = u.voci.find((x) => x.s == r.vince) ?? u.voci[0]!;
-  const dati = { paese: P.nome, leader: r.leader, vecchio, linea: lineaDi(r.or).nome, cosa: P.cosa.toLowerCase(), partito: F[r.vince]!.nome, n: primo.n.toLocaleString("it-IT"), perche: (r.motivi[0] ?? "Il desiderio di cambiare").replace(/^./, (c) => c.toLowerCase()), soci: r.gov.slice(1).map((s) => F[s]!.nome).join(" e ") || "nessun alleato", nodo: usa ? "usa" : "vicini" };
+  const dati = { paese: P.nome, leader: r.leader, vecchio, linea: lineaDi(r.or).nome, cosa: P.cosa.toLowerCase(), partito: F[r.vince]!.nome, n: primo.n.toLocaleString("it-IT"), perche: (r.motivi[0] ?? "Il desiderio di cambiare").replace(/^./, (c) => c.toLowerCase()), soci: r.gov.slice(1).map((s) => F[s]!.nome).join(", ").replace(/, ([^,]*)$/, " e $1") || "nessun alleato", nodo: usa ? "usa" : "vicini" };
   const p = usa ? 9 : forte ? 7 : 4; if (r.stallo) fatto(S, "urne_stallo", p, dati); else if (r.come == "salita") fatto(S, r.cambia ? "urne_rottura" : "urne_salita", p + 1, dati); else if (r.cambia) fatto(S, r.rovescio ? "urne_rimonta" : r.gov.length > 1 ? "urne_coalizione" : "estero_nuovo", p, dati); else fatto(S, "estero_conferma", Math.min(p, 5), dati);
   if (forte) nota(S, r.stallo ? `${P.nome}: voto senza maggioranza.` : `${P.nome}: vince ${r.leader}.`);
   if (EUROPA.includes(r.id) && r.cambia) { const or = r.or; spingi(S, "bruxelles", or > 7 ? -3 : or < 4 && or > -6 ? 2 : -1); if (Math.abs(or) > 7) spingi(S, or > 0 ? "identita" : "patrimoni", 2); }
@@ -169,7 +169,7 @@ export function muoviEstere(S: Stato) {
 export type Saluto = "rito" | "punta" | "distanza";
 export function saluti(S: Stato, r: EsitoEstero): { id: Saluto; nome: string; cosa: string }[] {
   const io = S.partiti[S.io.partito]!, d = Math.abs(io.pos.s - r.or), soci = Object.values(S.partiti).filter((p) => p.id != io.id && (S.ruolo == "governo" ? S.governo.partiti.includes(p.id) : p.polo && p.polo == io.polo)), contrari = soci.filter((p) => Math.abs(p.pos.s - r.or) > 9).map((p) => p.nome);
-  const chi = contrari.length ? ` ${contrari.slice(0, 2).join(" e ")} non gradirà.` : "";
+  const chi = contrari.length ? ` ${contrari.slice(0, 2).join(" e ")} non ${contrari.length > 1 ? "gradiranno" : "gradirà"}.` : "";
   return [{ id: "rito", nome: "Un messaggio di rito", cosa: "Auguri e buon lavoro. Non cambia niente." }, { id: "punta", nome: `Punta su ${r.leader}`, cosa: `Una telefonata, poi un’intesa: i prossimi incontri renderanno di più.${d > 9 ? " La tua base non capirà." : d < 4 ? " Ai tuoi elettori piace." : ""}${chi}` }, { id: "distanza", nome: "Prendi le distanze", cosa: `Dici che la pensi diversamente: i prossimi incontri renderanno meno.${d > 9 ? " I tuoi applaudono." : d < 4 ? " I tuoi non capiscono." : ""}` }];
 }
 export function saluta(S: Stato, r: EsitoEstero, s: Saluto): string {

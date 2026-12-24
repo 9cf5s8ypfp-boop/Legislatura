@@ -9,7 +9,7 @@ import { CULLE, type Culla } from "../contenuti/idee";
 import { EREDI, NATI, PERSONE } from "../contenuti/persone";
 import { campana, caso, pesca, pescaPesata, somma, tra } from "./caso";
 import { intenzioni } from "./elezioni";
-import { accordo, consenso, distanza, haMaggioranza, seggi, vicinanza } from "./parlamento";
+import { accordo, consenso, distanza, haMaggioranza, passera, seggi, vicinanza } from "./parlamento";
 import { peso } from "./paese";
 import { scarto, spingi, valore } from "./rete";
 import { contaFiducia } from "./conte";
@@ -17,9 +17,10 @@ import { unitaDaFazioni } from "./fazioni";
 import { lasciaRicordo } from "./fatica";
 import { clima, inventato, ordineDi, prossimaSvolta, spingiOrdine } from "./ordine";
 import { nuovoIter } from "./iter";
+import { progettoAltrui } from "./leggi";
 import { umoreLinee } from "./dossier";
 import { STORICI, type Storico } from "../contenuti/storici";
-import type { Area, Asse, Assi, Fatto, Governo, Gruppo, Ministro, Momento, Partito, Stato, Voce } from "./tipi";
+import type { Area, Asse, Assi, Fatto, Governo, Gruppo, Iter, Legge, Ministro, Momento, Partito, Stato, Voce } from "./tipi";
 
 export const fatto = (S: Stato, tipo: string, p: number, dati: Fatto["dati"] = {}) => { S.fatti.push({ tipo, peso: p, dati }); };
 export const nota = (S: Stato, t: string) => { S.diario.unshift({ m: S.mese, t }); S.diario.length = Math.min(S.diario.length, 160); };
@@ -226,8 +227,9 @@ export function governoAltrui(S: Stato) {
     const l = Object.values(LEGGI).filter((L) => !L.costituzionale && !L.sistema && !L.svolta && !S.vigore.some((v) => v.legge == L.id) && !S.iter.some((i) => i.legge == L.id) && !S.bocciate.some((b) => b.legge == L.id && S.mese - b.mese < 20)).map((L) => {
       const v = vicinanza(pos, L.assi); let u = 0; for (const k in L.effetti) u += Math.max(0, (52 - S.voci[k as Voce]) * L.effetti[k as Voce]!) * 0.01;
       return [v > 0.4 ? v * (1 + u) : 0, L] as const; });
-    const L = pescaPesata(S, l);
-    if (L) entraLegge(S, L.id); if (L) S.iter.push({ legge: L.id, forza: "piena", via: "ordinaria", copertura: L.costo > 0.4 ? (pos.e > 2 ? "tagli" : caso(S) < 0.5 ? "patrimoni" : "deficit") : "deficit", fase: "commissione", mesi: 0, prep: caso(S) < 0.55 ? { uffici: 12, paese: 10 } : {}, concessioni: {}, esenti: [], ostacoli: 0, resto: 1, fiducia: caso(S) < 0.35, autore: "governo", presentata: S.mese });
+    let L: Legge | undefined, it: Iter | undefined; /* chi governa sa contare: porta in aula ciò che può passare, salvo qualche azzardo */
+    for (let k = 0; k < 4 && !it; k++) { L = pescaPesata(S, l); if (!L) break; const x = progettoAltrui(S, L.id, pos); if (passera(S, x) > 0.45 || caso(S) < 0.1) it = x; }
+    if (L && it) S.iter.push(it); if (L && it) entraLegge(S, L.id);
   }
   /* un partito nato dalla rabbia, se arriva al governo in un Paese spaventato, prova a cambiare le regole */
   const primo = S.partiti[g.partiti[0] ?? ""]; if (primo && !g.tecnico && inventato(primo) && primo.antisistema && eta > 3 && clima(S) > 46 && caso(S) < 0.06) { const l = prossimaSvolta(S, primo); if (l) { S.iter.push({ ...nuovoIter(S, l), fase: "commissione", autore: "governo", prep: { clima: 6, paese: 8, uffici: 8 } }); entraLegge(S, l); fatto(S, "svolta_proposta", 9, { p: primo.nome, leader: primo.leader, legge: LEGGI[l]!.nome }); } }

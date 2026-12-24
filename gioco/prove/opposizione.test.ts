@@ -1,0 +1,21 @@
+/* Il lavoro di chi non governa, e il nome della coalizione. */
+import { describe, expect, it } from "vitest";
+import { MINISTERI } from "../src/contenuti/paese"; import { LEGGI } from "../src/contenuti/leggi";
+import { alleatiLoro, candidatiOmbra, contro, crepa, giocaContro, mosseContro, nominaOmbra, POSTI_OMBRA, scegliLineaSu, tattiche, votiSfiducia } from "../src/motore/contro"; import { nomeCoalizione, nomeDelPolo, puoiRinominare, rinomina } from "../src/motore/coalizione"; import { restano } from "../src/motore/agenda"; import { passera } from "../src/motore/parlamento"; import { progettoAltrui } from "../src/motore/leggi"; import { nuovaPartita } from "../src/motore/partita"; import { dopoIlVoto, gioca } from "./robot";
+const P = (partito = "pd", ruolo: "governo" | "opposizione" = "opposizione", seme = 7) => dopoIlVoto(partito, ruolo, seme, ["salari", "sanita"]);
+describe("opposizione", () => {
+  it("un mese ha due mosse d'aula, una reazione, un incontro", () => { const S = P(); expect([restano(S, "leggi"), restano(S, "urgenza"), restano(S, "incontri")]).toEqual([2, 1, 1]); });
+  it("ogni fronte ha qualcosa da fare e ogni mossa dice che cosa dà", () => { const S = P(), l = mosseContro(S); expect(new Set(l.map((m) => m.dove)).size).toBeGreaterThanOrEqual(5); for (const m of l) expect(m.cosa.length, m.id).toBeGreaterThan(15); });
+  it("il governo ombra ha sei posti e persone vere della coalizione", () => { const S = P(); for (const [a] of MINISTERI) { const c = candidatiOmbra(S, a)[0]; if (c) nominaOmbra(S, a, c.nome); } expect(Object.keys(contro(S).ombra).length).toBeLessThanOrEqual(POSTI_OMBRA); expect(Object.keys(contro(S).ombra).length).toBeGreaterThan(3); });
+  it("lavorare su un alleato del premier apre una crepa, e consuma l'incontro", () => { const S = P(), p = alleatiLoro(S)[0]!, m = mosseContro(S).find((x) => x.id == "crepa:" + p.id)!; expect(m.no).toBeFalsy(); const a = crepa(S, p.id); S.caso = 12; giocaContro(S, m.id); expect(crepa(S, p.id)).not.toBe(a); expect(restano(S, "incontri")).toBe(0); });
+  it("la sfiducia passa solo con i numeri", () => { const S = P(), n = votiSfiducia(S), gov = S.governo.nome; expect(n).toBeLessThan(201); giocaContro(S, "sfiducia"); expect(S.governo.nome).toBe(gov); });
+  it("su una legge del governo le cinque strade cambiano davvero qualcosa", () => {
+    const S = P(); S.iter.push(progettoAltrui(S, "blocco", S.partiti[S.governo.partiti[0]!]!.pos)); const it = S.iter.at(-1)!; expect(tattiche(S, it)).toHaveLength(5);
+    const v = tattiche(S, it).filter((t) => !t.no).map((t) => { const n = structuredClone(S); scegliLineaSu(n, it.legge, t.id); const c = contro(n); return [c.voce.toFixed(1), c.credito.toFixed(1), passera(n, n.iter.at(-1)!).toFixed(3)].join(); }); expect(new Set(v).size).toBeGreaterThan(2);
+  });
+  it("il governo avversario porta in aula leggi che possono passare", () => { let n = 0, morte = 0; for (const seme of [1, 9, 17, 25]) { const S = P(seme % 2 ? "pd" : "fdi", "opposizione", seme), v = new Set<string>(); gioca(S, "medio", S.mese + 40, (S) => { for (const i of S.iter) if (i.autore == "governo" && S.ruolo == "opposizione" && !v.has(i.legge)) { v.add(i.legge); n++; if (passera(S, i) < 0.2) morte++; expect(LEGGI[i.legge]).toBeTruthy(); } }); } expect(n).toBeGreaterThan(12); expect(morte / n).toBeLessThan(0.3); });
+});
+describe("nome della coalizione", () => {
+  it("si parte da Campo largo e Centrodestra", () => { const S = nuovaPartita({ partito: "pd", obiettivi: [], seme: 1 }); expect(nomeCoalizione(S)).toBe("Campo largo"); expect(nomeDelPolo(S, "cd")).toBe("Centrodestra"); expect(nomeCoalizione(nuovaPartita({ partito: "le", obiettivi: [], seme: 1 }))).toBe("Centrodestra"); });
+  it("una volta è libero, poi serve che cambino gli equilibri", () => { const S = P("pd", "opposizione"); expect(puoiRinominare(S).si).toBe(true); rinomina(S, "Patto per il lavoro"); expect(nomeCoalizione(S)).toBe("Patto per il lavoro"); expect(puoiRinominare(S).si).toBe(false); rinomina(S, "Altro nome"); expect(nomeCoalizione(S)).toBe("Patto per il lavoro"); const p = Object.values(S.partiti).find((p) => p.polo == S.partiti.pd!.polo && p.id != "pd")!; p.polo = null; expect(puoiRinominare(S).si).toBe(true); });
+});
