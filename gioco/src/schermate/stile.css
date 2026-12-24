@@ -41,3 +41,8 @@ p { text-wrap: pretty; }
 .due { display: grid; gap: 18px; }
 @container (min-width: 560px) { .due { grid-template-columns: 1fr 1fr; align-items: start; gap: 24px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* la scena che spiega un umore: il numero e ciò che lo spinge */
+.motivi { margin: auto 0; padding: 0 4px; display: grid; gap: 6px; } .motivi .grande { font: 750 48px/1 var(--titoli); }
+/* schermi bassi: il titolo cede il posto alle scelte */
+@media (max-height: 335px) { .plancia .testa h1 { font-size: 25px; } .plancia footer { padding-top: 4px; padding-bottom: 8px; } .plancia .racconto { font-size: 15px; } }

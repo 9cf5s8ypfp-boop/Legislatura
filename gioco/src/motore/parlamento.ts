@@ -85,7 +85,7 @@ export function favore(S: Stato, p: Partito, it: Iter): { v: number; ala: number
 /** Il tuo partito, quando hai scelto di astenerti su una legge di chi governa. */
 const siAstiene = (S: Stato, p: Partito, it: Iter) => it.autore == "governo" && p.id == S.io.partito && S.contro?.linee[it.legge]?.l == "astensione";
 const scala = (a: Assi, k: number): Assi => Object.fromEntries(Object.entries(a).map(([x, v]) => [x, v! * k]));
-const quotaPartito = (p: Partito, f: { v: number; ala: number }) => quotaSi(f.v) * (1 - p.idea.ala[1]) + quotaSi(f.ala) * p.idea.ala[1];
+export const quotaPartito = (p: Partito, f: { v: number; ala: number }) => quotaSi(f.v) * (1 - p.idea.ala[1]) + quotaSi(f.ala) * p.idea.ala[1];
 const MAGG: Record<string, number> = { attuale: 0.4, proporzionale: -1, tedesco: -0.6, mattarellum: 0.55, rosatellum: 0.2, inglese: 1, doppioturno: 0.7, alternativo: 0.45, sindaco: 0.85 };
 function seggiGuadagnati(nuovo: string, ora: string, q: number, p: Partito): number {
   const d = (MAGG[nuovo] ?? 0) - (MAGG[ora] ?? 0);

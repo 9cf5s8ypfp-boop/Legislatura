@@ -22,11 +22,11 @@
   </div>
 {/if}
 <style>
-  .gioco { position: fixed; inset: 0; --lato: 12px; display: grid; grid-template: calc(48px + var(--st)) minmax(0, 1fr) / 78px minmax(0, 1fr); gap: 6px 4px; padding: 0 max(var(--lato), var(--sr)) max(8px, calc(var(--sb) - 3px)) max(var(--lato), var(--sl)); background: var(--fondo-gioco); overflow: hidden; }
+  .gioco { position: fixed; inset: 0; --lato: 12px; display: grid; grid-template: calc(48px + var(--st)) minmax(0, 1fr) / 78px minmax(0, 1fr); gap: 6px 4px; padding: 0 max(var(--lato), var(--sr)) max(8px, calc(var(--sb) - 3px)) max(var(--lato), var(--sl)); background: var(--fondo-gioco); overflow: hidden; overflow: clip; }
   .campo { position: relative; min-width: 0; min-height: 0; }
   /* telefono dritto con la rotazione bloccata: si gira la pagina, non il telefono */
   .ruota { inset: auto; top: 0; left: 0; width: 100dvh; height: 100vw; transform-origin: 0 0; transform: rotate(90deg) translateY(-100%); --sl: env(safe-area-inset-top); --sr: env(safe-area-inset-bottom); --st: 0px; --sb: 0px; }
-  .avviso { pointer-events: none; position: absolute; z-index: 60; left: 50%; translate: -50% 0; bottom: 70px; width: max-content; max-width: min(520px, 80%); background: #14243a; color: #fff; box-shadow: 0 8px 26px rgb(12 24 42 / .35); padding: 11px 16px; border-radius: 8px; font-weight: 600; animation: su .2s; }
+  .avviso { pointer-events: none; position: absolute; z-index: 60; left: calc(var(--sl) + 88px); bottom: calc(var(--sb) + 12px); width: max-content; max-width: min(300px, 34%); font-size: 16px; line-height: 1.25; background: #14243a; color: #fff; box-shadow: 0 8px 26px rgb(12 24 42 / .35); padding: 11px 16px; border-radius: 8px; font-weight: 600; animation: su .2s; }
   .gira { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 32px; text-align: center; color: #fff; background: #14243a; } .gira svg { fill: none; stroke: #d9b45c; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; } .gira p { font-size: 18px; max-width: 20em; } .gira .b { background: rgb(255 255 255 / .14); color: #fff; margin-top: 10px; }
   @keyframes su { from { transform: translateY(10px); opacity: 0; } }
 </style>

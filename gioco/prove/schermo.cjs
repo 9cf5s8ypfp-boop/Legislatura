@@ -1,18 +1,32 @@
-/* Gioca davvero nel browser, con le misure di un iPhone, toccando i pulsanti. Uso: node prove/schermo.cjs [tocchi] [cartella foto] [seme] */
-const { chromium, devices } = require("playwright"); const path = require("path");
+/* Gioca toccando lo schermo come una persona distratta: preme pulsanti a caso, viste e fogli compresi.
+   Si ferma al primo errore o se resta bloccato. Segnala testi tagliati, scritte piccole, pagine più larghe dello schermo.
+   node prove/schermo.cjs <secondi> <seme> [larghezza] [altezza] [cartella per le foto] */
+const { chromium } = require("playwright"), path = require("path"), fs = require("fs");
+const [sec = 60, seme = 1, W = 844, H = 390, foto = ""] = process.argv.slice(2);
 (async () => {
-  const [tocchi, foto, seme] = [+process.argv[2] || 200, process.argv[3], +process.argv[4] || 1], b = await chromium.launch(), c = await b.newContext({ ...devices["iPhone 13"], reducedMotion: "reduce", colorScheme: seme % 2 ? "light" : "dark" }), p = await c.newPage(), errori = [];
-  p.on("pageerror", (e) => errori.push(e.message)); p.on("console", (m) => m.type() == "error" && errori.push(m.text())); let r = seme * 7919; const caso = () => (r = (r * 16807) % 2147483647) / 2147483647;
-  await p.goto("file://" + path.resolve(__dirname, "../dist/index.html")); const scatta = async (n) => { if (foto) await p.screenshot({ path: `${foto}/${n}.png` }); }; await scatta("00-inizio");
-  await p.getByText("Nuova partita").click(); await scatta("01-chi"); const l = p.locator(".chi"); await l.nth(Math.floor(caso() * (await l.count()))).click(); await scatta("02-obiettivi"); await p.locator(".ob button").nth(2).click(); await p.locator(".ob button").nth(8).click(); await p.locator(".fondo button").click();
-  const visti = {}, larghi = {}; let mesi = "";
-  for (let i = 0; i < tocchi; i++) {
-    const t = (await p.locator(".foglio h2").last().textContent({ timeout: 300 }).catch(() => null)) ?? (await p.locator(".testata b").count() ? "Giornale" : await p.locator("nav [aria-current]").textContent()); const k = t.split(/[:,]/)[0].slice(0, 26);
-    if (!visti[k] && Object.keys(visti).length < 60) { visti[k] = 1; await scatta(String(10 + Object.keys(visti).length) + "-" + k.replace(/[^a-zA-Zàèìòù]/g, "_")); }
-    const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (o > 0) larghi[k] = o;
-    const sopra = (await p.locator(".foglio").count()) > 0, sel = sopra ? ".foglio >> nth=-1 >> button:not([disabled]):visible" : "button:not([disabled]):visible, svg g[role=button]", q = p.locator(sel), n = await q.count(); if (!n) { errori.push("vicolo cieco: " + k); break; }
-    const primo = p.locator(sopra ? ".foglio .b.primo:not([disabled])" : ".avanti .b"), j = caso(); const g = j < 0.42 && (await primo.count()) ? primo.last() : q.nth(Math.floor(caso() * n)); if (/schermata iniziale|Copia la partita|Tocca ancora: la/.test((await g.textContent()) || "")) continue;
-    await g.click({ timeout: 2500 }).catch((e) => errori.push(k + ": " + e.message.replace(/\s+/g, " ").slice(0, 700))); mesi = await p.evaluate(() => { try { return JSON.parse(localStorage["legislatura-8"]).mese; } catch { return "?"; } });
+  const b = await chromium.launch(); let r = seme * 7919; const caso = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  const p = await b.newPage({ viewport: { width: +W, height: +H }, isMobile: true, hasTouch: true }), errori = [], viste = {}, difetti = new Set();
+  p.on("pageerror", (e) => errori.push(String(e.stack || e).slice(0, 400))); p.on("console", (m) => m.type() == "error" && errori.push(m.text().slice(0, 200)));
+  await p.goto("file://" + path.resolve(__dirname, "../dist/index.html")); await p.waitForTimeout(300); if (foto) fs.mkdirSync(foto, { recursive: true });
+  let tocchi = 0, fermo = 0, prima = ""; const t0 = Date.now();
+  while (Date.now() - t0 < sec * 1000 && !errori.length) {
+    const s = await p.evaluate(() => {
+      const f = [...document.querySelectorAll(".plancia")].at(-1) ?? document.body, S = JSON.parse(localStorage.getItem("legislatura-8") || "{}"), male = [];
+      const t = (f.querySelector("h1")?.textContent || "").replace(/[\d,.–−]+/g, "#").replace(/«.*»/, "«»"), dentro = f.getAttribute("role") == "dialog" && !f.querySelector(".x"), nome = (dentro ? (S.coda?.[0]?.t ?? "inizio") : f.querySelector(".x") ? "foglio" : "vista") + (dentro && S.coda?.[0] ? "" : " " + (f.querySelector(".linguette [aria-pressed=true]")?.textContent ?? t));
+      if (document.documentElement.scrollWidth > innerWidth + 1) male.push("pagina larga");
+      for (const e of f.querySelectorAll("*")) { const z = e.getBoundingClientRect(); if (!z.width || e.closest("svg")) continue; const c = getComputedStyle(e), testo = [...e.childNodes].some((n) => n.nodeType == 3 && n.data.trim()); if (!testo) continue;
+        if (parseFloat(c.fontSize) < 13) male.push("piccolo " + c.fontSize + " " + e.textContent.trim().slice(0, 24)); if (e.scrollWidth > e.clientWidth + 2 && c.display != "inline" && c.overflowX != "auto" && c.textOverflow != "ellipsis") male.push("largo " + e.textContent.trim().slice(0, 30));
+        const k = e.closest(".corpo"); if (k) { const q = k.getBoundingClientRect(); if (z.right > q.right + 2 && !e.closest(".et,.scorri")) male.push("fuori " + e.textContent.trim().slice(0, 30)); } }
+      return { nome, male };
+    });
+    for (const m of s.male) difetti.add(s.nome + ": " + m);
+    if (!viste[s.nome]) { viste[s.nome] = 1; if (foto) { await p.waitForTimeout(260); await p.screenshot({ path: `${foto}/${String(Object.keys(viste).length).padStart(3, "0")} ${s.nome.replace(/[^\p{L}\d ]/gu, "").slice(0, 40)}.png` }).catch(() => {}); } } else viste[s.nome]++;
+    const x = await p.evaluate(([a, c, d]) => {
+      const vero = (e) => !e.disabled && e.offsetParent !== null && !/Copia la|Riprendi questa|Cancella|rotazione/.test(e.textContent), f = [...document.querySelectorAll(".plancia")].at(-1) ?? document.body, l = [...f.querySelectorAll("button, g[role=button]")].filter((e) => e.tagName == "g" || vero(e)), piede = [...f.querySelectorAll("footer button")].filter(vero), barra = [...document.querySelectorAll("header .ottone, header nav button, .striscia button")].filter((e) => e.tagName == "BUTTON" && vero(e)), avanti = document.querySelector("header button.ottone");
+      let e = a < 0.3 && avanti ? avanti : a < 0.62 && piede.length ? piede[0] : a < 0.68 && barra.length ? barra[Math.floor(c * barra.length)] : l[Math.floor(c * l.length)] ?? barra[0]; if (!e) return "niente"; const q = e.textContent.trim().slice(0, 30); e.dispatchEvent(new MouseEvent("click", { bubbles: true })); return q;
+    }, [caso(), caso(), caso()]);
+    tocchi++; const io = s.nome + "|" + x; fermo = io == prima ? fermo + 1 : 0; prima = io; if (fermo > 40) { errori.push("fermo su " + io); break; } await p.waitForTimeout(10);
   }
-  console.log("seme", seme, "mesi", mesi, "schermate", Object.keys(visti).length, "troppo larghe", JSON.stringify(larghi), "errori", [...new Set(errori)].slice(0, 8)); await b.close();
+  const s = await p.evaluate(() => { const s = JSON.parse(localStorage.getItem("legislatura-8") || "{}"); return `mese ${s.mese}, ${s.ruolo}, legislatura ${s.legislatura}, ${JSON.stringify(s).length} caratteri`; });
+  console.log(`${tocchi} tocchi, ${Object.keys(viste).length} schermate, ${s}`); if (difetti.size) console.log([...difetti].slice(0, 40).join("\n")); if (errori.length) { console.log("ERRORI", errori.slice(0, 2)); process.exitCode = 1; } await b.close();
 })();
