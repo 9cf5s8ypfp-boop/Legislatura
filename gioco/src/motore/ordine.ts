@@ -95,7 +95,7 @@ const calcola = (S: Stato): Livello => { const d = democrazia(S), ora = livello(
 let veri: Set<string> | undefined;
 export const eReale = (nome: string) => (veri ??= new Set([...Object.values(EREDI).flat(), ...Object.values(PERSONE).flat().map((x) => x.nome)])).has(nome);
 export const inventato = (p?: Partito) => !!p && p.nato > -99 && !p.storico && !eReale(p.leader);
-const SCALA = ["emergenza", "informazioneunica", "giudicigoverno", "acerbo", "guardia", "pienipoteri", "scioglimentopartiti", "partitounico"], SCALA_ROSSA = ["emergenza", "grandinazionalizzazioni", "informazioneunica", "giudicigoverno", "pianificazione", "consigli", "pienipoteri", "partitounico"];
+const SCALA = ["emergenza", "informazioneunica", "giudicigoverno", "acerbo", "guardia", "pienipoteri", "scioglimentopartiti", "partitounico"], SCALA_ROSSA = ["emergenza", "grandinazionalizzazioni", "informazioneunica", "giudicigoverno", "pianificazione", "consigli", "pienipoteri", "scioglimentopartiti", "partitounico"];
 export function svolteAperte(S: Stato, p: Partito, margine = 4): string[] { return (p.pos.e < -6 ? SCALA_ROSSA : SCALA).filter((l) => !S.vigore.some((v) => v.legge == l) && !S.iter.some((i) => i.legge == l) && !S.bocciate.some((b) => b.legge == l && S.mese - b.mese < 14) && LEGGI[l]!.pre.every((x) => (x.t == "legge" ? S.vigore.some((v) => v.legge == x.k) : x.t == "clima" ? clima(S) >= x.v - margine : true))); }
 export const prossimaSvolta = (S: Stato, p: Partito): string | undefined => svolteAperte(S, p)[0];
 
