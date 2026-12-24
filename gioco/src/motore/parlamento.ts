@@ -52,7 +52,8 @@ export function favore(S: Stato, p: Partito, it: Iter): { v: number; ala: number
   else if (dentro && it.autore == "governo" && S.ruolo != "governo") m.push({ testo: crepa(S, p.id) > 45 ? "È nella maggioranza, ma controvoglia" : "È nella maggioranza", v: 1.15 - (crepa(S, p.id) - 25) * 0.035 });
   else if (dentro) m.push({ testo: "È nella maggioranza", v: 0.55 + (p.fiducia - 50) * 0.04 });
   else m.push({ testo: "È all’opposizione", v: -3.3 - (S.correnti.polar - 57) * 0.03 - (S.fronte - 50) * 0.012 });
-  const idea = accordo(p, L, it), mai = p.idea.mai.includes(L.id) && !it.abroga;
+  /* a sinistra le stesse rotture si presentano in nome del popolo: chi crede nell'uguaglianza ci mette più tempo a riconoscerle */
+  const popolo = !!L.svolta && !it.abroga && S.partiti[autore]!.pos.e < -6 && p.pos.e < -2 ? 0.4 : 1, idea = accordo(p, L, it) * popolo, mai = p.idea.mai.includes(L.id) && !it.abroga;
   if (Math.abs(idea) > 0.1) m.push({ testo: mai ? "Per lui è una linea rossa" : p.idea.vuole.includes(L.id) && !it.abroga ? "È una sua battaglia" : perche(p, scala(L.assi, segno), idea < 0), v: idea * (suo ? (idea < 0 ? 0.95 : 0.5) : dentro || idea < 0 ? 1 : 0.7) });
   let t = 0; for (const k of p.temi) t += (L.effetti[k as Voce] ?? 0) * segno;
   if (Math.abs(t) > 1) m.push({ testo: t > 0 ? "Aiuta un tema a cui tiene" : "Peggiora un tema a cui tiene", v: tra(t * 0.09, -1.3, 1.1) });
@@ -66,7 +67,7 @@ export function favore(S: Stato, p: Partito, it: Iter): { v: number; ala: number
   /* Un alleato d'accordo con la legge non la affossa: segnala il problema, ma resta. Chi è già contrario ne approfitta. */
   const mn = mancanti(S, it), soldi = mn.some((x) => x.chiave == "soldi");
   if (mn.length) m.push({ testo: soldi ? "Mancano i soldi" + (mn.length > 1 ? mn.length == 2 ? " e un’altra condizione" : ` e altre ${mn.length - 1} condizioni` : "") : mn.length == 1 ? "Manca una precondizione" : `Mancano ${mn.length} precondizioni`, v: -(mn.length * (idea > 0.6 ? 1 : dentro ? 1.5 : 1.2) + (soldi ? 1 : 0)) });
-  if (L.svolta && !it.abroga) { const paura = L.svolta * tra(1 - (clima(S) - 48) / 45, 0.4, 1) * (suo ? 0.7 : p.nato > -99 && p.antisistema ? 0.5 : dentro ? 1.25 : 1.6); m.push({ testo: "Teme per le garanzie democratiche", v: -paura }); }
+  if (L.svolta && !it.abroga) { const paura = L.svolta * tra(1 - (clima(S) - 48) / 36, 0.12, 1) * (suo ? 0.7 : p.nato > -99 && p.antisistema ? 0.5 : dentro ? 1.25 : 1.6); m.push({ testo: "Teme per le garanzie democratiche", v: -paura }); }
   const ratifica = dentro && S.ordine ? Math.max(0, 48 - S.ordine.g.camere) * 0.09 : 0; if (ratifica > 0.2) m.push({ testo: "Un Parlamento debole ratifica", v: ratifica });
   const fretta = it.autore == "io" && dentro && !it.abroga ? affanno(S) : 0; if (fretta > 0) m.push({ testo: "Troppe riforme insieme", v: -Math.min(2.4, fretta * 0.35) });
   /* il patto firmato alla nascita del governo vale anche in aula */
@@ -79,7 +80,7 @@ export function favore(S: Stato, p: Partito, it: Iter): { v: number; ala: number
   if (it.fiducia) m.push({ testo: dentro ? "C’è la fiducia: chi vota no fa cadere il governo" : "C’è la fiducia", v: dentro ? (mai ? 1.2 : 2.1) : -1.6 });
   const v = somma(m.map((x) => x.v)), pos = { ...p.pos }; for (const a in p.idea.ala[2]) pos[a as Asse] = tra(pos[a as Asse] + p.idea.ala[2][a as Asse]!, -10, 10);
   /* l'ala interna vota con le proprie idee; più il partito è unito, più si allinea */
-  const d = accordo(p, L, it, pos) - idea; return { v, ala: v + d * (suo ? 0.7 : 1) * tra((100 - p.unita) / 45, 0.25, 1.4), idea, motivi: m };
+  const d = accordo(p, L, it, pos) * popolo - idea; return { v, ala: v + d * (suo ? 0.7 : 1) * tra((100 - p.unita) / 45, 0.25, 1.4), idea, motivi: m };
 }
 /** Il tuo partito, quando hai scelto di astenerti su una legge di chi governa. */
 const siAstiene = (S: Stato, p: Partito, it: Iter) => it.autore == "governo" && p.id == S.io.partito && S.contro?.linee[it.legge]?.l == "astensione";

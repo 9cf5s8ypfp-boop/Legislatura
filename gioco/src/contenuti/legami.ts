@@ -119,6 +119,13 @@ export const LEGAMI: Legame[] = R([
   ["fiducia", "rabbia", -0.42, 0, "la sfiducia diventa rabbia"],
   ["fiducia", "nascite", 0.06, 8, "chi crede nel futuro fa figli"],
   ["fiducia", "quirinale", 0.06, 1, "le istituzioni si rafforzano a vicenda"],
+  /* la protesta non ha un solo colore: c'è quella di chi lavora e quella di chi ha un'officina, una licenza, una paura */
+  ["industria", "rabbia", -0.2, 2, "una fabbrica che chiude spegne un’intera provincia"],
+  ["industria", "fiducia", 0.14, 3, "dove c’è lavoro lo Stato sembra più vicino"],
+  ["imprese", "rabbia", -0.2, 1, "artigiani e partite Iva si sentono spremuti"],
+  ["imprese", "conflitto", -0.2, 1, "agricoltori, tassisti e commercianti bloccano le strade"],
+  ["identita", "rabbia", 0.28, 1, "chi vede cambiare il quartiere pensa che nessuno lo ascolti"],
+  ["sicurezza", "rabbia", -0.2, 1, "chi ha paura la sera se la prende con tutti"],
   ["rabbia", "fiducia", -0.16, 3, "chi è arrabbiato smette di credere anche a ciò che funziona"],
   ["rabbia", "polar", 0.26, 1, "chi si sente tradito cerca un nemico"],
   ["rabbia", "stampa", -0.1, 1, "si crede più a un video che a un giornale"],
