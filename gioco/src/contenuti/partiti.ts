@@ -29,25 +29,25 @@ export const NUOVI: Record<"sinistra" | "centro" | "destra" | "civico", string[]
 };
 export const COLORI_NUOVI = ["#8a5a9e", "#b8562f", "#4a8f8f", "#a3a02f", "#6b6f7a", "#c96f7a", "#3f6b4f", "#92643b"];
 
-/** Premier che si possono scegliere all'inizio. */
-export interface Protagonista { nome: string; partito: string; profilo: string; parte: "governo" | "opposizione" | "libero"; numero?: number }
+/** I leader che si possono scegliere all'inizio. */
+export interface Protagonista { nome: string; partito: string; profilo: string; numero?: number }
 export const PROTAGONISTI: Protagonista[] = [
-  { nome: "Elly Schlein", partito: "pd", parte: "libero", profilo: "Sanità pubblica, salario minimo e diritti. Deve tenere insieme pacifisti ed europeisti." },
-  { nome: "Giuseppe Conte", partito: "m5", parte: "libero", numero: 2, profilo: "Redditi, legalità e no al riarmo. Ha già guidato due governi." },
-  { nome: "Nicola Fratoianni", partito: "av", parte: "libero", profilo: "La sinistra più radicale a Palazzo Chigi, con pochi seggi propri." },
-  { nome: "Riccardo Magi", partito: "pe", parte: "libero", profilo: "Diritti ed Europa federale. Un premier con sei deputati." },
-  { nome: "Matteo Renzi", partito: "iv", parte: "libero", numero: 1, profilo: "Riforme e crescita dal centro. Gli alleati lo aspettano al varco." },
-  { nome: "Giorgia Meloni", partito: "fdi", parte: "libero", numero: 1, profilo: "Ordine, natalità, alleanza atlantica. Il partito più grande del Paese." },
-  { nome: "Antonio Tajani", partito: "fi", parte: "libero", profilo: "Meno tasse, più Europa. Moderato in una coalizione che non lo è." },
-  { nome: "Matteo Salvini", partito: "le", parte: "libero", profilo: "Autonomia, confini e pensioni. In rotta con Bruxelles." },
-  { nome: "Roberto Vannacci", partito: "fn", parte: "opposizione", profilo: "Fuori dai due poli, contro tutti. Per governare serve prima un alleato." },
-  { nome: "Carlo Calenda", partito: "az", parte: "opposizione", profilo: "Industria, energia e difesa europea. Il centro come ago della bilancia." },
+  { nome: "Elly Schlein", partito: "pd", profilo: "Sanità pubblica, salario minimo e diritti. Deve tenere insieme pacifisti ed europeisti." },
+  { nome: "Giuseppe Conte", partito: "m5", numero: 2, profilo: "Redditi, legalità e no al riarmo. Ha già guidato due governi." },
+  { nome: "Nicola Fratoianni", partito: "av", profilo: "La sinistra più radicale della coalizione, con pochi seggi propri." },
+  { nome: "Riccardo Magi", partito: "pe", profilo: "Diritti ed Europa federale. Dentro una coalizione molto più grande di lui." },
+  { nome: "Matteo Renzi", partito: "iv", numero: 1, profilo: "Riforme e crescita dal centro. Gli alleati lo aspettano al varco." },
+  { nome: "Giorgia Meloni", partito: "fdi", numero: 1, profilo: "Ordine, natalità, alleanza atlantica. Il partito più grande del Paese." },
+  { nome: "Antonio Tajani", partito: "fi", profilo: "Meno tasse, più Europa. Moderato in una coalizione che non lo è." },
+  { nome: "Matteo Salvini", partito: "le", profilo: "Autonomia, confini e pensioni. In rotta con Bruxelles." },
+  { nome: "Roberto Vannacci", partito: "fn", profilo: "Fuori dai due poli, contro tutti. Per governare serve prima un alleato." },
+  { nome: "Carlo Calenda", partito: "az", profilo: "Industria, energia e difesa europea. Il centro come ago della bilancia." },
 ];
 
-/** Seggi all'inizio, secondo chi ha vinto le elezioni del 2027. Ipotesi di gioco. */
-export const SEGGI: Record<"cl" | "cd", { camera: Record<string, number>; senato: Record<string, number> }> = {
-  cl: { camera: { pd: 109, m5: 68, av: 33, iv: 8, pe: 6, fdi: 101, fi: 26, le: 22, nm: 3, fn: 17, az: 7 }, senato: { pd: 56, m5: 35, av: 17, iv: 3, pe: 2, fdi: 49, fi: 13, le: 11, nm: 1, fn: 10, az: 3 } },
-  cd: { camera: { fdi: 145, fi: 39, le: 32, nm: 6, pd: 80, m5: 50, av: 24, iv: 5, pe: 3, fn: 11, az: 5 }, senato: { fdi: 74, fi: 19, le: 16, nm: 2, pd: 41, m5: 25, av: 12, iv: 2, pe: 1, fn: 6, az: 2 } },
+/** Le Camere uscenti, com'erano a dicembre 2026. I pochi seggi delle liste locali non sono contati. */
+export const USCENTI: Record<"camera" | "senato", Record<string, number>> = {
+  camera: { fdi: 116, pd: 71, le: 57, fi: 54, m5: 48, av: 10, az: 10, fn: 9, iv: 7, nm: 7, pe: 2 },
+  senato: { fdi: 63, pd: 36, le: 29, m5: 26, fi: 20, iv: 8, av: 3, nm: 3, az: 2 },
 };
 export const QUIRINALE: [string, string, number][] = [
   ["Pier Ferdinando Casini", "c", 1955], ["Marta Cartabia", "c", 1963], ["Fabio Panetta", "c", 1959], ["Elisabetta Belloni", "c", 1958], ["Elena Cattaneo", "c", 1962],

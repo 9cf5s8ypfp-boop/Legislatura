@@ -8,10 +8,10 @@ import { consigliaCopertura, impedimento, mancanti, prezzo } from "../src/motore
 import { bilancioDiOggi, presenta, prevede } from "../src/motore/manovra";
 import { accordo, passera } from "../src/motore/parlamento";
 import { agisciAlleato, azioniAlleato, giocaMossa, mosse } from "../src/motore/politica";
-import { avanti } from "../src/motore/partita";
+import { avanti, nuovaPartita } from "../src/motore/partita";
 import { campagna, congresso, opzioniGoverno, provaGoverno, rinuncia } from "../src/motore/tempo";
 import { rispondi, vicendaDi } from "../src/motore/vicende";
-import type { Stato, Voce } from "../src/motore/tipi";
+import type { Obiettivo, Stato, Voce } from "../src/motore/tipi";
 
 export type Stile = "nulla" | "caso" | "avventato" | "attento";
 export const diario: Record<string, number> = {};
@@ -44,4 +44,9 @@ export function mossa(S: Stato, st: Stile) {
     if (l[0]) { const it = l[0].it; if (st != "attento") { if (S.capitale >= prezzo(S, it)) inAula(S, it); } else S.iter.push(it); }
   }
 }
-export function gioca(S: Stato, st: Stile, mesi: number, dopo?: (S: Stato) => void) { while (S.mese < mesi) { mossa(S, st); avanti(S, 1); dopo?.(S); decidi(S, st); } return S; }
+/** Una partita già oltre il primo voto, con chi gioca al governo o all'opposizione: si prova finché le urne danno quel risultato. */
+export function dopoIlVoto(partito: string, ruolo: "governo" | "opposizione", seme: number, obiettivi: Obiettivo["voce"][] = []): Stato {
+  for (let i = 0; i < 80; i++) { const S = nuovaPartita({ partito, seme: seme + i * 1009, obiettivi }); decidi(S, "attento"); avanti(S); decidi(S, "attento"); if (S.ruolo == ruolo && S.governo.dal == S.mese) return S; }
+  throw new Error(`${partito} non arriva mai: ${ruolo}`);
+}
+export function gioca(S: Stato, st: Stile, mesi: number, dopo?: (S: Stato) => void) { decidi(S, st); while (S.mese < mesi) { mossa(S, st); avanti(S, 1); dopo?.(S); decidi(S, st); } return S; }

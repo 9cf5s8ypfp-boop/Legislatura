@@ -1,4 +1,4 @@
-# Legislatura 8.0
+# Legislatura
 
 Simulatore politico nazionale. Tutto il gioco sta in un file html che funziona senza internet.
 

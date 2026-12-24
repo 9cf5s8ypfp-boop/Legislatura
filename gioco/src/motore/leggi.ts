@@ -85,6 +85,7 @@ export const attivaLegge = (S: Stato, id: string) => S.vigore.find((v) => v.legg
 /** Perché una legge non si può nemmeno presentare: solo ostacoli di fatto. */
 export function impedimento(S: Stato, id: string, abroga = false): string {
   const L = LEGGI[id]!;
+  if (S.mese >= S.scadenza) return "Le Camere sono sciolte: prima si vota";
   if (abroga) return attivaLegge(S, id) ? (S.iter.some((i) => i.legge == id) ? "È già in Parlamento" : "") : "Non è in vigore";
   if (S.iter.some((i) => i.legge == id)) return "È già in Parlamento";
   if (attivaLegge(S, id)) return "È già in vigore";

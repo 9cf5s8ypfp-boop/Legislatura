@@ -155,8 +155,19 @@ export function media(S: Stato, ps: string[]) {
   for (const p of ps) for (const a in o) o[a as Asse] += (S.partiti[p]!.pos[a as Asse] * S.partiti[p]!.camera) / t;
   return o;
 }
+/** Chi si è presentato unito e ha vinto governa insieme: la coalizione con i numeri appena dopo il voto, senza chi ha un veto. */
+export function coalizioneVincente(S: Stato): string[] | null {
+  if (S.mese != S.inizioLeg || S.governo.dal == S.mese) return null;
+  for (const polo of new Set(Object.values(S.partiti).map((p) => p.polo).filter(Boolean))) {
+    const tutti = Object.values(S.partiti).filter((p) => p.polo == polo && p.camera > 0).sort((a, b) => b.camera - a.camera).map((p) => p.id); if (!haMaggioranza(S, tutti)) continue;
+    const l: string[] = []; for (const p of tutti) if (l.every((x) => !incompatibili(S, x, p))) l.push(p);
+    return haMaggioranza(S, l) ? l : tutti;
+  }
+  return null;
+}
 /** Il Quirinale prova a formare un governo senza chi gioca alla guida. Falso: si torna al voto. */
 export function governoAutomatico(S: Stato): boolean {
+  const v = coalizioneVincente(S); if (v) { const altri = v.filter((p) => p != S.io.partito); insedia(S, v, S.partiti[altri[0] ?? v[0]!]!.leader); return true; }
   const m = maggioranze(S).filter((x) => x.valore > 1.5 && !x.partiti.includes(S.io.partito));
   if (m[0]) { const x = m[0], grande = x.partiti.reduce((a, b) => (S.partiti[a]!.camera > S.partiti[b]!.camera ? a : b)); const guida = grande == S.io.partito && x.partiti.length > 1 ? x.partiti.filter((p) => p != grande).reduce((a, b) => (S.partiti[a]!.camera > S.partiti[b]!.camera ? a : b)) : grande; insedia(S, x.partiti, S.partiti[guida]!.leader); return true; }
   return false;
@@ -174,6 +185,8 @@ export function governoMinoranza(S: Stato): boolean {
   if (!m.length) return false; const g = m.reduce((a, b) => (S.partiti[a]!.camera > S.partiti[b]!.camera ? a : b)); insedia(S, m, S.partiti[g]!.leader); fatto(S, "minoranza", 8, { gov: S.governo.nome, n: seggi(S, m, "camera") }); return true;
 }
 /** Anticipa il voto. */
+/** Prima del voto non c'è un Parlamento che possa lavorare. */
+export const camereSciolte = (S: Stato) => S.mese >= S.scadenza;
 export function scioglie(S: Stato, fra = 3) { S.scadenza = S.mese + fra; fatto(S, "scioglimento", 10, { m: fra }); nota(S, "Il Presidente scioglie le Camere: si torna al voto."); }
 
 /* ---------- Un governo guidato da altri ---------- */
@@ -290,8 +303,8 @@ export function mosse(S: Stato): Azione[] {
   return [
     { id: "piazza", nome: "Porta il tema in piazza", cosa: `Oggi il punto debole del governo è: ${VOCI[peggio].nome.toLowerCase()}. Rende solo se il Paese sente davvero il problema.`, costo: 12, no: gia("piazza", 4) },
     { id: "proposta", nome: "Presenta una proposta alternativa", cosa: "Scegli una legge dal catalogo: entra nel programma. Al governo la dovrai mantenere.", costo: 8, no: gia("proposta", 3) ?? (S.programma.length > 5 ? "Il programma ha già sei proposte" : undefined) },
-    { id: "sfiducia", nome: "Mozione di sfiducia", cosa: "Se la maggioranza è spaccata il governo cade. Se fallisce, lo rafforzi.", costo: 16, no: gia("sfiducia", 9) },
-    { id: "dialogo", nome: "Vota una legge utile al Paese", cosa: "Il Quirinale e i moderati apprezzano. I tuoi alleati più duri meno.", costo: 5, no: gia("dialogo", 5) },
+    { id: "sfiducia", nome: "Mozione di sfiducia", cosa: "Se la maggioranza è spaccata il governo cade. Se fallisce, lo rafforzi.", costo: 16, no: camereSciolte(S) ? "Le Camere sono sciolte" : gia("sfiducia", 9) },
+    { id: "dialogo", nome: "Vota una legge utile al Paese", cosa: "Il Quirinale e i moderati apprezzano. I tuoi alleati più duri meno.", costo: 5, no: camereSciolte(S) ? "Le Camere sono sciolte" : gia("dialogo", 5) },
     { id: "territori", nome: "Gira i territori", cosa: "Rafforza il partito e la tua guida. Lento ma sicuro.", costo: 8, no: gia("territori", 3) },
     { id: "firme", nome: "Raccogli firme per un referendum", cosa: "Servono 500 mila firme e poi metà degli elettori alle urne.", costo: 14, no: S.firme ? "Una raccolta è già in corso" : !firme.length ? "Il governo non ha leggi da sottoporre a referendum" : undefined },
   ];

@@ -1,27 +1,27 @@
 <script lang="ts">
   import { VOCI } from "../contenuti/paese"; import { LEGGI } from "../contenuti/leggi";
-  import { avanti, data } from "../motore/partita"; import { blocchi, intenzioni } from "../motore/elezioni"; import { consenso, passera } from "../motore/parlamento"; import { NODI, ORDINE, scarto, valore, influenze } from "../motore/rete"; import { capo, puntoDebole } from "../motore/opposizione"; import { nomeIter } from "../motore/iter"; import { mosse, giocaMossa } from "../motore/politica"; import { progresso } from "../motore/tempo";
+  import { avanti, data } from "../motore/partita"; import { blocchi, intenzioni } from "../motore/elezioni"; import { consenso, passera } from "../motore/parlamento"; import { NODI, ORDINE, scarto, valore, influenze } from "../motore/rete"; import { capo, puntoDebole } from "../motore/opposizione"; import { nomeIter } from "../motore/iter"; import { camereSciolte, mosse, giocaMossa } from "../motore/politica"; import { progresso } from "../motore/tempo";
   import { apri, fai, G, num, segno, stato, vai } from "./gioco.svelte"; import Perche from "./parti/Perche.svelte"; import ScegliLegge from "./parti/ScegliLegge.svelte";
-  const S = $derived(stato()), gov = $derived(S.ruolo == "governo"), io = $derived(S.partiti[S.io.partito]!), c = $derived(consenso(S)), q = $derived(intenzioni(S)), bl = $derived(blocchi(S, q)), mio = $derived(bl.find((b) => b.partiti.includes(io.id))!), altro = $derived(bl.find((b) => b != mio)!), prima = $derived(S.storia.at(-7)), restano = $derived(S.scadenza - S.mese);
+  const S = $derived(stato()), gov = $derived(S.ruolo == "governo"), io = $derived(S.partiti[S.io.partito]!), c = $derived(consenso(S)), q = $derived(intenzioni(S)), bl = $derived(blocchi(S, q)), mio = $derived(bl.find((b) => b.partiti.includes(io.id))!), altro = $derived(bl.find((b) => b != mio)!), prima = $derived(S.storia.at(-7)), restano = $derived(S.scadenza - S.mese), urne = $derived(camereSciolte(S));
   const allarmi = $derived.by(() => { const f = influenze(S); return ORDINE.filter((k) => NODI[k].famiglia != "gruppo" && NODI[k].bene != 0).map((k) => ({ k, v: scarto(S, k) * NODI[k].bene })).filter((x) => x.v < -3).sort((a, b) => a.v * (1 + f[a.k] * 0.3) - b.v * (1 + f[b.k] * 0.3)).slice(0, 4); });
   const mie = $derived(S.iter.filter((i) => i.autore == "io")), rivale = $derived(gov ? capo(S) : S.partiti[S.governo.partiti[0]!]); let scelta = $state<"" | "proposta" | "firme">("");
   const FASI: Record<string, string> = { cantiere: "In preparazione", commissione: "In commissione", camera: "Alla Camera", senato: "Al Senato", camera2: "Seconda lettura alla Camera", senato2: "Seconda lettura al Senato", referendum: "Verso il referendum" };
   const fa = (id: string) => (id == "proposta" || id == "firme" ? (scelta = id) : fai((S) => giocaMossa(S, id)));
 </script>
-<header class="riga"><div class="cresce"><h1 class="data">{data(S.mese)}</h1><p class="poco muto">{gov ? `Governo ${S.governo.nome}` : `All’opposizione del governo ${S.governo.nome}`}, si vota tra {restano} {restano == 1 ? "mese" : "mesi"}</p></div><button class="bs" onclick={() => apri({ t: "menu" })}>Menu</button></header>
+<header class="riga"><div class="cresce"><h1 class="data">{data(S.mese)}</h1><p class="poco muto">{urne ? `Governo ${S.governo.nome} uscente, si vota questo mese` : (gov ? `Governo ${S.governo.nome}` : `${S.governo.partiti.includes(io.id) ? "Nella maggioranza" : "All’opposizione"} del governo ${S.governo.nome}`) + `, si vota tra ${restano} ${restano == 1 ? "mese" : "mesi"}`}</p></div><button class="bs" onclick={() => apri({ t: "menu" })}>Menu</button></header>
 <section class="cifre">
   <button onclick={() => vai("paese", "gruppi")}><small>Consenso{gov ? "" : " del governo"}</small><b class="num">{num(c)}</b>{#if prima}<span class="num {c - prima.c >= 0 == gov ? 'si' : 'no'}">{segno(c - prima.c, 1)} in sei mesi</span>{/if}</button>
   <button onclick={() => vai("parlamento", "sondaggi")}><small>Se si votasse oggi</small><b class="num">{num(mio.voti, 1)}<i>%</i></b><span class="num">{mio.partiti.length > 1 ? "voi" : "il tuo partito"}, contro {num(altro.voti, 1)}</span></button>
   <button onclick={() => vai("paese", "conti")}><small>Spread</small><b class="num">{num(S.conti.spread)}</b><span class="num {S.conti.ultimoDeficit > 3 ? 'no' : ''}">deficit {num(S.conti.ultimoDeficit, 1)}%</span></button>
   <div><small>Forza politica</small><b class="num">{num(S.capitale)}</b><span class="barra"><i style:width="{S.capitale}%"></i></span></div>
 </section>
-<div class="avanti"><button class="b primo" onclick={() => fai((S) => { avanti(S); })}>Avanti</button></div>
+<div class="avanti"><button class="b primo" onclick={() => fai((S) => { avanti(S); })}>{urne ? "Vai alle urne" : "Avanti"}</button></div>
 <div class="due">
   <div class="pila larga">
     {#if gov}
       <section class="pila stretta"><div class="riga"><h2 class="cresce">Leggi in corso</h2><button class="testo-b" onclick={() => vai("leggi")}>Proponi una legge</button></div>
         {#if mie.length}<div class="lista">{#each mie as it}{@const p = passera(S, it)}<button onclick={() => apri({ t: "legge", id: it.legge, abroga: it.abroga })}><b>{nomeIter(it)}</b><div class="riga poco"><span class="muto cresce">{FASI[it.fase]}{it.ostacoli ? `, ostruzionismo: ${it.ostacoli} ${it.ostacoli > 1 ? "mesi persi" : "mese perso"}` : ""}</span>{#if it.fase != "referendum"}<b class="num {p > 0.7 ? 'si' : p > 0.4 ? 'att' : 'no'}">{num(p * 100)}% passa</b>{/if}</div></button>{/each}</div>
-        {:else}<p class="muto poco">Nessuna. Il Paese però non aspetta: guarda qui sotto che cosa si muove.</p>{/if}</section>
+        {:else}<p class="muto poco">{urne ? "Le Camere sono sciolte. Le tue leggi arriveranno dopo il voto, se avrai i numeri." : "Nessuna. Il Paese però non aspetta: guarda qui sotto che cosa si muove."}</p>{/if}</section>
     {:else}
       <section class="pila stretta"><h2>Le tue mosse</h2><div class="lista">{#each mosse(S) as m}<button disabled={!!m.no || m.costo > S.capitale} onclick={() => fa(m.id)}><div class="riga"><b class="cresce">{m.nome}</b><span class="num poco">forza {m.costo}</span></div><p class="poco muto">{m.no ?? (m.costo > S.capitale ? "Non hai abbastanza forza politica" : m.cosa)}</p></button>{/each}</div>{#if S.programma.length}<p class="poco">Nel programma: {S.programma.map((l) => LEGGI[l]!.nome).join("; ")}.</p>{/if}</section>
     {/if}
