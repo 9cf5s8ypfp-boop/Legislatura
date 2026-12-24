@@ -17,7 +17,7 @@ import { unitaDaFazioni } from "./fazioni";
 import { lasciaRicordo } from "./fatica";
 import { clima, inventato, ordineDi, prossimaSvolta, spingiOrdine } from "./ordine";
 import { nuovoIter } from "./iter";
-import { progettoAltrui } from "./leggi";
+import { entraInVigore, progettoAltrui } from "./leggi";
 import { umoreLinee } from "./dossier";
 import { STORICI, type Storico } from "../contenuti/storici";
 import type { Area, Asse, Assi, Fatto, Governo, Gruppo, Iter, Legge, Ministro, Momento, Partito, Stato, Voce } from "./tipi";
@@ -171,6 +171,7 @@ export function insedia(S: Stato, partiti: string[], premier: string, tecnico = 
   const g: Governo = { nome: nomeGoverno(S, premier), premier, partiti: ord, dal: S.mese, tecnico, avvio: consenso(S) };
   lasciaRicordo(S, S.governo);
   S.potere = !tecnico && !S.governo.tecnico && ord.includes(S.governo.partiti[0]!) ? Math.min(S.mese, S.potere + 14) : S.mese;
+  if (S.mese - S.inizioLeg < 8 || S.mese == S.inizioLeg) S.usati.stalli = tecnico ? (S.usati.stalli ?? 0) + 1 : 0;
   S.governo = g; S.ruolo = !tecnico && partiti.includes(S.io.partito) && S.partiti[S.io.partito]!.leader == premier ? "governo" : "opposizione";
   for (const p of Object.values(S.partiti)) { p.ultimatum = undefined; p.richiesta = undefined; }
   formaSquadra(S); S.iter = S.iter.filter((i) => i.fase != "cantiere");
@@ -238,6 +239,11 @@ export function governoAltrui(S: Stato) {
     const c = S.vigore.filter((v) => v.autore == "io" && !LEGGI[v.legge]!.costituzionale && !LEGGI[v.legge]!.sistema && vicinanza(pos, LEGGI[v.legge]!.assi) < -1.2);
     if (c.length) { const v = pesca(S, c); S.vigore = S.vigore.filter((x) => x != v); fatto(S, "cancellata", 8, { legge: LEGGI[v.legge]!.nome, gov: g.nome }); nota(S, `Il governo ${g.nome} cancella «${LEGGI[v.legge]!.nome}».`); }
   }
+  /* due Parlamenti di fila senza maggioranza: i partiti cambiano le regole per tornare a vincere */
+  if (g.tecnico && eta > 5 && (S.usati.stalli ?? 0) >= 2 && caso(S) < 0.09 && !S.regole.length) {
+    const id = pescaPesata(S, Object.values(LEGGI).filter((L) => L.sistema && L.sistema != S.sistema && ["sindaco", "doppioturno", "mattarellum"].includes(L.sistema)).map((L) => [L.sistema == "sindaco" ? 3 : 2, L] as const));
+    if (id) { S.vigore = S.vigore.filter((v) => !LEGGI[v.legge]!.sistema); entraInVigore(S, progettoAltrui(S, id.id, pos), 1); S.sistema = id.sistema!; S.usati.stalli = 0; fatto(S, "riforma_voto", 9, { legge: id.nome, gov: g.nome }); nota(S, `Nuova legge elettorale: ${id.nome}.`); S.coda.push({ t: "avviso", titolo: "Si cambia il modo di votare", testo: `Due Parlamenti di fila senza una maggioranza: i partiti approvano «${id.nome}». ${id.cosa ?? ""} Cambia chi conviene avere alleato, e dove.` }); }
+  }
   /* la tenuta di una maggioranza altrui */
   const rischio = 0.002 + Math.max(0, 40 - consenso(S)) * 0.0013 + (haMaggioranza(S) ? 0 : 0.035) + Math.max(0, S.conti.spread - 250) * 0.0002 + (g.partiti.length > 4 ? 0.003 : 0) + (g.tecnico ? 0.012 + Math.max(0, eta - 14) * 0.02 : 0) + scossa(S);
   if (eta > 7 && S.scadenza - S.mese > 5 && caso(S) < rischio) cade(S, g.tecnico ? "Il governo tecnico ha finito il suo compito e i partiti si sfilano." : "Gli alleati non si parlano più da settimane.");
@@ -278,8 +284,21 @@ export function muoviPartiti(S: Stato) {
   /* i piccoli vicini tra loro si uniscono: coalizioni popolari, anche sotto il 3% */
   const soli = vivi.filter((p) => !p.polo && p.id != S.io.partito && q[p.id]! < 7);
   for (const a of soli) for (const b of soli) if (a.id < b.id && !a.polo && !b.polo && !a.idea.maiCon.includes(b.id) && !b.idea.maiCon.includes(a.id) && distanza(a.pos, b.pos) < 3.6 && caso(S) < 0.02 + (S.scadenza - S.mese < 14 ? 0.08 : 0)) { a.polo = b.polo = "fronte:" + a.id; fatto(S, "fronte", 7, { a: a.nome, b: b.nome, idea: a.idea.corrente.toLowerCase() }); nota(S, `${a.nome} e ${b.nome} si alleano.`); }
+  ricompone(S, vivi, q);
   /* chi non ha voti né seggi si scioglie */
   for (const p of vivi) if (p.id != S.io.partito && q[p.id]! < 0.55 && !p.camera && S.mese - p.nato > 24 && caso(S) < 0.05) { delete S.partiti[p.id]; fatto(S, "sciolto", 3, { p: p.nome }); }
+}
+/** Quando il voto si avvicina la legge elettorale premia chi sta insieme: i pezzi sparsi tornano verso il blocco più vicino. */
+function ricompone(S: Stato, vivi: Partito[], q: Record<string, number>) {
+  const manca = S.scadenza - S.mese; if (manca > 14 || manca < 1) return; const u: Record<string, Partito[]> = {}; for (const p of vivi) if (S.partiti[p.id]) (u[p.polo ?? "solo:" + p.id] ??= []).push(p);
+  const peso = (l: Partito[]) => somma(l.map((p) => q[p.id] ?? 0)), l = Object.values(u).filter((x) => peso(x) > 1.2).sort((a, b) => peso(b) - peso(a)), testa = (x: Partito[]) => [...x].sort((a, b) => (q[b.id] ?? 0) - (q[a.id] ?? 0))[0]!;
+  /* chi sta in un piccolo fronte può anche tornare a casa da solo */
+  for (const x of [...l, ...l.filter((x) => x.length > 1 && peso(x) < 20 && !x.some((p) => p.id == S.io.partito)).flatMap((x) => x.map((p) => [p]))]) { const io = x.some((p) => p.id == S.io.partito); if (peso(x) > 34 || (io && x.length == 1) || caso(S) > 0.13) continue;
+    const vicini = l.filter((y) => y != x && peso(y) > 9 && !y.some((k) => x.includes(k)) && x.every((p) => y.every((k) => Math.min(q[k.id] ?? 0, q[p.id] ?? 0) < 2 || (!p.idea.maiCon.includes(k.id) && !k.idea.maiCon.includes(p.id))))).map((y) => ({ y, d: somma(y.map((k) => distanza(testa(x).pos, k.pos) * (q[k.id] ?? 0.1))) / (peso(y) || 1) + (S.partiti[testa(x).id]!.antisistema != testa(y).antisistema ? 1 : 0) })).filter((k) => k.d < 5.6).sort((a, b) => a.d - b.d)[0]; if (!vicini) continue;
+    const y = vicini.y, mia = [...x, ...y].some((p) => p.id == S.io.partito), entra = io ? y : x; if (mia && testa(entra).fiducia < 34) continue;
+    const polo = (io ? x[0]!.polo : y[0]!.polo) ?? (io ? y[0]!.polo : x[0]!.polo) ?? "polo:" + testa(y).id; for (const p of [...x, ...y]) p.polo = polo;
+    fatto(S, "ritorno_polo", mia ? 7 : 5, { p: testa(entra).nome, altro: testa(io ? x : y).nome, leader: testa(entra).leader }); if (mia) nota(S, `${testa(entra).nome} torna in coalizione prima del voto.`); return;
+  }
 }
 export function rinasce(S: Stato, x: Storico) {
   S.usati["storico:" + x.id] = S.mese; const f = Math.max(0, scarto(S, x.culla[0]) * x.culla[1]), guida = (x.guida ?? []).find((n) => anno(S) - (NATI[n] ?? 1965) < 76 && !Object.values(S.partiti).some((p) => p.leader == n));
