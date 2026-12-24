@@ -62,6 +62,13 @@ export function cambiaMinistro(S: Stato, a: Area, nome: string): string {
   nota(S, `${m.nome} è ministro al posto di ${v?.nome ?? "nessuno"}.`); return `${m.nome} giura al Quirinale.`;
 }
 /** Cede a un alleato il ministero in cui serve meno perdere competenze. */
+/** Mentre il governo nasce si può cambiare chiunque senza spendere: conta solo come finisce la divisione dei posti. */
+export const scambiaMinistro = (S: Stato, a: Area, nome: string): string => { const m = candidatiMinistro(S, a).find((x) => x.nome == nome); if (m) S.ministri[a] = m; return ""; };
+export function chiudiSquadra(S: Stato): string {
+  S.coda = S.coda.filter((x) => x.t != "squadra"); let t = `Il governo ${S.governo.nome} ha giurato.`; const q = spettano(S);
+  for (const id of S.governo.partiti) { const p = S.partiti[id], d = ministeriDi(S, id) - (q[id] ?? 0); if (!p || !d) continue; if (id == S.io.partito) p.unita = tra(p.unita + (d > 0 ? 1 : d * 2), 20, 96); else { p.fiducia = tra(p.fiducia + tra(d * 5, -16, 6), 2, 98); if (d < 0) t += ` ${p.nome} si aspettava di più.`; } }
+  return t;
+}
 export function cediMinistero(S: Stato, id: string): string {
   const l = MINISTERI.map(([a]) => a).filter((a) => S.ministri[a] && S.ministri[a]!.partito != id && candidatiMinistro(S, a).some((x) => x.partito == id)), a = l.sort((x, y) => (S.ministri[x]!.partito == S.io.partito ? 0 : 1) - (S.ministri[y]!.partito == S.io.partito ? 0 : 1))[0]; if (!a) return "Non ha nessuno da indicare.";
   const m = candidatiMinistro(S, a).filter((x) => x.partito == id).sort((x, y) => +y.adatto - +x.adatto)[0]!, p = S.partiti[id]!, v = S.partiti[S.ministri[a]!.partito]; S.ministri[a] = m; p.fiducia = tra(p.fiducia + 15, 0, 98); if (v) { if (v.id == S.io.partito) v.unita = tra(v.unita - 6, 20, 96); else v.fiducia = tra(v.fiducia - 9, 2, 98); }
@@ -254,7 +261,7 @@ export function muoviPartiti(S: Stato) {
     if (caso(S) < (forza - 3) * 0.0022 * (v > 65 ? 1.6 : 1) * tra(spazio / 2.5, 0.4, 2)) { nasceDa(S, c); break; }
   }
   /* di rado qualcuno rimette in piedi un partito della storia d'Italia */
-  if (vivi.length < 19) for (const x of STORICI) { if (S.partiti[x.id] || S.usati["storico:" + x.id]) continue; const f = scarto(S, x.culla[0]) * x.culla[1]; if (caso(S) < 0.00035 + Math.max(0, f) * 0.00022) { rinasce(S, x); break; } }
+  if (vivi.length < 19) for (const x of STORICI) { if (S.partiti[x.id] || S.usati["storico:" + x.id]) continue; const f = scarto(S, x.culla[0]) * x.culla[1]; if (caso(S) < 0.00003 + Math.max(0, f) * 0.000022) { rinasce(S, x); break; } }
   /* il divieto di ricostituire il partito fascista: XII disposizione finale e legge Scelba. Vale finché i giudici sono liberi */
   const nero = S.partiti.msi; if (nero && nero.id != S.io.partito && (S.ordine?.g.giudici ?? 70) > 40 && S.mese - nero.nato > 9 && caso(S) < 0.012 + Math.max(0, -nero.unita + 60) * 0.0003) sciogliePerLegge(S, nero);
   /* i piccoli vicini tra loro si uniscono: coalizioni popolari, anche sotto il 3% */

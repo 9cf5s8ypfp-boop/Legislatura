@@ -5,6 +5,6 @@
 </script>
 <figure>
   <figcaption class="poco"><span>{nome}</span> <b class="num">{it(valori.at(-1)?.v ?? 0)}{unita}</b> <span class="muto num">da {it(valori[0]?.v ?? 0)}, minimo {it(min)}, massimo {it(max)}</span></figcaption>
-  <svg viewBox="0 0 300 82" aria-hidden="true" preserveAspectRatio="none">{#if soglia !== undefined}<line x1="4" x2="296" y1={Y(soglia)} y2={Y(soglia)} stroke="var(--muto)" stroke-dasharray="3 4" vector-effect="non-scaling-stroke" />{/if}<polyline points={valori.map((x) => `${X(x.m)},${Y(x.v)}`).join(" ")} fill="none" stroke="var(--granata)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke" /></svg>
+  <svg viewBox="0 0 300 82" aria-hidden="true" preserveAspectRatio="none">{#if soglia !== undefined}<line x1="4" x2="296" y1={Y(soglia)} y2={Y(soglia)} stroke="var(--muto)" stroke-dasharray="3 4" vector-effect="non-scaling-stroke" />{/if}<polyline points={valori.map((x) => `${X(x.m)},${Y(x.v)}`).join(" ")} fill="none" stroke="var(--accento)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke" /></svg>
 </figure>
 <style> svg { width: 100%; height: 82px; display: block; } figcaption { display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; } </style>

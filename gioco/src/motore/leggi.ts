@@ -3,6 +3,7 @@ import { LEGGI } from "../contenuti/leggi";
 import { POTERI, VOCI, MINISTERI, GRUPPI } from "../contenuti/paese";
 import { tra } from "./caso";
 import { quadro, tenuta, tettoDeficit } from "./conti";
+import { superata } from "./eredita";
 import { FORZE } from "./paese";
 import { clima } from "./ordine";
 import { affanno } from "./fatica";
@@ -89,18 +90,22 @@ export function guadagnoPrep(S: Stato, chiave: string): number {
 }
 export const attivaLegge = (S: Stato, id: string) => S.vigore.find((v) => v.legge == id);
 /** Perché una legge non si può nemmeno presentare: solo ostacoli di fatto. */
-export function impedimento(S: Stato, id: string, abroga = false): string {
+export function impedimento(S: Stato, id: string, abroga = false, riscrivi = false): string {
   const L = LEGGI[id]!;
   if (S.mese >= S.scadenza) return "Le Camere sono sciolte: prima si vota";
   if (abroga) return attivaLegge(S, id) ? (S.iter.some((i) => i.legge == id) ? "È già in Parlamento" : "") : "Non è in vigore";
   if (S.iter.some((i) => i.legge == id)) return "È già in Parlamento";
-  if (attivaLegge(S, id)) return "È già in vigore";
+  if (attivaLegge(S, id) && !riscrivi) return "È già in vigore";
+  const finita = superata(S, id); if (finita) return finita;
+  const io = S.partiti[S.io.partito]!; if (S.ruolo != "governo" && !abroga && io.camera + io.senato == 0) return "Non hai eletti in Parlamento: puoi solo metterla nel programma";
+  if (S.ruolo != "governo" && S.iter.some((i) => i.autore == "io" && i.legge != id)) return "Hai già una proposta in Parlamento: chi è in minoranza ha poco spazio in calendario";
   if (L.sistema && L.sistema == S.sistema) return "È già il sistema in vigore";
   const b = S.bocciate.find((x) => x.legge == id && S.mese - x.mese < 10);
   if (b) return "Bocciata da poco: le Camere non la riesaminano prima di " + (10 - (S.mese - b.mese)) + " mesi";
   return "";
 }
-export const vieAmmesse = (L: Legge, abroga = false): Via[] => (L.costituzionale ? ["costituzionale"] : L.sistema || abroga ? ["ordinaria"] : L.taglia == 3 ? ["ordinaria", "delega"] : ["ordinaria", "decreto", "delega"]);
+/** Decreti e deleghe sono strumenti del governo: dall'opposizione resta il disegno di legge. */
+export const vieAmmesse = (L: Legge, abroga = false, gov = true): Via[] => (L.costituzionale ? ["costituzionale"] : L.sistema || abroga || !gov ? ["ordinaria"] : L.taglia == 3 ? ["ordinaria", "delega"] : ["ordinaria", "decreto", "delega"]);
 
 export function consigliaCopertura(S: Stato, id: string, forza: Forza): Copertura {
   const L = LEGGI[id]!, c = L.costo * FORZE[forza].costo; if (c <= 0.4) return "deficit";
@@ -112,7 +117,9 @@ export function entraInVigore(S: Stato, it: Iter, avvio = 0.05): InVigore {
   const man = mancanti(S, it).map((m) => m.chiave);
   const L = LEGGI[it.legge]!;
   if (L.contro) S.vigore = S.vigore.filter((v) => !L.contro!.includes(v.legge));
-  const v: InVigore = { legge: it.legge, forza: it.forza, attuata: avvio, resa: resaPrevista(S, it), dal: S.mese, autore: it.autore, copertura: it.copertura, resto: it.resto, mancanti: man, esenti: it.esenti };
+  /* riscrivere una legge che c'è già: il testo nuovo riparte da quello che gli uffici hanno già fatto */
+  const prima = S.vigore.find((v) => v.legge == it.legge); if (prima) { avvio = Math.max(avvio, prima.attuata * 0.6); S.vigore = S.vigore.filter((v) => v != prima); }
+  const v: InVigore = { gov: S.governo.nome, legge: it.legge, forza: it.forza, attuata: avvio, resa: resaPrevista(S, it), dal: S.mese, autore: it.autore, copertura: it.copertura, resto: it.resto, mancanti: man, esenti: it.esenti };
   S.vigore.push(v);
   return v;
 }

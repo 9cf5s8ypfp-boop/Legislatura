@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { Stato, Voto } from "../../motore/tipi";
-  let { S, voto, ramo = "camera", evidenzia = [], conta }: { S: Stato; conta?: Record<string, number>; voto?: Voto; ramo?: "camera" | "senato"; evidenzia?: string[] } = $props();
+  import { acceso } from "../nomi"; import type { Stato, Voto } from "../../motore/tipi";
+  let { S, voto, ramo = "camera", evidenzia = [], conta, chiaro = false, umori, centro, sotto }: { S: Stato; conta?: Record<string, number>; chiaro?: boolean; /** come si schierano oggi i partiti su una legge */ umori?: Record<string, "si" | "forse" | "no">; centro?: string; sotto?: string; voto?: Voto; ramo?: "camera" | "senato"; evidenzia?: string[] } = $props();
   const file = (n: number, r: number) => { const R = Array.from({ length: r }, (_, i) => 82 + i * (108 / (r - 1))), t = R.reduce((a, b) => a + b, 0), p: { x: number; y: number; a: number }[] = []; let m = 0; R.forEach((q, i) => { const k = i == r - 1 ? n - m : Math.round((n * q) / t); m += k; for (let j = 0; j < k; j++) { const a = Math.PI * (k > 1 ? j / (k - 1) : 0.5); p.push({ x: 200 - Math.cos(a) * q, y: 200 - Math.sin(a) * q, a }); } }); return p.sort((x, y) => x.a - y.a); };
   /** conta: seggi ancora provvisori, durante lo spoglio */
   const quanti = (id: string) => (conta ? (conta[id] ?? 0) : S.partiti[id]![ramo]);
@@ -15,12 +15,12 @@
 </script>
 <svg viewBox="0 0 400 212" role="img" aria-label={voto ? `${voto.si} sì, ${voto.no} no, ${voto.ast} astenuti` : "I seggi per partito"}>
   {#each seggi as s}
-    <circle cx={s.x} cy={s.y} r={raggio} fill={voto ? (s.v == "si" ? "var(--rame)" : s.v == "no" ? "var(--rosso)" : "transparent") : s.c} stroke={s.v == "ast" ? "var(--muto)" : "none"} opacity={evidenzia.length && !evidenzia.includes(s.id) ? 0.28 : 1} />
+    <circle cx={s.x} cy={s.y} r={raggio} fill={voto ? (s.v == "si" ? "var(--bene)" : s.v == "no" ? "var(--male)" : "transparent") : umori ? (umori[s.id] == "si" ? "var(--testo)" : umori[s.id] == "forse" ? "var(--forse)" : "var(--riga)") : chiaro ? s.c : acceso(s.c)} stroke={s.v == "ast" ? "var(--muto)" : "none"} opacity={evidenzia.length && !evidenzia.includes(s.id) ? 0.28 : 1} />
   {/each}
-  <text x="200" y="192" text-anchor="middle" class="num">{voto ? voto.si : seggi.filter((s) => evidenzia.includes(s.id)).length}</text>
-  <text x="200" y="209" text-anchor="middle" class="sotto">{voto ? `ne servivano ${voto.serve}` : `maggioranza ${ramo == "camera" ? 201 : 103}`}</text>
+  <text x="200" y="192" text-anchor="middle" class="num">{centro ?? (voto ? voto.si : seggi.filter((s) => evidenzia.includes(s.id)).length)}</text>
+  <text x="200" y="209" text-anchor="middle" class="sotto">{sotto ?? (voto ? `ne servivano ${voto.serve}` : `maggioranza ${ramo == "camera" ? 201 : 103}`)}</text>
 </svg>
 <style>
   svg { width: 100%; max-width: 460px; display: block; margin: 0 auto; }
-  text { fill: var(--testo); font: 750 46px var(--serie); font-stretch: 80%; } .sotto { font: 500 13px var(--serie); fill: var(--muto); }
+  text { fill: var(--testo); font: 750 46px var(--serie); } .sotto { font: 500 13px var(--serie); fill: var(--muto); }
 </style>

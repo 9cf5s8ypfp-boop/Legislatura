@@ -68,6 +68,7 @@ function approva(S: Stato, it: Iter) {
   if (L.regola && !S.regole.includes(L.regola)) S.regole.push(L.regola);
   if (L.regola == "rinvio") { S.scadenza += 24; S.regole = S.regole.filter((r) => r != "rinvio"); nota(S, "Le elezioni sono rinviate di due anni."); }
   if (L.corte && !L.costituzionale) { const p = L.corte * tra((ordineDi(S).g.giudici - 15) / 55, 0, 1.3) * (it.forza == "radicale" ? 1.4 : it.forza == "prudente" ? 0.6 : 1) * (it.via == "decreto" ? 1.2 : 1); if (caso(S) < p) v.corte = S.mese + 7 + Math.floor(caso(S) * 12); }
+  if (it.autore == "io" && S.ruolo != "governo") { S.io.leadership = tra(S.io.leadership + 7, 0, 100); S.partiti[S.io.partito]!.spinta += 0.05; }
   if (it.autore == "io") { S.statistiche.approvate++; if (v.mancanti.length) S.statistiche.forzate++; S.capitale = tra(S.capitale + 2, 0, 100); S.io.leadership = tra(S.io.leadership + (L.taglia == 3 ? 3 : 1), 0, 100); if (S.programma.includes(L.id)) { S.programma = S.programma.filter((x) => x != L.id); ricordaTutti(S, 1.5, "Una promessa mantenuta"); } }
   for (const p of Object.values(S.partiti)) if (p.richiesta && it.autore == "io" && (L.effetti[p.richiesta.voce] ?? 0) > 2) { p.richiesta = undefined; p.fiducia = tra(p.fiducia + 11, 0, 98); nota(S, `${p.nome} ottiene la risposta che chiedeva.`); }
   reazioneEstera(S, L.id);
@@ -76,6 +77,11 @@ function approva(S: Stato, it: Iter) {
 function respinta(S: Stato, it: Iter, ramo: string) {
   S.iter = S.iter.filter((x) => x != it); S.bocciate.push({ legge: it.legge, mese: S.mese }); if (it.via == "decreto") S.vigore = S.vigore.filter((v) => v.legge != it.legge);
   const L = LEGGI[it.legge]!; fatto(S, "bocciata", 9, { legge: nomeIter(it), ramo, gov: S.governo.nome, area: L.area }); nota(S, `Bocciata al${ramo == "Camera" ? "la Camera" : " Senato"}: «${nomeIter(it)}».`);
+  if (it.autore == "io" && S.ruolo != "governo") {
+    /* dall'opposizione una sconfitta in aula è anche una battaglia: chi ha detto no a una legge popolare lo spiega agli elettori */
+    const g = gradimento(L, it.forza) * (it.abroga ? -1 : 1), io = S.partiti[S.io.partito]!; S.statistiche.bocciate++; io.spinta += tra(g * 0.012, -0.03, 0.04);
+    if (g > 0.4) ricordaTutti(S, -tra(g * 0.5, 0.2, 1.4), `Ha detto no a «${nomeIter(it)}»`); return;
+  }
   if (it.autore == "io") { S.statistiche.bocciate++; S.io.leadership = tra(S.io.leadership - 6, 0, 100); S.fronte = tra(S.fronte + 6, 0, 100); ricordaTutti(S, -1.6, "Il governo battuto in aula"); S.conti.spread += 6; }
   if (it.fiducia) { ricordaTutti(S, -2, "La fiducia negata"); S.io.leadership = tra(S.io.leadership - (it.autore == "io" ? 10 : 0), 0, 100); cade(S, `Il Parlamento ha negato la fiducia su «${nomeIter(it)}».`); }
 }
@@ -85,7 +91,7 @@ export function avanzaIter(S: Stato) {
     if (!S.iter.includes(it) || it.fase == "cantiere") continue; const mio = it.autore == "io"; it.mesi++;
     if (it.fase == "commissione") {
       if (it.mesi == 1 && !it.abroga) { if (mio) { it.emendamento = scegliEmendamento(S, it); if (it.emendamento) S.coda.push({ t: "emendamento", legge: it.legge }); } else if (caso(S) < 0.5) it.resto -= 0.12; }
-      if (it.mesi >= (it.via == "delega" ? 3 : 2)) { if (it.emendamento) decidiEmendamento(S, it, false); it.fase = "camera"; it.mesi = 0; } continue;
+      if (it.mesi >= (mio && S.ruolo != "governo" ? 5 : it.via == "delega" ? 3 : 2)) { if (it.emendamento) decidiEmendamento(S, it, false); it.fase = "camera"; it.mesi = 0; } continue;
     }
     if (it.fase == "referendum") { if (it.mesi >= 3) consulta(S, it.legge, "costituzionale", it); continue; }
     if ((it.fase == "camera2" || it.fase == "senato2") && it.fase == "camera2" && it.mesi < 3) continue;

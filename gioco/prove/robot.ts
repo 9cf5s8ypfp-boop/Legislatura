@@ -3,11 +3,12 @@ import { LEGGI } from "../src/contenuti/leggi";
 import { VOCI } from "../src/contenuti/paese";
 import { caso } from "../src/motore/caso";
 import { decidiEmendamento, effettiEmendamento } from "../src/motore/emendamenti";
+import { gradimento } from "../src/motore/leggi";
 import { inAula, nuovoIter, prepara, tratta } from "../src/motore/iter";
 import { consigliaCopertura, impedimento, mancanti, prezzo } from "../src/motore/leggi";
 import { bilancioDiOggi, presenta, prevede } from "../src/motore/manovra";
 import { accordo, passera } from "../src/motore/parlamento";
-import { agisciAlleato, azioniAlleato, giocaMossa, mosse } from "../src/motore/politica";
+import { agisciAlleato, azioniAlleato, chiudiSquadra, giocaMossa, mosse } from "../src/motore/politica";
 import { avanti, nuovaPartita } from "../src/motore/partita";
 import { campagna, congresso, opzioniGoverno, provaGoverno, rinuncia } from "../src/motore/tempo";
 import { rispondiFazione, scelteFazione } from "../src/motore/fazioni";
@@ -40,6 +41,7 @@ export function decidi(S: Stato, st: Stile) {
     else if (m.t == "congresso") congresso(S, true, m.sfidante);
     else if (m.t == "patto") rispondiPatto(S, m, testa(S, st) && !impedimento(S, m.legge) ? "avvia" : st == "nulla" ? "salta" : "tempo");
     else if (m.t == "fazione") { const l = scelteFazione(S, m); if (l.length) rispondiFazione(S, m, l[1]!.no || st == "nulla" ? 2 : testa(S, st) ? 1 : Math.floor(caso(S) * 3)); }
+    else if (m.t == "squadra") chiudiSquadra(S);
     else if (m.t == "crisi") { const p = S.partiti[m.partito]; if (p && st != "nulla") agisciAlleato(S, m.partito, "vertice"); }
     else if (m.t == "formazione") { const o = opzioniGoverno(S)[0]; if (o && o.prob > 0.15) { const r = provaGoverno(S, o, st == "nulla" ? {} : undefined); if (r.aperta) S.coda.unshift(m); } else rinuncia(S); }
   }
@@ -51,6 +53,9 @@ function ordineOpp(S: Stato): string { const p = [...alternativa(S).pezzi].sort(
 export function mossa(S: Stato, st: Stile) {
   if (st == "nulla") return; const sa = testa(S, st), io = S.partiti[S.io.partito]!;
   if (S.ruolo == "opposizione") {
+    /* dalla minoranza: ogni tanto una proposta popolare, per costringere la maggioranza a dire no */
+    const cant = S.iter.find((i) => i.autore == "io" && i.fase == "cantiere"); if (cant && S.capitale >= prezzo(S, cant)) inAula(S, cant);
+    if (sa && caso(S) < 0.08 && S.scadenza - S.mese > 10) { const L = Object.values(LEGGI).filter((x) => !x.sistema && !x.costituzionale && !x.svolta && !impedimento(S, x.id) && accordo(io, x, { forza: "piena", resto: 1 }) > 0.8).sort((a, b) => gradimento(b) - gradimento(a))[0]; if (L) { const it = nuovoIter(S, L.id); if (S.capitale >= prezzo(S, it) + 6) { S.iter.push(it); inAula(S, it); } } }
     const l = mosse(S).filter((x) => !x.no && x.costo <= S.capitale); if (!l.length || caso(S) > (st == "caso" ? 0.5 : 0.75)) return;
     /* chi sta attento segue «Alternativa pronta»: porta avanti il pezzo più debole */
     const x = (sa && l.find((x) => x.id == ordineOpp(S))) || l[Math.floor(caso(S) * l.length)]!; if (sa && x.id == "sfiducia" && S.scadenza - S.mese > 12) return;

@@ -1,9 +1,9 @@
 <script lang="ts">
   /* Un mese prima delle regionali: chi corre e dove metti la faccia. */
-  import { REGIONI } from "../../contenuti/regioni"; import { cambiaCandidato, COSTO_CANDIDATO, mioCandidato, previsioneRegione } from "../../motore/regionali"; import { fai, num, prossimo, stato } from "../gioco.svelte"; import { nomePolo, coloreCandidato } from "../nomi"; import Foglio from "../parti/Foglio.svelte";
+  import { REGIONI } from "../../contenuti/regioni"; import { cambiaCandidato, COSTO_CANDIDATO, mioCandidato, previsioneRegione } from "../../motore/regionali"; import { fai, num, prossimo, stato } from "../gioco.svelte"; import { nomePolo, coloreCandidato } from "../nomi"; import { COLORI } from "../temi"; import Foglio from "../parti/Foglio.svelte";
   const S = $derived(stato()), T = $derived(S.tornata), io = $derived(S.partiti[S.io.partito]!), miei = $derived(io.polo ? Object.values(S.partiti).filter((p) => p.polo == io.polo && (p == io || p.camera > 8)).sort((a, b) => b.camera - a.camera).slice(0, 5) : [io]); let aperta = $state("");
 </script>
-<Foglio titolo={T && T.regioni.length > 1 ? `Tra un mese votano ${T.regioni.length} Regioni` : `Tra un mese vota ${REGIONI.find((r) => r.id == T?.regioni[0])?.nome ?? ""}`}>
+<Foglio tema={COLORI.voto} sopra="Regionali" titolo={T && T.regioni.length > 1 ? `Tra un mese votano ${T.regioni.length} Regioni` : `Tra un mese si vota: ${REGIONI.find((r) => r.id == T?.regioni[0])?.nome ?? ""}`}>
   <p>Un solo turno: diventa presidente chi prende un voto in più. Chi guida le Regioni decide su ospedali e trasporti, e siede al tavolo con il governo.</p>
   {#if T}{#each T.regioni as id (id)}{@const v = previsioneRegione(S, id)}{@const u = S.regioni![id]!}{@const c = mioCandidato(S, id)}
     <section class="scheda"><div class="riga"><h3 class="cresce">{REGIONI.find((r) => r.id == id)!.nome}</h3><span class="poco muto">oggi {nomePolo(S, u.polo)}</span></div>

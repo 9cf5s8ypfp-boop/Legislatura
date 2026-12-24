@@ -25,6 +25,6 @@
 {/if}
 <style>
   .catena { display: grid; gap: 0; padding: 2px 0 8px; } .catena > p { margin-bottom: 10px; }
-  .nodo { min-height: 44px; padding: 9px 13px; border-radius: 12px; border: 1.5px solid var(--granata); width: 100%; } .nodo span { display: block; }
-  .filo { border-left: 2px solid var(--granata); margin-left: 22px; padding: 5px 0 5px 12px; color: var(--muto); }
+  .nodo { min-height: 44px; padding: 9px 13px; border-radius: 12px; border: 1.5px solid var(--accento); width: 100%; } .nodo span { display: block; }
+  .filo { border-left: 2px solid var(--accento); margin-left: 22px; padding: 5px 0 5px 12px; color: var(--muto); }
 </style>

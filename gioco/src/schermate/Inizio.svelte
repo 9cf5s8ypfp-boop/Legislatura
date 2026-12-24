@@ -36,8 +36,8 @@
 </div>
 <style>
   .tutto { max-width: 620px; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); }
-  .porta { min-height: calc(100dvh - 40px); display: flex; flex-direction: column; justify-content: center; gap: 22px; } .porta svg { width: 100%; fill: var(--granata); } .porta h1 { font-size: clamp(42px, 13vw, 66px); font-stretch: 74%; font-weight: 800; line-height: .95; } .porta p { font-size: 18px; max-width: 34em; }
+  .porta { min-height: calc(100dvh - 40px); display: flex; flex-direction: column; justify-content: center; gap: 22px; } .porta svg { width: 100%; fill: var(--accento); } .porta h1 { font-size: clamp(42px, 13vw, 66px); font-weight: 800; line-height: .95; } .porta p { font-size: 18px; max-width: 34em; }
   .chi { display: flex; gap: 12px; align-items: stretch; } .chi i { width: 6px; border-radius: 3px; flex: none; } .chi span { display: grid; gap: 2px; } small { font-size: 14px; color: var(--muto); display: block; } em { font-style: normal; font-size: 15px; }
-  .ob { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .ob button { background: var(--carta); border-radius: 12px; padding: 11px 13px; border: 2px solid transparent; min-height: 74px; display: grid; align-content: start; } .ob button[aria-pressed="true"] { border-color: var(--granata); background: var(--velo); } .ob button:disabled { opacity: .5; }
+  .ob { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .ob button { background: var(--carta); border-radius: 12px; padding: 11px 13px; border: 2px solid transparent; min-height: 74px; display: grid; align-content: start; } .ob button[aria-pressed="true"] { border-color: var(--accento); background: var(--incavo); } .ob button:disabled { opacity: .5; }
   .fondo { position: sticky; bottom: 0; padding: 12px 0 calc(8px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--fondo) 30%); }
 </style>

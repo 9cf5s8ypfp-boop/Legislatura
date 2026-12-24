@@ -42,7 +42,9 @@ export function accordo(p: Partito, L: Legge, it: { forza: Iter["forza"]; resto:
 export function favore(S: Stato, p: Partito, it: Iter): { v: number; ala: number; idea: number; motivi: Motivo[] } {
   const L = LEGGI[it.legge]!, m: Motivo[] = [], segno = it.abroga ? -1 : 1;
   const autore = it.autore == "io" ? S.io.partito : S.governo.partiti[0]!, dentro = S.governo.partiti.includes(p.id), suo = p.id == autore;
-  if (S.governo.tecnico) m.push({ testo: dentro ? "Sostiene il governo tecnico" : "È all’opposizione", v: dentro ? 1.5 : -2.4 });
+  const minoranza = it.autore == "io" && S.ruolo != "governo" && !S.governo.partiti.includes(S.io.partito);
+  if (minoranza && !suo) m.push(dentro ? { testo: "Non vuole regalarti una vittoria", v: -2.1 - (S.correnti.polar - 57) * 0.03 + (p.fiducia - 45) * 0.02 } : { testo: "È all’opposizione con te", v: 0.5 + (p.fiducia - 45) * 0.03 });
+  else if (S.governo.tecnico && !suo) m.push({ testo: dentro ? "Sostiene il governo tecnico" : "È all’opposizione", v: dentro ? 1.5 : -2.4 });
   else if (suo) m.push({ testo: "È il partito che la propone", v: 2.4 });
   else if (dentro) m.push({ testo: "È nella maggioranza", v: 0.55 + (p.fiducia - 50) * 0.04 });
   else m.push({ testo: "È all’opposizione", v: -3.3 - (S.correnti.polar - 57) * 0.03 - (S.fronte - 50) * 0.012 });

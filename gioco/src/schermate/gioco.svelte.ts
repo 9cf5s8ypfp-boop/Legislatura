@@ -1,26 +1,37 @@
 /* Il ponte tra motore e schermo. Ogni azione lavora su una copia della partita, poi la salva. */
 import { carica, CHIAVE } from "../motore/partita";
-import type { Nodo, Stato } from "../motore/tipi";
+import type { Area, Garanzia, IdDossier, Nodo, Stato } from "../motore/tipi";
 
 const leggiSalvato = (): Stato | null => { try { return carica(localStorage.getItem(CHIAVE) ?? ""); } catch { return null; } };
-export type Foglio = { t: "legge"; id: string; abroga?: boolean } | { t: "partito"; id: string } | { t: "nodo"; id: Nodo } | { t: "gruppo"; id: string } | { t: "ministri" } | { t: "obiettivi" } | { t: "menu" };
+export type Foglio =
+  | { t: "legge"; id: string; abroga?: boolean } | { t: "partito"; id: string } | { t: "nodo"; id: Nodo } | { t: "gruppo"; id: string } | { t: "ministri"; area?: Area } | { t: "menu" }
+  | { t: "vecchia"; id: string } | { t: "trovate" } | { t: "coalizione" } | { t: "invita" } | { t: "patti" } | { t: "democrazia" } | { t: "garanzia"; id: Garanzia } | { t: "dossier"; id: IdDossier } | { t: "regione"; id: string }
+  | { t: "voce"; id: string } | { t: "enciclopedia"; arg?: string } | { t: "perche"; id?: Nodo; testo?: string; titolo?: string; garanzia?: Garanzia } | { t: "posizioni"; id: string } | { t: "capitoli" } | { t: "alternativa" };
 export type Tab = "oggi" | "rete" | "leggi" | "parlamento" | "paese";
-export const G = $state<{ S: Stato | null; salvata: Stato | null; tab: Tab; fogli: Foglio[]; avviso: string; esito: string; area: string; errore: boolean }>({ S: null, salvata: null, tab: "oggi", fogli: [], avviso: "", esito: "", area: "", errore: false });
+/** aperto: i momenti del mese sono sullo schermo; fatti: quanti ne hai già risolti da quando li hai aperti */
+export const G = $state<{ tab: Tab; fogli: Foglio[]; avviso: string; esito: string; area: string; errore: boolean; aperto: boolean; fatti: number }>({ tab: "oggi", fogli: [], avviso: "", esito: "", area: "", errore: false, aperto: false, fatti: 0 });
 /* Lo stato della partita è un blocco unico: si sostituisce, non si osserva pezzo per pezzo. */
 let S = $state.raw<Stato | null>(null);
 export const stato = () => S!;
 export const inCorso = () => S !== null;
 export const salvataggio = leggiSalvato();
-export function metti(n: Stato | null) { S = n; G.fogli = []; G.tab = "oggi"; G.esito = ""; salva(); }
+/** Le voci dell'enciclopedia comparse sullo schermo: entrano nella partita alla prima mossa utile. */
+const viste = new Set<string>();
+export const incontra = (id: string) => { if (S && S.lette?.[id] === undefined) viste.add(id); };
+function raccogli(n: Stato) { if (!viste.size) return; n.lette ??= {}; for (const id of viste) n.lette[id] ??= 0; viste.clear(); }
+export function metti(n: Stato | null) { S = n; G.fogli = []; G.tab = "oggi"; G.esito = ""; G.aperto = false; G.fatti = 0; viste.clear(); salva(); }
 function salva() { if (!S) return; try { localStorage.setItem(CHIAVE, JSON.stringify(S)); G.errore = false; } catch { G.errore = true; } }
-/** Esegue un'azione del motore. Se restituisce un testo, lo mostra per qualche secondo. */
-export function fai<T>(f: (S: Stato) => T): T { const n = structuredClone(S!); const r = f(n); S = n; salva(); if (typeof r == "string" && r) avvisa(r); return r; }
+/** Esegue un'azione del motore. Se restituisce un testo, lo mostra per qualche secondo. Se nasce qualcosa da decidere, lo apre. */
+export function fai<T>(f: (S: Stato) => T, apre = true): T { const n = structuredClone(S!), prima = n.coda.length; const r = f(n); raccogli(n); S = n; G.fatti += Math.max(0, prima - n.coda.length); if (!n.coda.length) { G.aperto = false; G.fatti = 0; } else if (apre && n.coda.length > prima) G.aperto = true; salva(); if (typeof r == "string" && r) avvisa(r); return r; }
 let orologio = 0;
 export function avvisa(t: string) { G.avviso = t; clearTimeout(orologio); orologio = window.setTimeout(() => (G.avviso = ""), 4200); }
 export const apri = (f: Foglio) => { G.fogli = [...G.fogli, f]; };
 export const chiudi = () => { G.fogli = G.fogli.slice(0, -1); };
-export const vai = (t: Tab, area = "") => { G.tab = t; G.fogli = []; G.area = area; scrollTo(0, 0); };
+export const vai = (t: Tab, area = "") => { G.tab = t; G.fogli = []; G.area = area; G.aperto = false; scrollTo(0, 0); };
+export const comincia = () => { G.fogli = []; G.aperto = true; };
 /** Chiude il momento in testa alla coda. */
 export const prossimo = () => { G.esito = ""; fai((S) => { S.coda.shift(); }); };
+/** Segna fin dove hai letto una voce: 1 in breve, 2 capire, 3 approfondire. */
+export const segnaLetta = (id: string, l: 1 | 2 | 3) => { if (S && (S.lette?.[id] ?? 0) < l) fai((S) => { (S.lette ??= {})[id] = l; }); };
 export const num = (v: number, d = 0) => v.toLocaleString("it-IT", { minimumFractionDigits: d, maximumFractionDigits: d });
 export const segno = (v: number, d = 0) => (v > 0 ? "+" : v < 0 ? "−" : "") + num(Math.abs(v), d);

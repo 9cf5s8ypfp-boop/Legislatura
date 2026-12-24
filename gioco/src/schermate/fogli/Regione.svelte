@@ -1,0 +1,12 @@
+<script lang="ts">
+  import { REGIONI } from "../../contenuti/regioni"; import { VOCI } from "../../contenuti/paese"; import type { Voce } from "../../motore/tipi"; import { data } from "../../motore/partita"; import { apri, chiudi, num, stato } from "../gioco.svelte"; import { coloreRegione, haMappa, valoreRegione } from "../temi"; import { nomePolo } from "../nomi"; import { valore } from "../../motore/rete"; import Foglio from "../parti/Foglio.svelte";
+  let { id }: { id: string } = $props(); const S = $derived(stato()), R = $derived(REGIONI.find((x) => x.id == id)!), P = $derived(S.regioni?.[id]), v = $derived((Object.keys(VOCI) as Voce[]).filter((k) => haMappa(k)).map((k) => ({ k, v: valoreRegione(S, k, id), d: valoreRegione(S, k, id) - valore(S, k) })).sort((a, b) => a.v - b.v));
+  let tutte = $state(false); let g: SVGPathElement | undefined = $state(); let box = $state("0 0 610 740"); $effect(() => { if (g) { const b = g.getBBox(); box = `${b.x - 8} ${b.y - 8} ${b.width + 16} ${b.height + 16}`; } });
+</script>
+<Foglio tema={coloreRegione(S, id)} sopra={R.nome} titolo="Di che cosa ha bisogno?" {chiudi}>
+  {#snippet scena()}<svg viewBox={box} aria-hidden="true"><path bind:this={g} d={R.d} /></svg>{/snippet}
+  {#if P}<div class="scheda"><p><b>{P.nome}</b> guida la Regione{P.dal > -99 ? ` da ${data(P.dal)}` : ""}.</p><p class="poco muto">{S.partiti[P.p]?.nome ?? "Lista locale"}, {nomePolo(S, P.polo)}. {P.mandati > 1 ? "Al secondo mandato: la legge ne permette due." : "Al primo mandato."}</p></div>{/if}
+  <div class="lista">{#each tutte ? v : v.slice(0, 5) as x}<button onclick={() => apri({ t: "nodo", id: x.k })}><div class="riga"><b class="cresce">{VOCI[x.k].nome}</b><b class="num {x.v < 40 ? 'no' : x.v > 58 ? 'si' : ''}">{num(x.v)}</b></div><div class="barra"><i style:width="{x.v}%"></i></div><p class="poco muto">{Math.abs(x.d) < 2 ? "come il resto d’Italia" : `${num(Math.abs(x.d))} punti ${x.d > 0 ? "sopra" : "sotto"} la media italiana`}</p></button>{/each}</div>
+  {#if !tutte}<button class="testo-b" onclick={() => (tutte = true)}>Tutti i temi</button>{/if}<p class="poco muto">I divari tra Regioni sono stime del gioco, ricavate dalle distanze note tra Nord, Centro e Sud.</p>
+</Foglio>
+<style> svg { width: 100%; max-height: 190px; display: block; } path { fill: rgb(255 255 255 / .22); stroke: #fff; stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; } .scheda { margin-bottom: 12px; } .barra { margin: 7px 0 5px; } </style>

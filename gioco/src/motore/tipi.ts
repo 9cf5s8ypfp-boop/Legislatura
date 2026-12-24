@@ -243,6 +243,8 @@ export interface Voto {
 }
 export interface InVigore {
   legge: string;
+  /** Il governo in carica quando è entrata in vigore. */
+  gov?: string;
   forza: Forza;
   /** 0-1: quanto è arrivata nella vita delle persone */
   attuata: number;
@@ -477,4 +479,6 @@ export interface Stato {
   compatti?: { p: string; legge: string }[];
   /** che cosa ricordano gli elettori dei governi passati: partito, gruppo, delusione */
   ricordi?: Record<string, Partial<Record<Gruppo, number>>>;
+  /** voci dell'enciclopedia: 0 incontrata, 1 letta in breve, 2 capita, 3 approfondita */
+  lette?: Record<string, 0 | 1 | 2 | 3>;
 }

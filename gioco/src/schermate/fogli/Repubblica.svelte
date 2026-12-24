@@ -1,0 +1,25 @@
+<script lang="ts">
+  /* Dove si trova la Repubblica. Con `id` apre una sola garanzia. */
+  import { LEGGI } from "../../contenuti/leggi"; import { PAESI } from "../../contenuti/paesi"; import type { Garanzia } from "../../motore/tipi"; import { argini, causeGaranzia, clima, democrazia, GARANZIE, livello, nomeEstero, nomeRegime, ordineDi, ordineDiLegge, spiegaRegime, tenutaArgini } from "../../motore/ordine"; import { data } from "../../motore/partita";
+  import { apri, chiudi, num, segno, stato } from "../gioco.svelte"; import Foglio from "../parti/Foglio.svelte"; import Gradini from "../parti/Gradini.svelte";
+  let { id }: { id?: Garanzia } = $props(); const S = $derived(stato()), o = $derived(ordineDi(structuredClone(S))), l = $derived(livello(S)), CH = Object.keys(GARANZIE) as Garanzia[], c = $derived(id ? causeGaranzia(S, id) : []), cl = $derived(clima(S)); let mondo = $state(false);
+  const leggi = $derived(id ? Object.keys(LEGGI).map((k) => ({ k, v: ordineDiLegge(k)[id] ?? 0 })).filter((x) => x.v).sort((a, b) => a.v - b.v) : []);
+</script>
+{#if id}<Foglio tema="#26231c" sopra="La Repubblica" destra="{num(o.g[id])} su 100" titolo="{GARANZIE[id].nome}: chi la spinge?" {chiudi}>
+  <p class="t">{GARANZIE[id].cosa}. Di norma sta a {num(GARANZIE[id].riposo)}.</p>
+  <div class="lista">{#each c as x}<div><div class="riga"><b class="cresce">{x.nome}</b><b class="num {x.v > 0 ? 'si' : 'no'}">{segno(x.v, 1)}</b></div><p class="poco muto">{x.perche}</p></div>{:else}<p class="poco muto">Nulla la sta spostando.</p>{/each}</div>
+  {#if leggi.length}<h2>Le leggi che la toccano</h2><div class="lista">{#each [...leggi.slice(0, 5), ...leggi.slice(5).slice(-4)] as x}<button class="riga" onclick={() => apri({ t: "legge", id: x.k })}><b class="cresce">{LEGGI[x.k]!.nome}</b><b class="num {x.v > 0 ? 'si' : 'no'}">{segno(x.v)}</b></button>{/each}</div>{/if}
+</Foglio>
+{:else}<Foglio tema="#26231c" sopra="La Repubblica" destra="{num(democrazia(S))} su 100" titolo="{nomeRegime(S)}: quanto è solida?" {chiudi}>
+  {#snippet scena()}<Gradini {l} />{/snippet}
+  <p class="t">{spiegaRegime(S)}</p>
+  <div class="lista">{#each CH as k}{@const d = o.g[k] - GARANZIE[k].riposo}<button onclick={() => apri({ t: "garanzia", id: k })}><div class="riga"><b class="cresce">{GARANZIE[k].nome}</b><b class="num {d < -6 ? 'no' : d > 4 ? 'si' : ''}">{num(o.g[k])}</b></div><div class="barra"><i style:width="{o.g[k]}%" style:background={d < -6 ? "var(--male)" : "var(--accento)"}></i></div><p class="poco muto">{GARANZIE[k].cosa}</p></button>{/each}</div>
+  <h2>Chi la difende</h2><p class="poco muto nota">Tenuta degli argini: {num(tenutaArgini(S))}. Quando sono alti, una legge che strappa le garanzie trova più ostacoli.</p><div class="lista">{#each argini(S) as a}<div><div class="riga"><b class="cresce">{a.nome}</b><b class="num {a.v < 40 ? 'no' : a.v > 58 ? 'si' : ''}">{num(a.v)}</b></div><p class="poco muto">{a.cosa}</p></div>{/each}</div>
+  <h2>Quanto il Paese è disposto a rischiare</h2><div class="scheda"><div class="riga"><span class="cresce poco">Voglia di un cambio radicale</span><b class="num {cl > 55 ? 'no' : ''}">{num(cl)}</b></div><div class="barra"><i style:width="{cl}%"></i></div><p class="poco muto">Cresce con rabbia, paura, sfiducia e crisi lunghe. Le grandi svolte sono possibili solo quando è alta.</p></div>
+  <div class="scheda"><div class="riga"><span class="cresce poco">Peso dello Stato nell’economia</span><b class="num">{num(o.pubblico)}</b></div><div class="barra"><i style:width="{o.pubblico}%"></i></div></div>
+  {#if o.resistenza > 0}<div class="scheda"><div class="riga"><span class="cresce poco">Resistenza</span><b class="num">{num(o.resistenza)}</b></div><div class="barra"><i style:width="{o.resistenza}%"></i></div></div>{/if}
+  {#if o.storia.length}<h2>Le forme della Repubblica</h2><div class="lista">{#each o.storia as x}<div class="riga"><b class="cresce">{x.nome}</b><span class="poco muto">da {data(x.m)}</span></div>{/each}</div>{/if}
+  <h2>E fuori dall’Italia?</h2>{#if mondo}<div class="lista">{#each Object.entries(S.regimi ?? {}) as [k, r]}<div class="riga"><b class="cresce">{PAESI[k]?.nome ?? k}</b><span class="poco {r.l < 2 ? 'no' : ''}">{nomeEstero(r).toLowerCase()}</span></div>{/each}</div>{:else}<button class="testo-b" onclick={() => (mondo = true)}>Guarda gli altri Paesi</button>{/if}
+  <div class="scheda"><span class="tag vero">Realtà</span><p class="poco">La scala in quattro gradini è quella dell’istituto svedese V-Dem. I livelli di Stati Uniti, Italia e Regno Unito vengono dal rapporto 2026; quelli degli altri Paesi, all’inizio, sono stime del gioco. Su come una democrazia si consuma: Levitsky e Ziblatt, «Come muoiono le democrazie»; Juan Linz; Nancy Bermeo; Lührmann e Lindberg.</p><button class="testo-b" onclick={() => apri({ t: "voce", id: "scivolamento" })}>Come succede nella realtà</button></div>
+</Foglio>{/if}
+<style> .t { font-size: 17px; margin-bottom: 14px; } h2 { margin: 22px 0 8px; } .nota { margin-bottom: 8px; } .barra { margin: 7px 0; } .scheda { margin-top: 12px; } .scheda p { margin-top: 6px; } </style>

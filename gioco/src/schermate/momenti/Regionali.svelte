@@ -1,12 +1,12 @@
 <script lang="ts">
   /* Lo spoglio delle regionali: più Regioni insieme, ognuna con i suoi candidati. */
-  import type { Momento } from "../../motore/tipi"; import { REGIONI } from "../../contenuti/regioni"; import { nottataRegionali } from "../../motore/spoglio"; import { colorePolo, coloreCandidato, nomePolo } from "../nomi"; import { num, stato } from "../gioco.svelte"; import Foglio from "../parti/Foglio.svelte"; import Mappa from "../parti/Mappa.svelte"; import Comandi from "../parti/Comandi.svelte"; import { regia } from "../parti/regia.svelte"; import { untrack } from "svelte";
+  import type { Momento } from "../../motore/tipi"; import { REGIONI } from "../../contenuti/regioni"; import { nottataRegionali } from "../../motore/spoglio"; import { colorePolo, coloreCandidato, nomePolo } from "../nomi"; import { num, stato } from "../gioco.svelte"; import { COLORI } from "../temi"; import Foglio from "../parti/Foglio.svelte"; import Mappa from "../parti/Mappa.svelte"; import Comandi from "../parti/Comandi.svelte"; import { regia } from "../parti/regia.svelte"; import { untrack } from "svelte";
   let { m }: { m: Extract<Momento, { t: "regionali" }> } = $props(); const S = untrack(stato), T = untrack(() => m.r), passi = nottataRegionali(S, T), R = regia(passi.length); let scelta = $state("");
   const p = $derived(passi[R.i]!), mio = S.partiti[S.io.partito]!.polo ?? "solo:" + S.io.partito, vinte = T.regioni.filter((i) => T.vince![i] == mio).length, reg = (i: string) => REGIONI.find((r) => r.id == i)!, ordine = $derived(scelta && T.regioni.includes(scelta) ? [scelta, ...T.regioni.filter((x) => x != scelta)] : T.regioni);
   const colori = $derived(Object.fromEntries(REGIONI.map((r) => { const x = p.regioni[r.id]; return [r.id, x ? { c: colorePolo(S, x.primo), o: x.margine < 2 ? 0.45 : x.f < 0.6 ? 0.65 : 1 } : { c: colorePolo(S, S.regioni![r.id]!.polo), o: 0.13 }]; })));
   const notizie = $derived(passi.slice(0, R.i + 1).flatMap((x) => x.notizie.map((t) => ({ ora: x.ora, t }))).reverse());
 </script>
-<Foglio titolo={T.regioni.length > 1 ? "Lo spoglio delle regionali" : `Lo spoglio: ${reg(T.regioni[0]!).nome}`}>
+<Foglio tema={COLORI.voto} sopra="Regionali" solo titolo={T.regioni.length > 1 ? "Lo spoglio delle regionali" : `Lo spoglio: ${reg(T.regioni[0]!).nome}`}>
   <div class="riga capo"><b class="ora num">{p.ora}</b><span class="cresce poco">{p.exit ? "Exit poll" : R.fine ? "Scrutinio finito" : `Sezioni scrutinate ${num(p.scrutinate)}%`}</span></div><div class="barra"><i style:width="{p.scrutinate}%"></i></div>
   {#if R.fine}<p class="frase">{T.regioni.length > 1 ? (vinte == T.regioni.length ? "Le avete vinte tutte." : vinte ? `Il tuo schieramento vince in ${vinte} Regioni su ${T.regioni.length}.` : "Il tuo schieramento non vince da nessuna parte.") : vinte ? "Il tuo schieramento vince." : "Il tuo schieramento perde."}{T.impegno ? (T.vince![T.impegno] == mio ? ` In ${reg(T.impegno).nome} ci avevi messo la faccia: è anche una vittoria tua.` : ` In ${reg(T.impegno).nome} ci avevi messo la faccia: la sconfitta è anche tua.`) : ""}</p>{:else if notizie[0]}<p class="ultima" aria-live="polite"><span class="muto num poco">{notizie[0].ora}</span> {notizie[0].t}</p>{/if}
   <div class="due"><div class="mappa"><Mappa {colori} soloRegioni={T.regioni} bind:scelta /></div>
@@ -17,7 +17,7 @@
   {#snippet piede()}<Comandi r={R} />{/snippet}
 </Foglio>
 <style>
-  .capo { margin-bottom: 8px; } .ora { font-size: 30px; font-stretch: 78%; font-weight: 750; line-height: 1; } .capo .poco { text-align: right; } .frase { font-size: 19px; font-weight: 650; margin: 14px 0; } .ultima { font-weight: 600; min-height: 66px; padding: 10px 0; }
+  .capo { margin-bottom: 8px; } .ora { font-size: 30px; font-weight: 750; line-height: 1; } .capo .poco { text-align: right; } .frase { font-size: 19px; font-weight: 650; margin: 14px 0; } .ultima { font-weight: 600; min-height: 66px; padding: 10px 0; }
   .due { display: grid; gap: 14px; } .mappa { max-width: 240px; margin: 0 auto; width: 62%; } .regioni { display: grid; gap: 14px; } section { background: var(--carta); border-radius: 14px; padding: 14px 16px; } .cand { margin-top: 8px; } .forte { font-weight: 650; } .pista { position: relative; height: 9px; border-radius: 4px; background: var(--incavo); margin-top: 4px; } .pista i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; transition: width .5s; } section > p { margin-top: 8px; } h3 { margin: 0; } .lista { margin-top: 8px; }
   @media (min-width: 700px) { .due { grid-template-columns: 40% 1fr; align-items: start; } .mappa { width: 100%; max-width: none; } .regioni { grid-template-columns: 1fr; } }
   @media (prefers-reduced-motion: reduce) { .pista i { transition: none; } }
