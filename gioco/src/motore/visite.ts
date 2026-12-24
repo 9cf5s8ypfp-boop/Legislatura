@@ -18,7 +18,7 @@ const VIAGGI: Record<string, { nodo: Nodo; v: number; cosa: string }> = {
   lib: { nodo: "sahel", v: -6, cosa: "Partenze e pozzi: accordi con chi controlla la costa" }, cin: { nodo: "asia", v: -5, cosa: "Auto, chip e porti. A Washington prendono nota" },
 };
 const da = (S: Stato, k: string, n: number) => { const x = S.usati["visita:" + k]; return x !== undefined && S.mese - x < n ? `Già fatto: di nuovo tra ${n - (S.mese - x)} ${n - (S.mese - x) == 1 ? "mese" : "mesi"}` : undefined; };
-const resaViaggio = (S: Stato, k: string) => tra(1.25 - Math.abs((S.leaderMondo[k]?.or ?? 0) - S.partiti[S.io.partito]!.pos.s) * 0.055, 0.35, 1.25);
+const resaViaggio = (S: Stato, k: string) => tra(1.25 - Math.abs((S.leaderMondo[k]?.or ?? 0) - S.partiti[S.io.partito]!.pos.s) * 0.055 + (S.estero?.[k]?.legame ?? 0) * 0.025, 0.3, 1.5);
 /** Il ministro del tuo partito più bravo: può vedere un alleato al posto tuo. */
 export const inviato = (S: Stato): Ministro | undefined => (S.ruolo == "governo" ? Object.values(S.ministri).filter((m): m is Ministro => !!m && m.partito == S.io.partito).sort((a, b) => bravura(b) - bravura(a))[0] : undefined);
 export function visite(S: Stato): Visita[] {

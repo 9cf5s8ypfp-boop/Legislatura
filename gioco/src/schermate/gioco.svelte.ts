@@ -7,7 +7,7 @@ const leggiSalvato = (): Stato | null => { try { return carica(localStorage.getI
 export type Foglio =
   | { t: "legge"; id: string; abroga?: boolean } | { t: "partito"; id: string } | { t: "nodo"; id: Nodo } | { t: "gruppo"; id: string } | { t: "ministri"; area?: Area } | { t: "menu" }
   | { t: "vecchia"; id: string } | { t: "trovate" } | { t: "coalizione" } | { t: "invita" } | { t: "patti" } | { t: "democrazia" } | { t: "garanzia"; id: Garanzia } | { t: "dossier"; id: IdDossier } | { t: "regione"; id: string }
-  | { t: "voce"; id: string } | { t: "enciclopedia"; arg?: string } | { t: "perche"; id?: Nodo; testo?: string; titolo?: string; garanzia?: Garanzia } | { t: "posizioni"; id: string } | { t: "capitoli" } | { t: "alternativa" } | { t: "contro"; v: Fronte } | { t: "leggi" } | { t: "agenda"; v?: "incontri" | "conti" | "ministri" };
+  | { t: "voce"; id: string } | { t: "enciclopedia"; arg?: string } | { t: "perche"; id?: Nodo; testo?: string; titolo?: string; garanzia?: Garanzia } | { t: "posizioni"; id: string } | { t: "capitoli" } | { t: "alternativa" } | { t: "estero"; id: string } | { t: "contro"; v: Fronte } | { t: "leggi" } | { t: "agenda"; v?: "incontri" | "conti" | "ministri" };
 export type Tab = "oggi" | "rete" | "leggi" | "parlamento" | "paese";
 /** aperto: i momenti del mese sono sullo schermo; fatti: quanti ne hai già risolti da quando li hai aperti */
 export const G = $state<{ tab: Tab; fogli: Foglio[]; avviso: string; esito: string; area: string; errore: boolean; aperto: boolean; fatti: number }>({ tab: "oggi", fogli: [], avviso: "", esito: "", area: "", errore: false, aperto: false, fatti: 0 });

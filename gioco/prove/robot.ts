@@ -1,4 +1,5 @@
 /* Un giocatore automatico semplice: serve a controllare che una partita intera funzioni, non a tarare la difficoltà. */
+import { saluta, saluti } from "../src/motore/estere";
 import { LEGGI } from "../src/contenuti/leggi";
 import { MINISTERI, VOCI } from "../src/contenuti/paese";
 import { caso } from "../src/motore/caso";
@@ -40,6 +41,7 @@ export function decidi(S: Stato, st: Stile) {
   while (S.coda.length && giri++ < 60) {
     const m = S.coda.shift()!; diario[m.t] = (diario[m.t] ?? 0) + 1;
     if (m.t == "vicenda") { const v = vicendaDi(S, m.id); rispondi(S, m.id, testa(S, st) ? meglio(S, m.id)[0]! : st == "medio" ? meglio(S, m.id)[1]! : Math.floor(caso(S) * v.scelte.length)); }
+    else if (m.t == "urne") { const l = saluti(S, m.r), d = Math.abs(S.partiti[S.io.partito]!.pos.s - m.r.or); saluta(S, m.r, st == "nulla" ? "rito" : testa(S, st) ? (d < 5 ? "punta" : d > 11 ? "distanza" : "rito") : l[Math.floor(caso(S) * 3)]!.id); }
     else if (m.t == "battaglia") { const it = S.iter.find((i) => i.legge == m.legge && i.autore == "governo"); if (it && st != "nulla") { const l = tattiche(S, it).filter((t) => !t.no && (t.tipo == "libera" || restano(S, t.tipo) > 0)), a = accordo(S.partiti[S.io.partito]!, LEGGI[m.legge]!, it), C = contro(S); const vuole = !testa(S, st) ? l[Math.floor(caso(S) * l.length)]?.id : a > 0.6 ? "accordo" : probEmendamento(S, it) > 0.3 ? "emendamento" : a < -0.6 && C.credito > C.voce ? "ostruzionismo" : a < 0 ? "contrario" : "astensione"; const x = l.find((t) => t.id == vuole) ?? l.find((t) => t.id == "contrario"); if (x) { scegliLineaSu(S, m.legge, x.id); mosseFatte["aula " + x.id] = (mosseFatte["aula " + x.id] ?? 0) + 1; } } }
     else if (m.t == "fuori") { const V = vicendaDi(S, m.id), b = bilancio(V.scelte[m.i]!.eff), l = reazioni(S, m).filter((x) => x.tipo == "libera" || restano(S, "urgenza") + restano(S, "leggi") > 0), C = contro(S); const id = st == "nulla" ? "taci" : testa(S, st) ? (b < 0 && C.voce < 60 ? "attacca" : C.credito < C.voce ? "collabora" : "proponi") : l[Math.floor(caso(S) * l.length)]!.id; const x = l.find((x) => x.id == id) ?? l.at(-1)!; reagisci(S, m, x.id, x.j); mosseFatte["fuori " + x.id] = (mosseFatte["fuori " + x.id] ?? 0) + 1; }
     else if (m.t == "emendamento") { const it = S.iter.find((i) => i.legge == m.legge); if (it?.emendamento) { const p0 = passera(S, it), c = structuredClone(it); decidiEmendamento(structuredClone(S), c, true); void effettiEmendamento; decidiEmendamento(S, it, testa(S, st) ? passera(S, c) > p0 : caso(S) < 0.5); } }

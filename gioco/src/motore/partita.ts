@@ -11,6 +11,7 @@ import { iniziali } from "./mondo";
 import { consenso, distanza } from "./parlamento";
 import { camereSciolte, formaSquadra, media } from "./politica";
 import { iniziaFazioni } from "./fazioni";
+import { esteroIniziale } from "./estere";
 import { ideeEpoteri } from "./rete";
 import { ordineIniziale, regimiIniziali } from "./ordine";
 import { nuovaAgenda } from "./agenda";
@@ -49,14 +50,14 @@ export function nuovaPartita(a: Avvio): Stato {
   const scarto = 44 - consenso(S); for (const g in GRUPPI) S.giudizio[g as Gruppo] += scarto;
   /* i pesi di partenza si regolano finché i sondaggi calcolati coincidono con quelli veri di dicembre 2026 */
   for (let i = 0; i < 40; i++) { const q = intenzioni(S); for (const p of PARTITI) partiti[p.id]!.base *= (p.sondaggio / q[p.id]!) ** 0.8; }
-  S.ordine = ordineIniziale(S); iniziaFazioni(S); formaSquadra(S); S.obiettivi = a.obiettivi.slice(0, 6).map((voce) => ({ voce, da: valoreObiettivo(S, voce) })); media(S, ps); caso(S);
+  S.estero = esteroIniziale(S); S.ordine = ordineIniziale(S); iniziaFazioni(S); formaSquadra(S); S.obiettivi = a.obiettivi.slice(0, 6).map((voce) => ({ voce, da: valoreObiettivo(S, voce) })); media(S, ps); caso(S);
   return S;
 }
 /** «Avanti»: i mesi tranquilli scorrono da soli, ci si ferma quando c'è qualcosa da leggere o da decidere. */
 export function avanti(S: Stato, max = 3): number { if (camereSciolte(S)) { vota(S); giornale(S); return 0; } let n = 0; do { unMese(S); n++; } while (!S.coda.length && n < max); primaIlVoto(S); return n; }
 /** Il giornale racconta ciò che è già successo: esce dopo i voti del mese. */
-function primaIlVoto(S: Stato) { const i = S.coda.findIndex((m) => m.t == "giornale"), u = S.coda.findLastIndex((m) => ["voto", "spoglio", "referendum", "regionali", "europee", "elezioni"].includes(m.t)); if (i >= 0 && u > i) { const [g] = S.coda.splice(i, 1); S.coda.splice(u, 0, g!); } }
-export function carica(t: string): Stato | null { try { const S = JSON.parse(t) as Stato; if (!(S && S.v == 8 && S.partiti && S.voci)) return null; S.regioni ??= presidentiIniziali(); S.europa ??= structuredClone(EUROPEE_2024); S.patti ??= []; S.agenda ??= nuovaAgenda(); S.favori ??= []; S.contro ??= controIniziale(); delete (S as { capitale?: number }).capitale; S.regimi ??= regimiIniziali(); S.linee ??= lineeIniziali(); S.tappe ??= tappeIniziali(); S.ordine ??= ordineIniziale(S); if (!S.fazioni) iniziaFazioni(S); return S; } catch { return null; } }
+function primaIlVoto(S: Stato) { const i = S.coda.findIndex((m) => m.t == "giornale"), u = S.coda.findLastIndex((m) => ["voto", "spoglio", "urne", "referendum", "regionali", "europee", "elezioni"].includes(m.t)); if (i >= 0 && u > i) { const [g] = S.coda.splice(i, 1); S.coda.splice(u, 0, g!); } }
+export function carica(t: string): Stato | null { try { const S = JSON.parse(t) as Stato; if (!(S && S.v == 8 && S.partiti && S.voci)) return null; S.regioni ??= presidentiIniziali(); S.europa ??= structuredClone(EUROPEE_2024); S.patti ??= []; S.agenda ??= nuovaAgenda(); S.favori ??= []; S.contro ??= controIniziale(); delete (S as { capitale?: number }).capitale; S.regimi ??= regimiIniziali(); S.estero ??= esteroIniziale(S); S.linee ??= lineeIniziali(); S.tappe ??= tappeIniziali(); S.ordine ??= ordineIniziale(S); if (!S.fazioni) iniziaFazioni(S); return S; } catch { return null; } }
 export const mesi = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
 export const data = (m: number) => `${mesi[((m % 12) + 12) % 12]} ${2028 + Math.floor(m / 12)}`;
 export type { Voce };

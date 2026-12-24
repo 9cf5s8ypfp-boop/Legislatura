@@ -355,6 +355,11 @@ export interface Tornata { mese: number; regioni: string[]; candidati: Record<st
 export interface Europee { mese: number; liste: { id: string; nome: string; partiti: string[]; voti: number; seggi: number; attesi: number }[]; circoscrizioni: Record<string, Record<string, number>>; affluenza: number; dado: number; esiti: string[] }
 export type Quote = Partial<Record<Gruppo, Record<string, number>>>;
 /** Un voto che si segue scheda per scheda: fiducia, congresso, Quirinale. Il risultato è già deciso, qui si racconta. */
+/** Un voto in un altro Paese, già deciso: si conserva per poterlo rivedere. */
+export interface TurnoEstero { titolo: string; voci: { s: string; nome: string; sotto?: string; colore: string; n: number }[] }
+export interface EsitoEstero { id: string; mese: number; sistema: string; come: "libero" | "salita" | "finto"; anticipato: boolean; turni: TurnoEstero[]; seggi?: Record<string, number>; meta?: number; affluenza: number; vince: string; leader: string; or: number; prima: string; gov: string[]; motivi: string[]; cambia: boolean; rovescio?: boolean; minoranza?: boolean; stallo?: boolean; pieno?: boolean; presidente?: string; entra?: number }
+/** Lo stato politico di un altro Paese: consensi v, livello di fondo b, guide dei partiti, governo, prossimo voto. */
+export interface PaeseVivo { v: Record<string, number>; b: Record<string, number>; capi: Record<string, string>; gov: string[]; prossimo: number; mandati: number; /** ha una maggioranza in Parlamento */ pieno: boolean; /** rapporto personale con chi gioca, da −15 a 15 */ legame: number; cause: Record<string, Record<string, number>>; crisi?: boolean; /** un regime che ha riaperto le urne */ aperto?: boolean; /** chi ha vinto e non è ancora in carica */ eletto?: { s: string; gov: string[]; pieno: boolean; quando: number }; ultimo?: EsitoEstero }
 export interface Conta { titolo: string; turno: string; soglia: number; voci: { nome: string; n: number; colore?: string }[]; esito: string }
 /** Un impegno preso alla nascita del governo: una legge da fare o una da non toccare. */
 export interface Patto { p: string; tipo: "fai" | "non"; legge: string; dal: number; entro: number; stato: "aperto" | "mantenuto" | "tradito" | "sciolto"; chiuso?: number; rinviato?: boolean; avvisato?: boolean }
@@ -411,6 +416,7 @@ export type Momento =
   | { t: "fazione"; nome: string; tipo: "richiesta" | "attacco" | "strappo"; legge?: string }
   | { t: "racconto"; c: Capitolo }
   | { t: "spoglio"; conte: Conta[]; esito: string }
+  | { t: "urne"; r: EsitoEstero }
   | { t: "referendum"; legge: string; tipo: "costituzionale" | "abrogativo"; si: number; affluenza: number; passa: boolean; soglia?: number };
 
 export interface Stato {
@@ -490,6 +496,7 @@ export interface Stato {
   capitoli?: Capitolo[];
   ordine?: Ordine;
   regimi?: Record<string, RegimeEstero>;
+  estero?: Record<string, PaeseVivo>;
   /** la linea scelta su ogni grande questione e il punto a cui è arrivata */
   linee?: Record<IdDossier, { id: string; dal: number }>;
   tappe?: Record<IdDossier, { id: string; dal: number; prima?: string[] }>;

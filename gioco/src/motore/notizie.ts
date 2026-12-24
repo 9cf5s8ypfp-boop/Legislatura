@@ -44,5 +44,5 @@ export function giornale(S: Stato) {
   const a = l.slice(0, 5).map((f) => scrivi(S, f)).filter((x): x is Articolo => !!x); if (a[0]) a[0].grande = max >= 7;
   const c = COLORE.filter((x, i) => vera(S, x.se) && (S.usati["col:" + i] === undefined || S.mese - S.usati["col:" + i]! > 90)); if (c.length && a.length < 6) { const x = c[Math.floor(caso(S) * c.length)]!; S.usati["col:" + COLORE.indexOf(x)] = S.mese; a.push({ sezione: x.sez, titolo: x.t, testo: x.x, nodo: x.n }); }
   if (!a.length) return; /* prima si guarda lo spoglio, poi si legge il giornale del giorno dopo */
-  const notte = (x: Stato["coda"][number]) => x.t == "elezioni" || x.t == "regionali" || x.t == "europee" || x.t == "referendum" || x.t == "spoglio"; S.coda = [...S.coda.filter(notte), { t: "giornale", numero: a, mese: S.mese }, ...S.coda.filter((x) => !notte(x))];
+  const notte = (x: Stato["coda"][number]) => x.t == "elezioni" || x.t == "regionali" || x.t == "europee" || x.t == "referendum" || x.t == "spoglio" || x.t == "urne"; S.coda = [...S.coda.filter(notte), { t: "giornale", numero: a, mese: S.mese }, ...S.coda.filter((x) => !notte(x))];
 }
