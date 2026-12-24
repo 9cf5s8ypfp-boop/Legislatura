@@ -365,7 +365,7 @@ export interface Ritratto { m: number; voci: Record<Voce, number>; correnti: Rec
 export interface Capitolo { n: number; titolo: string; dal: number; al: number; parti: { t: string; x: string }[] }
 
 /** Il nome è libero; la linea comune e le regole hanno un prezzo e un effetto. */
-export interface Coalizione { nome?: string; /** quando il nome è cambiato l'ultima volta e quante volte */ dal?: number; cambi?: number; toni?: Assi; temi: Voce[]; livelli?: Partial<Record<Voce, number>>; temiDal?: number; stile: "libera" | "collegiale" | "disciplina"; stileDal?: number }
+export interface Coalizione { nome?: string; /** quando il nome è cambiato l'ultima volta e quante volte */ dal?: number; cambi?: number; /** com'era la coalizione quando ha preso questo nome */ equilibri?: { chi: string; leader: string; grande: string }; toni?: Assi; temi: Voce[]; livelli?: Partial<Record<Voce, number>>; temiDal?: number; stile: "libera" | "collegiale" | "disciplina"; stileDal?: number }
 
 /** Dove si trova la Repubblica: garanzie, peso dello Stato, forma di governo, forza di chi resiste. */
 export interface Ordine { g: Record<Garanzia, number>; spinte: Partial<Record<Garanzia, number>>; pubblico: number; livello: Livello; dal: number; resistenza: number; storia: { m: number; nome: string }[] }
@@ -379,7 +379,14 @@ export interface Agenda { leggi: number; urgenza: number; incontri: number; extr
 /** Un favore tra chi gioca e un partito o un centro di potere: verso 1 te lo devono, -1 lo devi tu. */
 export interface Favore { chi: string; verso: 1 | -1; dal: number; per: string; rinviato?: boolean }
 
+/** Come ti muovi in aula su una legge del governo. */
+export type Linea = "ostruzionismo" | "emendamento" | "contrario" | "astensione" | "accordo";
+/** Il lavoro dall'opposizione: quanto ti sentono, quanto ti credono, la squadra ombra, le crepe di chi governa. */
+export interface Contro { voce: number; credito: number; ombra: Partial<Record<Area, Ministro>>; crepe: Record<string, number>; linee: Record<string, { l: Linea; dal: number; mio?: boolean; patto?: boolean }>; ragioni: { titolo: string; cosa: string; nodo: Nodo; v: number; mese: number }[]; vetrina?: { reg: string; k: Voce; dal: number; fino: number; p: number }; inchiesta?: { k: Voce; fino: number }; primarie?: { leg: number; vinte: boolean; chi: string }; comune?: number }
+
 export type Momento =
+  | { t: "battaglia"; legge: string }
+  | { t: "fuori"; id: string; i: number }
   | { t: "squadra" }
   | { t: "svolta"; da: Livello; a: Livello; nome: string; tipo?: "plebiscito" | "liberazione"; n?: number }
   | { t: "tappa"; d: IdDossier; id: string }
@@ -488,6 +495,7 @@ export interface Stato {
   tappe?: Record<IdDossier, { id: string; dal: number; prima?: string[] }>;
   /** la coalizione di chi gioca: nome scelto, temi in comune, regole tra alleati */
   coalizione?: Coalizione;
+  contro?: Contro;
   /** chi ha promesso di votare compatto, e su quale legge */
   compatti?: { p: string; legge: string }[];
   /** che cosa ricordano gli elettori dei governi passati: partito, gruppo, delusione */

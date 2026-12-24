@@ -18,7 +18,9 @@ export function membri(S: Stato): Partito[] {
   return Object.values(S.partiti).filter((p) => p == io || dentro.has(p.id) || (io.polo && p.polo == io.polo)).sort((a, b) => +(b == io) - +(a == io) || b.camera - a.camera || b.base - a.base);
 }
 const alleati = (S: Stato) => membri(S).filter((p) => p.id != S.io.partito);
-export const nomeCoalizione = (S: Stato) => S.coalizione?.nome || (alleati(S).length ? "La tua coalizione" : S.partiti[S.io.partito]!.nome);
+/** Campo largo e Centrodestra sono i nomi di partenza; quello scelto da chi gioca li sostituisce ovunque. */
+export const nomeDelPolo = (S: Stato, polo?: string | null): string | undefined => (polo && polo == S.partiti[S.io.partito]?.polo && S.coalizione?.nome ? S.coalizione.nome : polo == "cl" ? "Campo largo" : polo == "cd" ? "Centrodestra" : undefined);
+export const nomeCoalizione = (S: Stato) => S.coalizione?.nome || (alleati(S).length ? (nomeDelPolo(S, S.partiti[S.io.partito]!.polo) ?? "La tua coalizione") : S.partiti[S.io.partito]!.nome);
 
 /* ---------- Il nome ---------- */
 const PAROLE: [RegExp, Assi, string][] = [
@@ -26,20 +28,31 @@ const PAROLE: [RegExp, Assi, string][] = [
   [/europ/i, { u: 5 }, "guarda all’Europa"], [/nazion|patri|sovran|prima l/i, { u: -4, s: 3 }, "suona nazionale"], [/destr|conservat|tradizion/i, { s: 4, e: 2 }, "suona di destra"], [/libert|liber[ai]/i, { e: 4 }, "parla di libertà"],
   [/ordin|sicur/i, { s: 4 }, "promette ordine"], [/famigli|crist|cattol/i, { s: 3 }, "parla alle famiglie"], [/popol/i, { e: -1, u: -2 }, "suona popolare"], [/riform|centro|moderat|civic/i, { e: 2, u: 2 }, "parla ai moderati"], [/pace/i, { d: -5 }, "mette davanti la pace"], [/diritti|uguagl/i, { s: -4, e: -1 }, "parla di diritti"],
 ];
+/** Gli equilibri della coalizione: chi c'è, chi la guida, chi ha più peso. Finché restano questi, il nome è quello. */
+const equilibri = (S: Stato) => { const l = membri(S), grande = [...l].sort((a, b) => b.base * Math.exp(b.spinta) - a.base * Math.exp(a.spinta))[0]!; return { chi: l.map((p) => p.id).sort().join(), leader: l.filter((p) => p.base > 3 || p.id == S.io.partito).map((p) => p.leader).sort().join(), grande: grande.id }; };
+/** La prima volta il nome si cambia liberamente. Poi solo quando qualcosa si muove: un partito entra o esce, cambia una guida, cambia chi pesa di più. */
+export function puoiRinominare(S: Stato): { si: boolean; perche: string } {
+  const c = S.coalizione; if (alleati(S).length < 1 && !S.partiti[S.io.partito]!.polo) return { si: false, perche: "Prima serve almeno un alleato." }; if (!c?.nome) return { si: true, perche: "Puoi cambiarlo una volta liberamente. Poi solo quando cambiano gli equilibri." };
+  const a = c.equilibri, b = equilibri(S); if (!a) return { si: true, perche: "Gli equilibri sono cambiati: puoi scegliere un nome nuovo." };
+  const v = a.chi.split(","), n = b.chi.split(","), entra = n.find((x) => !v.includes(x)), esce = v.find((x) => !n.includes(x)), nome = (x: string) => S.partiti[x]?.nome ?? "un alleato";
+  if (entra) return { si: true, perche: `È entrato ${nome(entra)}: puoi scegliere un nome nuovo.` }; if (esce) return { si: true, perche: `È uscito ${nome(esce)}: puoi scegliere un nome nuovo.` };
+  if (a.leader != b.leader) return { si: true, perche: "È cambiata la guida di un partito: puoi scegliere un nome nuovo." }; if (a.grande != b.grande) return { si: true, perche: `Ora il partito più forte è ${nome(b.grande)}: puoi scegliere un nome nuovo.` };
+  return { si: false, perche: "Potrai cambiarlo quando entra o esce un partito, o cambia una guida." };
+}
 export const pulisci = (t: string) => t.replace(/[<>{}]/g, "").replace(/\s+/g, " ").trim().slice(0, 34);
 /** Che cosa comunica un nome e a chi piace: si legge mentre lo scrivi, prima di confermare. */
 export function leggiNome(S: Stato, t: string) {
   const c = coal(S), toni: Assi = {}, dice: string[] = []; for (const [r, a, d] of PAROLE) if (r.test(t)) { dice.push(d); for (const k in a) toni[k as Asse] = (toni[k as Asse] ?? 0) + a[k as Asse]!; }
-  const vicino = S.scadenza - S.mese < 6 && S.mese < S.scadenza, fresco = c.dal !== undefined && S.mese - c.dal < 18, confuso = (c.nome ? 0.008 : 0) + (vicino ? 0.012 : 0) + (fresco ? 0.014 : 0);
+  const vicino = S.scadenza - S.mese < 6 && S.mese < S.scadenza, confuso = c.nome ? 0.006 + (vicino ? 0.012 : 0) : 0;
   const gruppi = (Object.keys(GRUPPI) as Gruppo[]).map((g) => ({ g, v: tra(vicinanza(GRUPPI[g].pos, toni) * 0.5, -1.5, 1.5) })).filter((x) => Math.abs(x.v) > 0.35).sort((a, b) => b.v - a.v);
   const reazioni = alleati(S).map((p) => ({ p, v: tra(vicinanza(p.pos, toni) * 1.6, -7, 4) })).filter((x) => Math.abs(x.v) > 0.8);
-  return { toni, dice, gruppi, reazioni, confuso, no: !pulisci(t) ? "Scrivi un nome" : pulisci(t) == c.nome ? "È già questo" : "" };
+  return { toni, dice, gruppi, reazioni, confuso, no: !puoiRinominare(S).si ? puoiRinominare(S).perche : !pulisci(t) ? "Scrivi un nome" : pulisci(t) == nomeCoalizione(S) ? "È già questo" : "" };
 }
 export function rinomina(S: Stato, t: string): string {
-  const l = leggiNome(S, t); if (l.no) return l.no; const c = coal(S), nome = pulisci(t), prima = c.nome; c.nome = nome; c.dal = S.mese; c.cambi = (c.cambi ?? 0) + 1; c.toni = l.toni;
+  const l = leggiNome(S, t); if (l.no) return l.no; const c = coal(S), nome = pulisci(t), prima = c.nome, vecchio = nomeCoalizione(S); c.nome = nome; c.equilibri = equilibri(S); c.dal = S.mese; c.cambi = (c.cambi ?? 0) + 1; c.toni = l.toni;
   for (const x of l.reazioni) x.p.fiducia = tra(x.p.fiducia + x.v, 2, 98); for (const x of l.gruppi) ricorda(S, x.g, x.v, "Il nome «" + nome + "»");
   for (const p of membri(S)) p.spinta += (prima ? 0 : 0.012) - l.confuso;
-  fatto(S, "nome_coalizione", 5, { nome, prima: prima ?? "senza nome", leader: S.partiti[S.io.partito]!.leader }); nota(S, `La coalizione si chiama ora «${nome}».`); return `Da oggi siete «${nome}».`;
+  fatto(S, "nome_coalizione", 5, { nome, prima: `«${vecchio}»`, leader: S.partiti[S.io.partito]!.leader }); nota(S, `La coalizione si chiama ora «${nome}».`); return `Da oggi siete «${nome}».`;
 }
 
 /* ---------- La linea comune ---------- */

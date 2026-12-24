@@ -1,4 +1,5 @@
 /* Il ponte tra motore e schermo. Ogni azione lavora su una copia della partita, poi la salva. */
+import type { Fronte } from "../motore/contro";
 import { carica, CHIAVE } from "../motore/partita";
 import type { Area, Garanzia, IdDossier, Nodo, Stato } from "../motore/tipi";
 
@@ -6,7 +7,7 @@ const leggiSalvato = (): Stato | null => { try { return carica(localStorage.getI
 export type Foglio =
   | { t: "legge"; id: string; abroga?: boolean } | { t: "partito"; id: string } | { t: "nodo"; id: Nodo } | { t: "gruppo"; id: string } | { t: "ministri"; area?: Area } | { t: "menu" }
   | { t: "vecchia"; id: string } | { t: "trovate" } | { t: "coalizione" } | { t: "invita" } | { t: "patti" } | { t: "democrazia" } | { t: "garanzia"; id: Garanzia } | { t: "dossier"; id: IdDossier } | { t: "regione"; id: string }
-  | { t: "voce"; id: string } | { t: "enciclopedia"; arg?: string } | { t: "perche"; id?: Nodo; testo?: string; titolo?: string; garanzia?: Garanzia } | { t: "posizioni"; id: string } | { t: "capitoli" } | { t: "alternativa" } | { t: "agenda"; v?: "incontri" | "conti" | "ministri" };
+  | { t: "voce"; id: string } | { t: "enciclopedia"; arg?: string } | { t: "perche"; id?: Nodo; testo?: string; titolo?: string; garanzia?: Garanzia } | { t: "posizioni"; id: string } | { t: "capitoli" } | { t: "alternativa" } | { t: "contro"; v: Fronte } | { t: "leggi" } | { t: "agenda"; v?: "incontri" | "conti" | "ministri" };
 export type Tab = "oggi" | "rete" | "leggi" | "parlamento" | "paese";
 /** aperto: i momenti del mese sono sullo schermo; fatti: quanti ne hai già risolti da quando li hai aperti */
 export const G = $state<{ tab: Tab; fogli: Foglio[]; avviso: string; esito: string; area: string; errore: boolean; aperto: boolean; fatti: number }>({ tab: "oggi", fogli: [], avviso: "", esito: "", area: "", errore: false, aperto: false, fatti: 0 });
@@ -25,7 +26,7 @@ function salva() { if (!S) return; try { localStorage.setItem(CHIAVE, JSON.strin
 export function fai<T>(f: (S: Stato) => T, apre = true, muto = false): T { const n = structuredClone(S!), prima = n.coda.length; const r = f(n); raccogli(n); S = n; G.fatti += Math.max(0, prima - n.coda.length); if (!n.coda.length) { G.aperto = false; G.fatti = 0; } else if (apre && n.coda.length > prima) G.aperto = true; salva(); if (typeof r == "string" && r && !muto) avvisa(r); return r; }
 let orologio = 0;
 export function avvisa(t: string) { G.avviso = t; clearTimeout(orologio); orologio = window.setTimeout(() => (G.avviso = ""), Math.min(4200, 1400 + t.length * 32)); }
-export const apri = (f: Foglio) => { G.fogli = [...G.fogli, f]; };
+export const apri = (f: Foglio) => { if (f.t == "leggi") return vai("leggi"); G.fogli = [...G.fogli, f]; };
 export const chiudi = () => { G.fogli = G.fogli.slice(0, -1); };
 export const vai = (t: Tab, area = "") => { G.tab = t; G.fogli = []; G.area = area; G.aperto = false; scrollTo(0, 0); };
 export const comincia = () => { G.fogli = []; G.aperto = true; };

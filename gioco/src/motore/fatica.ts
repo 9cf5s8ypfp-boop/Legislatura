@@ -2,6 +2,7 @@
 import { LEGGI } from "../contenuti/leggi";
 import { GRUPPI } from "../contenuti/paese";
 import { campana, caso, somma, tra } from "./caso";
+import { contro } from "./contro";
 import type { Governo, Gruppo, Stato } from "./tipi";
 
 /* ---------- Correre troppo ---------- */
@@ -12,20 +13,20 @@ export const affanno = (S: Stato) => Math.max(0, leggiAnno(S) - RITMO + 1);
 
 /* ---------- Alternativa pronta ---------- */
 export interface Pezzo { nome: string; v: number; max: number; come: string }
-const MOSSE = ["piazza", "proposta", "sfiducia", "dialogo", "territori", "firme", "difendi", "clandestina", "sciopero", "fronte", "estero"];
 export function alternativa(S: Stato): { v: number; pezzi: Pezzo[] } {
-  const io = S.partiti[S.io.partito]!, ps = Object.values(S.partiti), miei = somma(ps.filter((p) => p == io || (p.polo && p.polo == io.polo)).map((p) => p.base * Math.exp(p.spinta))), tot = somma(ps.map((p) => p.base * Math.exp(p.spinta))) || 1, mosse = MOSSE.filter((k) => S.usati[k] !== undefined && S.mese - S.usati[k]! < 12).length;
+  const io = S.partiti[S.io.partito]!, ps = Object.values(S.partiti), miei = somma(ps.filter((p) => p == io || (p.polo && p.polo == io.polo)).map((p) => p.base * Math.exp(p.spinta))), tot = somma(ps.map((p) => p.base * Math.exp(p.spinta))) || 1, C = contro(S);
   const pezzi: Pezzo[] = [
-    { nome: "Un programma", v: Math.min(5, S.programma.length) * 6, max: 30, come: "Presenta proposte alternative: ne servono cinque" },
-    { nome: "Presenza nel Paese", v: Math.min(4, mosse) * 6, max: 24, come: "Fai almeno quattro iniziative diverse in un anno" },
-    { nome: "Una guida credibile", v: tra((S.io.leadership - 28) * 0.55, 0, 20), max: 20, come: "Gira i territori, vinci qualche battaglia" },
-    { nome: "Alleati sufficienti", v: tra(((miei / tot) * 100 - 14) * 0.6, 0, 14), max: 14, come: "Allarga la coalizione a chi la pensa in modo simile" },
-    { nome: "Un partito unito", v: tra((io.unita - 45) * 0.5, 0, 12), max: 12, come: "Ascolta le correnti e gira i territori" },
+    { nome: "Un programma", v: Math.min(5, S.programma.length) * 3.6 + (C.comune !== undefined && S.mese - C.comune < 40 ? 4 : 0), max: 22, come: "Cinque proposte, poi un programma comune con gli alleati" },
+    { nome: "Credibilità", v: tra((C.credito - 24) * 0.42, 0, 26), max: 26, come: "Governo ombra, accordi, emendamenti, una Regione che funziona" },
+    { nome: "Voce nel Paese", v: tra((C.voce - 20) * 0.34, 0, 16), max: 16, come: "Piazze, battaglie in aula, attacchi quando il governo sbaglia" },
+    { nome: "Una guida credibile", v: tra((S.io.leadership - 36) * 0.36, 0, 14), max: 14, come: "Gira i territori, vinci qualche battaglia" },
+    { nome: "Alleati sufficienti", v: tra(((miei / tot) * 100 - 14) * 0.52, 0, 12), max: 12, come: "Allarga la coalizione a chi la pensa in modo simile" },
+    { nome: "Un partito unito", v: tra((io.unita - 45) * 0.42, 0, 10), max: 10, come: "Ascolta le correnti e gira i territori" },
   ];
   return { v: Math.round(somma(pezzi.map((p) => p.v))), pezzi };
 }
 /** Peso nelle urne: sotto 55 toglie voti, sopra ne aggiunge. */
-export const pesoAlternativa = (S: Stato) => (S.ruolo == "governo" || S.governo.partiti.includes(S.io.partito) || S.legislatura <= 19 ? 0 : (alternativa(S).v - 55) * 0.0052);
+export const pesoAlternativa = (S: Stato) => (S.ruolo == "governo" || S.governo.partiti.includes(S.io.partito) || S.legislatura <= 19 ? 0 : ((v) => v * (v < 0 ? 0.008 : 0.003))(alternativa(S).v - 55));
 
 /* ---------- La memoria dei governi passati ---------- */
 export function lasciaRicordo(S: Stato, g: Governo) {

@@ -10,6 +10,7 @@ import { reazioneEstera } from "./mondo";
 import { ordineDi, vantaggio } from "./ordine";
 import { cade, fatto, nota, ricorda, ricordaTutti } from "./politica";
 import { aiuta, deve, offeso, usa } from "./agenda";
+import { dopoAula } from "./contro";
 import { spingi } from "./rete";
 import type { Copertura, Forza, Gruppo, Iter, Nodo, Potere, Stato, Via } from "./tipi";
 
@@ -103,6 +104,7 @@ export function avanzaIter(S: Stato) {
     const ramo = it.fase.startsWith("camera") ? "camera" : "senato"; if (it.emendamento) decidiEmendamento(S, it, false);
     const v = vota(S, it, ramo); (it.voti ??= {})[ramo] = v; const cost = it.via == "costituzionale", ultimo = it.fase == "senato2" || (!cost && (ramo == "senato" || S.regole.includes("monocamerale")));
     if (mio) S.coda.push({ t: "voto", voto: v, legge: it.legge, esito: !v.passa ? "respinta" : ultimo ? "finale" : "avanti" });
+    if (!mio && (!v.passa || ultimo)) { if (S.contro?.linee[it.legge]) S.coda.push({ t: "voto", voto: v, legge: it.legge, esito: v.passa ? "finale" : "respinta" }); const seguita = !!S.contro?.linee[it.legge]; dopoAula(S, it, v.passa); if (!v.passa && seguita) { respinta(S, it, ramo == "camera" ? "Camera" : "Senato"); continue; } }
     if (!v.passa) { if (it.autore == "governo" && caso(S) < 0.5) { S.iter = S.iter.filter((x) => x != it); continue; } respinta(S, it, ramo == "camera" ? "Camera" : "Senato"); continue; }
     it.mesi = 0;
     if (!ultimo) { it.fase = it.fase == "camera" ? "senato" : it.fase == "senato" ? "camera2" : "senato2"; continue; }

@@ -1,6 +1,6 @@
 /* Un giocatore automatico semplice: serve a controllare che una partita intera funzioni, non a tarare la difficoltà. */
 import { LEGGI } from "../src/contenuti/leggi";
-import { VOCI } from "../src/contenuti/paese";
+import { MINISTERI, VOCI } from "../src/contenuti/paese";
 import { caso } from "../src/motore/caso";
 import { decidiEmendamento, effettiEmendamento } from "../src/motore/emendamenti";
 import { gradimento } from "../src/motore/leggi";
@@ -24,10 +24,13 @@ import { rispondi, vicendaDi } from "../src/motore/vicende";
 import { inBilico, intenzioni } from "../src/motore/elezioni";
 import { voteTerritori } from "../src/motore/territori";
 import { accettaLista, compagni, preparaEuropee } from "../src/motore/europee";
+import { allOpposizione, bilancio, candidatiOmbra, contro, crepa, giocaContro, mosseContro, nominaOmbra, POSTI_OMBRA, probEmendamento, probPrimarie, probVetrina, punto, reagisci, reazioni, regioniMie, scegliLineaSu, seEsce, socioMinore, tattiche, votiSfiducia } from "../src/motore/contro";
 import type { Iter, Obiettivo, Stato, Voce } from "../src/motore/tipi";
 
 export type Stile = "nulla" | "caso" | "avventato" | "medio" | "attento" | "svolta";
 export const diario: Record<string, number> = {};
+/** Quante volte ogni mossa dall'opposizione è stata giocata. */
+export const mosseFatte: Record<string, number> = {};
 /** Il giocatore medio sceglie bene circa una volta su due; l'altra prende la seconda strada, o manda avanti una legge non preparata. */
 /** Quanto passerebbe ponendo la fiducia: sulle leggi costituzionali non si può. */
 const conFiducia = (S: Stato, it: Iter) => passera(S, LEGGI[it.legge]!.costituzionale ? it : { ...it, fiducia: true });
@@ -37,6 +40,8 @@ export function decidi(S: Stato, st: Stile) {
   while (S.coda.length && giri++ < 60) {
     const m = S.coda.shift()!; diario[m.t] = (diario[m.t] ?? 0) + 1;
     if (m.t == "vicenda") { const v = vicendaDi(S, m.id); rispondi(S, m.id, testa(S, st) ? meglio(S, m.id)[0]! : st == "medio" ? meglio(S, m.id)[1]! : Math.floor(caso(S) * v.scelte.length)); }
+    else if (m.t == "battaglia") { const it = S.iter.find((i) => i.legge == m.legge && i.autore == "governo"); if (it && st != "nulla") { const l = tattiche(S, it).filter((t) => !t.no && (t.tipo == "libera" || restano(S, t.tipo) > 0)), a = accordo(S.partiti[S.io.partito]!, LEGGI[m.legge]!, it), C = contro(S); const vuole = !testa(S, st) ? l[Math.floor(caso(S) * l.length)]?.id : a > 0.6 ? "accordo" : probEmendamento(S, it) > 0.3 ? "emendamento" : a < -0.6 && C.credito > C.voce ? "ostruzionismo" : a < 0 ? "contrario" : "astensione"; const x = l.find((t) => t.id == vuole) ?? l.find((t) => t.id == "contrario"); if (x) { scegliLineaSu(S, m.legge, x.id); mosseFatte["aula " + x.id] = (mosseFatte["aula " + x.id] ?? 0) + 1; } } }
+    else if (m.t == "fuori") { const V = vicendaDi(S, m.id), b = bilancio(V.scelte[m.i]!.eff), l = reazioni(S, m).filter((x) => x.tipo == "libera" || restano(S, "urgenza") + restano(S, "leggi") > 0), C = contro(S); const id = st == "nulla" ? "taci" : testa(S, st) ? (b < 0 && C.voce < 60 ? "attacca" : C.credito < C.voce ? "collabora" : "proponi") : l[Math.floor(caso(S) * l.length)]!.id; const x = l.find((x) => x.id == id) ?? l.at(-1)!; reagisci(S, m, x.id, x.j); mosseFatte["fuori " + x.id] = (mosseFatte["fuori " + x.id] ?? 0) + 1; }
     else if (m.t == "emendamento") { const it = S.iter.find((i) => i.legge == m.legge); if (it?.emendamento) { const p0 = passera(S, it), c = structuredClone(it); decidiEmendamento(structuredClone(S), c, true); void effettiEmendamento; decidiEmendamento(S, it, testa(S, st) ? passera(S, c) > p0 : caso(S) < 0.5); } }
     else if (m.t == "manovra") { const b = bilancioDiOggi(S); if (testa(S, st)) { for (const r of richieste(S)) if (r.spesa) b.spese[r.voce as never] = (b.spese[r.voce as never] as number + r.d) as never; else b.entrate[r.voce as never] = (b.entrate[r.voce as never] as number + r.d) as never; const e = prevede(S, b).deficit - 2.75; if (e > 0) { b.spese.alt -= e * 0.4; b.entrate.patrimoni += S.partiti[S.io.partito]!.pos.e < 0 ? e * 0.6 : 0; b.spese.wel -= S.partiti[S.io.partito]!.pos.e < 0 ? 0 : e * 0.6; } else b.spese.san += Math.min(0.15, -e * 0.5); } presenta(S, b); }
     else if (m.t == "campagna") { S.coda.unshift(m); campagna(S, (Object.keys(VOCI) as Voce[]).sort((a, b) => (S.voci[b] - S.abitudine[b] - S.voci[a] + S.abitudine[a]) * (S.ruolo == "governo" ? 1 : -1))[0]!, "piazza", st == "nulla" ? [] : inBilico(S, voteTerritori(S, intenzioni(S)), S.partiti[S.io.partito]!.polo ?? "solo:" + S.io.partito).slice(0, 5).map((x) => x.t)); S.coda.shift(); }
@@ -53,7 +58,7 @@ export function decidi(S: Stato, st: Stile) {
 }
 function meglio(S: Stato, id: string) { const v = vicendaDi(S, id); return v.scelte.map((c, i) => { let t = 0; const e = c.eff; for (const k in e.voci) t += (e.voci as Record<string, number>)[k]!; for (const k in e.gruppi) t += (e.gruppi as Record<string, number>)[k]! * 0.6; for (const k in e.poteri) t += (e.poteri as Record<string, number>)[k]! * 0.3; for (const k in e.correnti) t -= (e.correnti as Record<string, number>)[k]! * 0.4; t -= (e.costo ?? 0) * 3 + (e.una ?? 0); t += (e.voti ?? 0) * 4 - (e.spread ?? 0) * 0.1 + (e.rapporti ?? 0) * 0.15; if (e.assi) for (const p of S.governo.partiti) t += accordo(S.partiti[p]!, { assi: e.assi, id: "" } as never, { forza: "piena", resto: 1 }) * 0.8; return { t, i }; }).sort((a, b) => b.t - a.t).map((x) => x.i); }
 /** Il pezzo di «Alternativa pronta» più lontano dal massimo, tradotto in una mossa. */
-const COME: Record<string, string> = { "Un programma": "proposta", "Presenza nel Paese": "piazza", "Una guida credibile": "territori", "Alleati sufficienti": "dialogo", "Un partito unito": "territori" };
+const COME: Record<string, string> = { "Un programma": "proposta", "Voce nel Paese": "piazza", "Una guida credibile": "territori", "Alleati sufficienti": "dialogo", "Un partito unito": "territori" };
 function ordineOpp(S: Stato): string { const p = [...alternativa(S).pezzi].sort((a, b) => a.v / a.max - b.v / b.max)[0]; return p ? (COME[p.nome] ?? "piazza") : "piazza"; }
 /** Resta tempo per una mossa sulle leggi? Solo chi è avventato va oltre l'agenda. */
 const libero = (S: Stato, st: Stile, legge: string) => { const q = quale(S, "leggi", legge); return !!q && (q != "extra" || st == "avventato" || (st == "caso" && caso(S) < 0.3)); };
@@ -63,6 +68,18 @@ export function mossa(S: Stato, st: Stile) {
     /* dalla minoranza: ogni tanto una proposta popolare, per costringere la maggioranza a dire no */
     const cant = S.iter.find((i) => i.autore == "io" && i.fase == "cantiere"); if (cant && libero(S, st, cant.legge)) inAula(S, cant);
     if (sa && caso(S) < 0.08 && S.scadenza - S.mese > 10) { const L = Object.values(LEGGI).filter((x) => !x.sistema && !x.costituzionale && !x.svolta && !impedimento(S, x.id) && accordo(io, x, { forza: "piena", resto: 1 }) > 0.8).sort((a, b) => gradimento(b) - gradimento(a))[0]; if (L) { const it = nuovoIter(S, L.id); if (libero(S, st, L.id)) { S.iter.push(it); inAula(S, it); } } }
+    const lib = (t: "leggi" | "urgenza" | "incontri" | "libera") => t == "libera" || restano(S, t) > 0 || (t == "urgenza" && restano(S, "leggi") > 0);
+    if (allOpposizione(S)) {
+      const C = contro(S); if (sa || st == "caso") for (const [a] of MINISTERI) if (Object.keys(C.ombra).length < POSTI_OMBRA && !C.ombra[a]) { const c = candidatiOmbra(S, a); const x = sa ? c.filter((x) => x.adatto).sort((p, q) => bravura(q) - bravura(p))[0] : c[Math.floor(caso(S) * c.length)]; if (x) nominaOmbra(S, a, x.nome); }
+      for (let giro = 0; giro < 4; giro++) {
+        const l = mosseContro(S).filter((x) => !x.no && x.id != "vetrina" && lib(x.tipo)), R = regioniMie(S)[0]; if (!C.vetrina && R && sa && restano(S, "incontri") && caso(S) < 0.3) { const k = io.temi.map((k) => [probVetrina(S, R.id, k), k] as const).sort((a, b) => b[0] - a[0])[0]!; if (k[0] > 0.5) giocaContro(S, "vetrina", R.id, k[1]); }
+        if (!l.length || caso(S) > (sa ? 0.85 : 0.45)) break; const basso = C.credito < C.voce;
+        const punti = (x: (typeof l)[0]) => { if (!sa) return caso(S); const n = votiSfiducia(S); if (x.id == "sfiducia") return n > 200 ? 9 : -9; if (x.id == "proposta") return S.programma.length < 5 ? 3 : 0; if (x.id == "comune") return 5; if (x.id == "primarie") return probPrimarie(S) > 0.65 && S.scadenza - S.mese < 30 ? 5 : -5; if (x.id == "inchiesta") return S.abitudine[punto(S)] - S.voci[punto(S)] > 0.8 ? 2.5 : -9; if (x.id.startsWith("ombra:")) return x.cosa.startsWith("Il tema va male") ? 3 : -9; if (x.id.startsWith("crepa:")) return crepa(S, x.id.slice(6)) * 0.06 + (seEsce(S, S.partiti[x.id.slice(6)]!).regge ? 0 : 1); if (x.id == "divide") return 2; if (x.id == "europa") return basso ? 2 : 0.5; if (x.id == "piazza" || x.id == "scioperone") return basso ? 0 : 2.4; if (x.id == "territori") return S.io.leadership < 55 ? 3 : 1; if (x.id == "firme") return 1; return 0.5; };
+        const x = l.map((x) => [punti(x) + caso(S) * 0.8, x] as const).sort((a, b) => b[0] - a[0])[0]!; if (x[0] < 0) break;
+        giocaContro(S, x[1].id, x[1].id == "proposta" ? (io.idea.vuole.find((v) => !S.programma.includes(v)) ?? undefined) : x[1].id == "firme" ? S.vigore.find((v) => v.autore == "governo" && !LEGGI[v.legge]!.costituzionale && LEGGI[v.legge]!.area != "conti")?.legge : undefined); mosseFatte[x[1].id.split(":")[0]!] = (mosseFatte[x[1].id.split(":")[0]!] ?? 0) + 1;
+      } return;
+    }
+    if (socioMinore(S)) { const l = mosseContro(S).filter((x) => !x.no && lib(x.tipo) && (x.id != "spina" || (!sa && caso(S) < 0.05))); const x = l[Math.floor(caso(S) * l.length)]; if (x && caso(S) < 0.5) giocaContro(S, x.id, x.id == "proposta" ? io.idea.vuole.find((v) => !S.programma.includes(v)) : undefined); return; }
     const l = mosse(S).filter((x) => !x.no && (x.tipo == "libera" || restano(S, x.tipo) > 0 || st == "avventato")); if (!l.length || caso(S) > (st == "caso" ? 0.5 : 0.75)) return;
     /* chi sta attento segue «Alternativa pronta»: porta avanti il pezzo più debole */
     const x = (sa && l.find((x) => x.id == ordineOpp(S))) || l[Math.floor(caso(S) * l.length)]!; if (sa && x.id == "sfiducia" && S.scadenza - S.mese > 12) return;

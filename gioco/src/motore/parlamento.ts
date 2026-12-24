@@ -6,6 +6,7 @@ import { gradimento, mancanti } from "./leggi";
 import { affanno } from "./fatica";
 import { clima } from "./ordine";
 import { compattezza } from "./coalizione";
+import { crepa } from "./contro";
 import { GRUPPI } from "../contenuti/paese";
 import { VERSI } from "../contenuti/idee";
 import type { Asse, Assi, Iter, Legge, Partito, Posizione, Stato, Voce, Voto } from "./tipi";
@@ -47,6 +48,8 @@ export function favore(S: Stato, p: Partito, it: Iter): { v: number; ala: number
   if (minoranza && !suo) m.push(dentro ? { testo: "Non vuole regalarti una vittoria", v: -2.1 - (S.correnti.polar - 57) * 0.03 + (p.fiducia - 45) * 0.02 } : { testo: "È all’opposizione con te", v: 0.5 + (p.fiducia - 45) * 0.03 });
   else if (S.governo.tecnico && !suo) m.push({ testo: dentro ? "Sostiene il governo tecnico" : "È all’opposizione", v: dentro ? 1.5 : -2.4 });
   else if (suo) m.push({ testo: "È il partito che la propone", v: 2.4 });
+  else if (it.autore == "governo" && p.id == S.io.partito && S.contro?.linee[it.legge]) { const l = S.contro.linee[it.legge]!.l; m.push({ testo: l == "accordo" ? "Hai scelto di votarla" : l == "astensione" ? "Hai scelto l’astensione" : "Hai scelto di votare contro", v: l == "accordo" ? 8 : -8 }); }
+  else if (dentro && it.autore == "governo" && S.ruolo != "governo") m.push({ testo: crepa(S, p.id) > 45 ? "È nella maggioranza, ma controvoglia" : "È nella maggioranza", v: 1.15 - (crepa(S, p.id) - 25) * 0.035 });
   else if (dentro) m.push({ testo: "È nella maggioranza", v: 0.55 + (p.fiducia - 50) * 0.04 });
   else m.push({ testo: "È all’opposizione", v: -3.3 - (S.correnti.polar - 57) * 0.03 - (S.fronte - 50) * 0.012 });
   const idea = accordo(p, L, it), mai = p.idea.mai.includes(L.id) && !it.abroga;
@@ -78,6 +81,8 @@ export function favore(S: Stato, p: Partito, it: Iter): { v: number; ala: number
   /* l'ala interna vota con le proprie idee; più il partito è unito, più si allinea */
   const d = accordo(p, L, it, pos) - idea; return { v, ala: v + d * (suo ? 0.7 : 1) * tra((100 - p.unita) / 45, 0.25, 1.4), idea, motivi: m };
 }
+/** Il tuo partito, quando hai scelto di astenerti su una legge di chi governa. */
+const siAstiene = (S: Stato, p: Partito, it: Iter) => it.autore == "governo" && p.id == S.io.partito && S.contro?.linee[it.legge]?.l == "astensione";
 const scala = (a: Assi, k: number): Assi => Object.fromEntries(Object.entries(a).map(([x, v]) => [x, v! * k]));
 const quotaPartito = (p: Partito, f: { v: number; ala: number }) => quotaSi(f.v) * (1 - p.idea.ala[1]) + quotaSi(f.ala) * p.idea.ala[1];
 const MAGG: Record<string, number> = { attuale: 0.4, proporzionale: -1, tedesco: -0.6, mattarellum: 0.55, rosatellum: 0.2, inglese: 1, doppioturno: 0.7, alternativo: 0.45, sindaco: 0.85 };
@@ -93,7 +98,7 @@ const quotaSi = (x: number) => tra(logistica(x), 0.004, 0.955);
 export function previsione(S: Stato, it: Iter, ramo: "camera" | "senato"): Previsione {
   let si = 0, no = 0, va = 0;
   for (const p of Object.values(S.partiti)) {
-    const n = p[ramo]; if (!n) continue;
+    const n = p[ramo]; if (!n || siAstiene(S, p, it)) continue;
     const q = quotaPartito(p, favore(S, p, it)), w = 1 + Math.max(0, 70 - p.unita) / 40, as = S.governo.partiti.includes(p.id) ? 0.35 : 0.08;
     si += n * q; no += n * (1 - q) * (1 - as); va += n * q * (1 - q) * w * w * 2.2 + n * 0.02;
   }
@@ -109,7 +114,7 @@ export const passera = (S: Stato, it: Iter) => previsione(S, it, "camera").prob 
 export function vota(S: Stato, it: Iter, ramo: "camera" | "senato"): Voto {
   const gruppi: Voto["gruppi"] = []; let si = 0, no = 0, ast = 0;
   for (const p of Object.values(S.partiti)) {
-    const n = p[ramo]; if (!n) continue;
+    const n = p[ramo]; if (!n) continue; if (siAstiene(S, p, it)) { gruppi.push({ id: p.id, si: 0, no: 0, ast: n }); ast += n; continue; }
     const q = quotaPartito(p, favore(S, p, it)), w = 1 + Math.max(0, 70 - p.unita) / 40;
     const y = tra(Math.round(n * q + campana(S) * Math.sqrt(n * q * (1 - q) * 2.2) * w), 0, n), r = n - y;
     const a = Math.round(r * (S.governo.partiti.includes(p.id) ? 0.35 : 0.08));

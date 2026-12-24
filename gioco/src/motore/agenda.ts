@@ -29,13 +29,18 @@ export function urgente(S: Stato, id: string): boolean {
   return VICENDE.some((v) => v.ruolo != "campagna" && v.ruolo != "opposizione" && v.area == L.area && S.viste[v.id] !== undefined && S.mese - S.viste[v.id]! <= 1);
 }
 /** Con quale mossa si paga: prima quella d'urgenza se la legge la merita, poi quella ordinaria, poi si strafà. */
-export function quale(S: Stato, t: "leggi" | "incontri", legge?: string): Mossa | "extra" | null {
-  if (t == "leggi" && legge && restano(S, "urgenza") && urgente(S, legge)) return "urgenza";
-  if (restano(S, t)) return t; return S.agenda.extra < TROPPE ? "extra" : null;
+export function quale(S: Stato, t: Mossa, legge?: string): Mossa | "extra" | null {
+  if (S.ruolo == "governo" && t == "leggi" && legge && restano(S, "urgenza") && urgente(S, legge)) return "urgenza";
+  if (restano(S, t)) return t; if (t == "urgenza" && restano(S, "leggi")) return "leggi"; return S.agenda.extra < TROPPE ? "extra" : null;
 }
 export const PEZZO: Record<Mossa | "extra", string> = { leggi: "1 mossa", urgenza: "mossa d’urgenza", incontri: "l’incontro del mese", extra: "fuori agenda" };
+/** Dall'opposizione l'agenda ha gli stessi posti e un altro senso: due mosse per l'aula, una per reagire a chi governa, una per incontri e piazze. */
+const PEZZO_OPP: typeof PEZZO = { leggi: "1 mossa d’aula", urgenza: "la reazione del mese", incontri: "l’incontro del mese", extra: "fuori agenda" };
+export const NOMI_OPP: typeof NOMI_MOSSE = { leggi: ["Aula", "Le tue leggi, mozioni, accordi, inchieste"], urgenza: ["Reazione", "Risposte alle leggi e alle scelte di chi governa"], incontri: ["Incontri", "Alleati, piazze, territori, trattative riservate"] };
+export const pezzo = (S: Stato, m: Mossa | "extra") => (S.ruolo == "governo" ? PEZZO : PEZZO_OPP)[m];
+export const nomiMosse = (S: Stato) => (S.ruolo == "governo" ? NOMI_MOSSE : NOMI_OPP);
 /** Spende la mossa e dice quanto rende: 1 se era in agenda, poco più di metà se si strafà, 0 se non c'è più tempo. */
-export function usa(S: Stato, t: "leggi" | "incontri", legge?: string): number {
+export function usa(S: Stato, t: Mossa, legge?: string): number {
   const q = quale(S, t, legge); if (!q) return 0; S.agenda[q]++; if (q != "extra") return 1;
   S.agenda.stanchi = tra(S.agenda.stanchi + 1, 0, 8); const io = S.partiti[S.io.partito]!; io.unita = tra(io.unita - 1.5, 20, 96); S.io.leadership = tra(S.io.leadership - 1, 3, 97);
   for (const p of soci(S)) p.fiducia = tra(p.fiducia - 2, 2, 98); if (t == "leggi") spingi(S, "uffici", -1.2); return 0.55;
