@@ -40,5 +40,5 @@ export const metaGruppo = (S: Stato, g: Gruppo) => { const t = causeGruppo(S, g)
 export function muoviGiudizi(S: Stato) {
   const m = {} as Record<Gruppo, number>; for (const g in GRUPPI) m[g as Gruppo] = metaGruppo(S, g as Gruppo);
   for (const g in m) { const k = g as Gruppo; S.giudizio[k] = tra(S.giudizio[k] + (m[k] - S.giudizio[k]) * (m[k] < S.giudizio[k] ? 0.17 : 0.11) + campana(S) * 0.7, 4, 90); }
-  S.memorie = S.memorie.map((x) => ({ ...x, v: x.v * (x.v < 0 ? 0.945 : 0.91) })).filter((x) => Math.abs(x.v) > 0.3);
+  S.memorie = S.memorie.map((x) => ({ ...x, v: x.v * (x.v < 0 ? 0.967 : 0.91) })).filter((x) => Math.abs(x.v) > 0.3);
 }
