@@ -36,7 +36,7 @@ export function unMese(S: Stato) {
   muoviConti(S); attua(S); muoviGiudizi(S); avanzaIter(S); pesoRegioni(S); muoviAlleati(S); muoviPatti(S); lavoraMinistri(S); muoviPartiti(S); muoviFazioni(S); muoviMondo(S); muoviOrdine(S); muoviDossier(S); muoviCoalizione(S); sbiadisci(S);
   if (gov) { S.statistiche.mesiGoverno++; if (S.mese - S.governo.dal > 1) { muoviOpposizione(S); contromosse(S); versoLeUrne(S); } } else { governoAltrui(S); attaccaTe(S); } muoviContro(S);
   const c = consenso(S), io = S.partiti[S.io.partito]!;
-  S.io.leadership = tra(S.io.leadership + ((gov ? 50 + (c - 44) * 1.3 : 47 + (intenzioni(S)[io.id]! - io.base) * 1.5) - S.io.leadership) * 0.025 + campana(S) * 0.6, 3, 97);
+  S.io.leadership = tra(S.io.leadership + ((gov ? 50 + (c - 44) * (c < 44 ? 0.8 : 1.3) : 47 + (intenzioni(S)[io.id]! - io.base) * 1.5) - S.io.leadership) * 0.025 + campana(S) * 0.6, 3, 97);
   if (S.io.leadership < 22 && !S.coda.length && S.mese - (S.usati.congresso ?? -99) > 18 && caso(S) < 0.25) { S.usati.congresso = S.mese; S.coda.push({ t: "congresso" }); }
   calendario(S, m, gov);
   if (S.mese % 3 == 0 || caso(S) < 0.34) for (const k in prima) { const d = S.voci[k as Voce] - (S.storiaVoci?.[k as Voce] ?? S.voci[k as Voce]); if (Math.abs(d) > 3.2) { fatto(S, d > 0 ? "voce_su" : "voce_giu", 5, { tema: VOCI[k as Voce].nome, cosa: VOCI[k as Voce].cosa.toLowerCase(), nodo: k, area: VOCI[k as Voce].area }); (S.storiaVoci ??= {})[k as Voce] = S.voci[k as Voce]; } }
