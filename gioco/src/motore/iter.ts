@@ -87,7 +87,7 @@ function respinta(S: Stato, it: Iter, ramo: string) {
     const g = gradimento(L, it.forza) * (it.abroga ? -1 : 1), io = S.partiti[S.io.partito]!; S.statistiche.bocciate++; io.spinta += tra(g * 0.012, -0.03, 0.04);
     if (g > 0.4) ricordaTutti(S, -tra(g * 0.5, 0.2, 1.4), `Ha detto no a «${nomeIter(it)}»`); return;
   }
-  if (it.autore == "io") { S.statistiche.bocciate++; S.io.leadership = tra(S.io.leadership - 6, 0, 100); S.fronte = tra(S.fronte + 6, 0, 100); ricordaTutti(S, -1.6, "Il governo battuto in aula"); S.conti.spread += 6; }
+  if (it.autore == "io") { S.statistiche.bocciate++; S.io.leadership = tra(S.io.leadership - 4.5, 0, 100); S.fronte = tra(S.fronte + 5, 0, 100); ricordaTutti(S, -1, "Il governo battuto in aula"); S.conti.spread += 6; }
   if (it.fiducia) { ricordaTutti(S, -2, "La fiducia negata"); S.io.leadership = tra(S.io.leadership - (it.autore == "io" ? 10 : 0), 0, 100); cade(S, `Il Parlamento ha negato la fiducia su «${nomeIter(it)}».`); }
 }
 /** Un mese in Parlamento. */
