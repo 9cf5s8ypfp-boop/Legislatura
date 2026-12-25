@@ -1,6 +1,6 @@
 /* Il ponte tra motore e schermo. Ogni azione lavora su una copia della partita, poi la salva. */
 import type { Fronte } from "../motore/contro";
-import { avanti, carica, CHIAVE } from "../motore/partita"; import { camereSciolte } from "../motore/politica";
+import { avanti, carica, CHIAVE, mesi } from "../motore/partita"; import { camereSciolte } from "../motore/politica";
 import type { Area, Garanzia, IdDossier, Nodo, Stato } from "../motore/tipi";
 
 const leggiSalvato = (): Stato | null => { try { return carica(localStorage.getItem(CHIAVE) ?? ""); } catch { return null; } };
@@ -31,6 +31,8 @@ export function fai<T>(f: (S: Stato) => T, apre = true, muto = false): T { const
 let orologio = 0;
 export function avvisa(t: string) { G.avviso = t; clearTimeout(orologio); orologio = window.setTimeout(() => (G.avviso = ""), Math.min(4200, 1400 + t.length * 32)); }
 export const apri = (f: Foglio) => { if (f.t == "leggi") return vai("leggi"); G.fogli = [...G.fogli, f]; };
+/** Il nome del passo successivo: è lo stesso nella barra e sotto il mese. */
+export const versoDopo = (S: Stato) => { if (camereSciolte(S) || S.coda.some((m) => m.t == "elezioni")) return "Vai alle urne"; const d = mesi[(((S.mese + 1) % 12) + 12) % 12]!; return `Vai ${/^a/.test(d) ? "ad" : "a"} ${d}`; };
 /** Un altro mese. Alle urne si va subito a vedere lo spoglio. */
 export const passa = () => { const u = camereSciolte(S!) || S!.coda.some((m) => m.t == "elezioni"); G.fogli = []; G.aperto = false; G.fatti = 0; G.tab = "mappa"; G.dove.mappa = "mese"; fai((S) => { avanti(S); }, false); if (u) comincia(); };
 export const chiudi = () => { G.fogli = G.fogli.slice(0, -1); };

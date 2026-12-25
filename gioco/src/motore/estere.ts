@@ -20,10 +20,19 @@ export const comeSiVota = (S: Stato, id: string): "libero" | "salita" | "finto" 
 const dati = (id: string, s: string, nome: string): Candidato | undefined => URNE[id]!.forze[s]?.c.find((c) => c[0] == nome);
 const oriente = (id: string, s: string, nome: string) => dati(id, s, nome)?.[3] ?? URNE[id]!.forze[s]!.or;
 const nascita = (S: Stato, id: string, s: string, nome: string) => dati(id, s, nome)?.[1] ?? PAESI[id]!.leader.find((l) => l[0] == nome)?.[3] ?? S.usati["nato:" + nome] ?? 1975;
+/** In Polonia e in Russia il cognome segue il genere del nome: Lisowska e Lisowski, Orlova e Orlov. */
+export function accorda(id: string, nome: string, cognome: string): string {
+  const f = nome.endsWith("a") && nome != "Nikita";
+  if (id == "pol") return `${nome} ${cognome.replace(/(sk|ck|zk)[ia]$/, f ? "$1a" : "$1i")}`;
+  if (id == "rus") return `${nome} ${cognome.replace(/a$/, "")}${f ? "a" : ""}`;
+  return `${nome} ${cognome}`;
+}
 /** Finiti i nomi di oggi arriva una generazione che ancora non conosciamo. */
-function nuovoNome(S: Stato, id: string): string { const [a, b] = URNE[id]!.nomi; for (let i = 0; i < 30; i++) { const n = `${pesca(S, a)} ${pesca(S, b)}`; if (!chiEra(S, n) && S.usati["nato:" + n] === undefined) { S.usati["nato:" + n] = anno(S) - 42 - Math.floor(caso(S) * 16); return n; } } return `${pesca(S, a)} ${pesca(S, b)}`; }
+function nuovoNome(S: Stato, id: string): string { const [a, b] = URNE[id]!.nomi; for (let i = 0; i < 30; i++) { const n = accorda(id, pesca(S, a), pesca(S, b)); if (!chiEra(S, n) && S.usati["nato:" + n] === undefined) { S.usati["nato:" + n] = anno(S) - 42 - Math.floor(caso(S) * 16); return n; } } return accorda(id, pesca(S, a), pesca(S, b)); }
 function guida(S: Stato, id: string, s: string, tranne = "", minima = id == "usa" || id == "bra" ? 35 : 30): string {
   const F = URNE[id]!.forze[s]!, l = F.c.filter((c) => c[0] != tranne && !chiEra(S, c[0]) && anno(S) - c[1] < 78 && anno(S) - c[1] >= minima);
+  /* finché la generazione di oggi è in campo si resta sui nomi veri: chi ha già guidato ritorna, o resta dov'è se il partito ha solo lui */
+  if (!l.length && anno(S) < 2038) { const v = F.c.filter((c) => anno(S) - c[1] < 78 && (c[0] != tranne || F.c.length == 1)); if (v.length) return pesca(S, v)[0]; }
   /* i nomi di oggi pesano sempre meno quando passano gli anni: dopo il 2040 cresce la generazione nuova */
   return pescaPesata(S, [...l.map((c) => [c[2], c[0]] as const), [Math.max(l.length ? 0 : 1, (anno(S) - 2038) * 1.2), ""] as const]) || nuovoNome(S, id);
 }

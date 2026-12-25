@@ -112,7 +112,7 @@ export function muoviOrdine(S: Stato) {
     if (o.resistenza >= 100) cadeRegime(S);
   } else o.resistenza *= 0.93;
   /* chi arriva dopo, in una democrazia, smonta le leggi speciali di chi c'era prima */
-  if (o.livello >= 2) for (const v of [...S.vigore]) if (LEGGI[v.legge]!.svolta && v.autore == "io" && S.ruolo != "governo" && S.mese - S.governo.dal > 3 && caso(S) < 0.09) { togli(S, v.legge); fatto(S, "cancellata", 8, { legge: LEGGI[v.legge]!.nome, gov: S.governo.nome }); nota(S, `Il governo ${S.governo.nome} cancella «${LEGGI[v.legge]!.nome}».`); }
+  if (o.livello >= 2) for (const v of [...S.vigore]) if (LEGGI[v.legge]!.svolta && v.autore == "io" && S.ruolo != "governo" && !S.governo.partiti.includes(S.io.partito) && S.mese - S.governo.dal > 3 && caso(S) < 0.09) { togli(S, v.legge); fatto(S, "cancellata", 8, { legge: LEGGI[v.legge]!.nome, gov: S.governo.nome }); nota(S, `Il governo ${S.governo.nome} cancella «${LEGGI[v.legge]!.nome}».`); }
   muoviRegimi(S);
 }
 function togli(S: Stato, id: string) { S.vigore = S.vigore.filter((x) => x.legge != id); const r = LEGGI[id]!.regola; if (r && !S.vigore.some((x) => LEGGI[x.legge]!.regola == r)) S.regole = S.regole.filter((x) => x != r); }

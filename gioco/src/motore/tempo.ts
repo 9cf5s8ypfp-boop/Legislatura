@@ -26,6 +26,9 @@ import { lavoraMinistri, muoviFavori, nuovoMese } from "./agenda";
 import { muoviCoalizione } from "./coalizione";
 import { allOpposizione, muoviContro, pescaFuori } from "./contro";
 import { europeeIn, votaEuropee } from "./europee";
+import { lavoriDelMese } from "./lavori";
+import { muoviLinee } from "./ministri";
+import { nelGoverno, socioMinore } from "./ruolo";
 import { pesoRegioni, preparaTornata, votaRegioni, votanoIn } from "./regionali";
 import type { Conta, Gruppo, Momento, Partito, Obiettivo, Quote, Risultato, Stato, Voce } from "./tipi";
 
@@ -34,17 +37,17 @@ export function unMese(S: Stato) {
   if (m == 0) entraManovra(S);
   for (const n of muoviRete(S)) { const [t, c] = n.split(/:(.*)/), l = legame(c!); if (l && t != "spento" && (t == "nuovo" || caso(S) < 0.25)) fatto(S, "legame", t == "nuovo" ? 5 : 3, { t: t!, da: l.da, a: l.a, perche: l.perche, nodo: l.a }); }
   muoviConti(S); attua(S); muoviGiudizi(S); avanzaIter(S); pesoRegioni(S); muoviAlleati(S); muoviPatti(S); lavoraMinistri(S); muoviPartiti(S); muoviFazioni(S); muoviMondo(S); muoviOrdine(S); muoviDossier(S); muoviCoalizione(S); sbiadisci(S);
-  if (gov) { S.statistiche.mesiGoverno++; if (S.mese - S.governo.dal > 1) { muoviOpposizione(S); contromosse(S); versoLeUrne(S); } } else { governoAltrui(S); attaccaTe(S); } muoviContro(S);
+  if (gov) { S.statistiche.mesiGoverno++; if (S.mese - S.governo.dal > 1) { muoviOpposizione(S); contromosse(S); versoLeUrne(S); } } else { if (nelGoverno(S)) S.statistiche.mesiAlleato = (S.statistiche.mesiAlleato ?? 0) + 1; governoAltrui(S); attaccaTe(S); } muoviContro(S);
   const c = consenso(S), io = S.partiti[S.io.partito]!;
   S.io.leadership = tra(S.io.leadership + ((gov ? 50 + (c - 44) * (c < 44 ? 0.8 : 1.3) : 47 + (intenzioni(S)[io.id]! - io.base) * 1.5) - S.io.leadership) * 0.025 + campana(S) * 0.6, 3, 97);
   if (S.io.leadership < 22 && !S.coda.length && S.mese - (S.usati.congresso ?? -99) > 18 && caso(S) < 0.25) { S.usati.congresso = S.mese; S.coda.push({ t: "congresso" }); }
   calendario(S, m, gov);
   if (S.mese % 3 == 0 || caso(S) < 0.34) for (const k in prima) { const d = S.voci[k as Voce] - (S.storiaVoci?.[k as Voce] ?? S.voci[k as Voce]); if (Math.abs(d) > 3.2) { fatto(S, d > 0 ? "voce_su" : "voce_giu", 5, { tema: VOCI[k as Voce].nome, cosa: VOCI[k as Voce].cosa.toLowerCase(), nodo: k, area: VOCI[k as Voce].area }); (S.storiaVoci ??= {})[k as Voce] = S.voci[k as Voce]; } }
   if (!S.storiaVoci) S.storiaVoci = { ...S.voci };
-  if (!S.coda.some((x) => x.t == "formazione" || x.t == "elezioni" || x.t == "vicenda" || x.t == "fazione" || x.t == "patto" || x.t == "spoglio") && S.coda.length < 2 && S.scadenza - S.mese > 1 && caso(S) < (S.mese - (S.usati.vicenda ?? -9) > 1 ? (gov ? (S.mese - S.governo.dal == 1 ? 1 : 0.72) : 0.5) : gov ? 0.3 : 0.18)) { const f = allOpposizione(S) && caso(S) < 0.72 ? pescaFuori(S) : undefined, v = f ? undefined : pescaVicenda(S); if (f) { S.usati.vicenda = S.mese; S.coda.push({ t: "fuori", ...f }); } if (v) { S.usati.vicenda = S.mese; S.coda.push({ t: "vicenda", id: v }); } }
+  if (!S.coda.some((x) => x.t == "formazione" || x.t == "elezioni" || x.t == "vicenda" || x.t == "fazione" || x.t == "patto" || x.t == "spoglio") && S.coda.length < 2 && S.scadenza - S.mese > 1 && caso(S) < (S.mese - (S.usati.vicenda ?? -9) > 1 ? (gov ? (S.mese - S.governo.dal == 1 ? 1 : 0.72) : 0.5) : gov ? 0.3 : 0.18)) { const f = socioMinore(S) || (allOpposizione(S) && caso(S) < 0.72) ? pescaFuori(S) : undefined, v = f ? undefined : pescaVicenda(S); if (f) { S.usati.vicenda = S.mese; S.coda.push({ t: "fuori", ...f }); } if (v) { S.usati.vicenda = S.mese; S.coda.push({ t: "vicenda", id: v }); } }
   const q = intenzioni(S), C = S.conti; S.storia.push({ m: S.mese, c: +c.toFixed(1), d: +((C.debito / C.pil) * 100).toFixed(1), s: Math.round(C.spread), def: +C.ultimoDeficit.toFixed(2), q: Object.fromEntries(Object.entries(q).map(([k, v]) => [k, +v.toFixed(1)])) });
   if (S.mese % 12 == 0) S.storia = S.storia.filter((x) => S.mese - x.m < 60 || x.m % 6 == 0); /* gli anni lontani si riassumono */
-  muoviFavori(S); giornale(S);
+  muoviLinee(S); lavoriDelMese(S); muoviFavori(S); giornale(S);
 }
 function attaccaTe(S: Stato) {
   if (S.ordine?.livello != 0 || S.governo.tecnico || S.governo.partiti.includes(S.io.partito) || caso(S) > 0.07) return; const io = S.partiti[S.io.partito]!, c = consenso(S); io.spinta -= 0.012 + Math.max(0, c - 42) * 0.002; spingi(S, "polar", 1.5);
@@ -131,7 +134,7 @@ function altreMaggioranze(S: Stato, v: string[]): Opzione[] {
     Servono una figura stimata, il Quirinale dalla propria parte e più di un partito grande al tavolo. Ogni tentativo fallito brucia metà della possibilità. */
 export function compromesso(S: Stato, altri: Partito[]): number {
   const io = S.partiti[S.io.partito]!; if (io.antisistema) return 0; const grandi = altri.filter((p) => p.camera > io.camera * 1.15).sort((a, b) => b.camera - a.camera); if (!grandi.length || io.camera < 4) return 0;
-  const rivali = grandi[1] ? tra((grandi[1].camera / grandi[0]!.camera) * 0.12, 0, 0.12) : -0.08, credito = S.ruolo == "opposizione" ? ((S.contro?.credito ?? 34) - 45) * 0.004 : 0.03;
+  const rivali = grandi[1] ? tra((grandi[1].camera / grandi[0]!.camera) * 0.12, 0, 0.12) : -0.08, credito = socioMinore(S) ? 0.01 : S.ruolo == "opposizione" ? ((S.contro?.credito ?? 34) - 45) * 0.004 : 0.03;
   return tra(((S.io.leadership - 56) * 0.011 + (S.poteri.quirinale - 50) * 0.006 + credito + rivali + (grandi[0]!.fiducia - 50) * 0.004) * 0.5 ** S.tentativi.length, 0, 0.42) * 0.4;
 }
 /** Il governo di unità: nessuno ha vinto o la maggioranza si è rotta, e i partiti che accetterebbero un tecnico possono accettare chi guida un partito piccolo. */

@@ -1,4 +1,5 @@
 /* L'agenda e i rapporti. Ogni mese ha poche mosse; ciò che ottieni lo paghi in fiducia, favori e debiti, sempre verso qualcuno che ha un nome. */
+import { socioMinore } from "./ruolo";
 import { LEGGI } from "../contenuti/leggi";
 import { MINISTERI, POTERI } from "../contenuti/paese";
 import { VICENDE } from "../contenuti/vicende";
@@ -47,7 +48,7 @@ export function usa(S: Stato, t: Mossa, legge?: string): number {
 }
 export function nuovoMese(S: Stato) { const s = S.agenda.stanchi; S.agenda = { ...nuovaAgenda(), stanchi: s > 0.4 ? s - 0.4 : 0 }; }
 /** Chi divide con te il governo o la coalizione. */
-export const soci = (S: Stato): Partito[] => { const io = S.partiti[S.io.partito]!; return Object.values(S.partiti).filter((p) => p != io && (S.ruolo == "governo" ? S.governo.partiti.includes(p.id) : !!p.polo && p.polo == io.polo)); };
+export const soci = (S: Stato): Partito[] => { const io = S.partiti[S.io.partito]!; return Object.values(S.partiti).filter((p) => p != io && (S.ruolo == "governo" ? S.governo.partiti.includes(p.id) : (!!p.polo && p.polo == io.polo) || (socioMinore(S) && S.governo.partiti.includes(p.id)))); };
 
 /* ---------- Favori e debiti ---------- */
 export const nomeChi = (S: Stato, chi: string) => S.partiti[chi]?.nome ?? POTERI[chi as Potere]?.nome ?? chi;
@@ -118,7 +119,7 @@ export function rispondiConto(S: Stato, m: MConto, r: SceltaConto["id"]): string
 
 /* ---------- Deleghe ai ministri ---------- */
 export const bravura = (m: Ministro) => (m.adatto ? (esperto(m) ? 1 : 0.7) : esperto(m) ? 0.4 : 0.2);
-export const ministroPer = (S: Stato, legge: string): Ministro | undefined => (S.ruolo == "governo" ? S.ministri[ministeroDi(LEGGI[legge]!.area)] : undefined);
+export const ministroPer = (S: Stato, legge: string): Ministro | undefined => { const m = S.ministri[ministeroDi(LEGGI[legge]!.area)]; return S.ruolo == "governo" || (socioMinore(S) && m?.partito == S.io.partito) ? m : undefined; };
 export const delegate = (S: Stato) => S.iter.filter((i) => i.delega && i.autore == "io");
 export const MAX_DELEGHE = 2;
 export function diDelega(S: Stato, m: Ministro): { t: string; bene: boolean } {

@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { data, mesi } from "../../motore/partita"; import { camereSciolte } from "../../motore/politica"; import { apri, comincia, G, passa, stato, vai, type Tab } from "../gioco.svelte"; import { daDecidere, vistaMomento } from "../scelte";
-  const S = $derived(stato()), gov = $derived(S.ruolo == "governo"), devi = $derived(daDecidere(S)), urne = $derived(camereSciolte(S) || S.coda.some((m) => m.t == "elezioni")), dopo = $derived(mesi[(((S.mese + 1) % 12) + 12) % 12]!), dentro = $derived(G.aperto && S.coda.length > 0);
+  import { data } from "../../motore/partita"; import { nelGoverno } from "../../motore/ruolo"; import { apri, comincia, G, passa, stato, vai, versoDopo, type Tab } from "../gioco.svelte"; import { daDecidere, vistaMomento } from "../scelte";
+  const S = $derived(stato()), gov = $derived(nelGoverno(S)), devi = $derived(daDecidere(S)), dentro = $derived(G.aperto && S.coda.length > 0);
   const V = $derived([["mappa", "Mappa"], ["aula", "Aula"], ["rete", "Rete"], ["governo", gov ? "Governo" : "Opposizione"], ["capire", "Capire"]] as [Tab, string][]), qui = $derived(dentro && !G.fogli.length ? vistaMomento(S, S.coda[0]!) : G.tab);
 </script>
 <header>
@@ -9,7 +9,7 @@
   {#if G.salta}<button class="ottone" onclick={() => G.salta?.()}>Vai alla fine</button>
   {:else if dentro}<span class="ottone fermo">Decidi</span>
   {:else if devi.length}<button class="ottone" onclick={comincia}>Comincia</button>
-  {:else}<button class="ottone avanti" onclick={passa}>{urne ? "Vai alle urne" : `Vai ${/^a/.test(dopo) ? "ad" : "a"} ${dopo}`}</button>{/if}
+  {:else}<button class="ottone avanti" onclick={passa}>{versoDopo(S)}<svg width="13" height="13" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3.5L13.5 10 7 16.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></svg></button>{/if}
 </header>
 <style>
   header { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; background: #14243a; color: #fff; margin: 0 -400px; padding: var(--st) 404px 0; }

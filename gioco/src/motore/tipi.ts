@@ -198,7 +198,7 @@ export type Via = "ordinaria" | "decreto" | "delega" | "costituzionale";
 export type Copertura = "deficit" | "tagli" | "imposte" | "patrimoni" | "fondi";
 export type Fase = "cantiere" | "commissione" | "camera" | "senato" | "camera2" | "senato2" | "referendum";
 
-export interface Iter {
+export interface Iter { /** già nel conto delle leggi presentate */ contata?: boolean;
   legge: string;
   forza: Forza;
   via: Via;
@@ -316,7 +316,7 @@ export interface Governo {
   /** consenso all'insediamento, per le pagelle */
   avvio: number;
 }
-export interface Ministro {
+export interface Ministro { /** la linea politica, se gliel’ha data chi guida il governo */ linea?: string;
   nome: string;
   ruolo: string;
   partito: string;
@@ -419,6 +419,8 @@ export type Momento =
   | { t: "urne"; r: EsitoEstero }
   | { t: "referendum"; legge: string; tipo: "costituzionale" | "abrogativo"; si: number; affluenza: number; passa: boolean; soglia?: number };
 
+/** Una riga dei lavori ordinari: un decreto, un trattato, la proposta di un partito. */
+export interface Lavoro { m: number; t: string; tipo: "decreto" | "ratifica" | "proposta"; si: boolean; k?: Voce; p?: string }
 export interface Stato {
   v: 8;
   caso: number;
@@ -466,6 +468,8 @@ export interface Stato {
   coda: Momento[];
   fatti: Fatto[];
   usati: Record<string, number>;
+  /** i lavori ordinari del Parlamento in questa legislatura */
+  lavori?: { righe: Lavoro[]; leggi: number; decreti: number; /** tutte quelle presentate, da chiunque */ proposte: number; leg: number };
   /** ultimo livello raccontato dai giornali */
   storiaVoci?: Partial<Record<Voce, number>>;
   storia: { m: number; c: number; d: number; s: number; def: number; q: Record<string, number> }[];
@@ -483,7 +487,7 @@ export interface Stato {
   manovra: { spese: Record<VoceSpesa, number>; entrate: Record<VoceEntrata, number> } | null;
   /** tentativi falliti di formare un governo in questa crisi */
   tentativi: string[];
-  statistiche: { approvate: number; bocciate: number; forzate: number; mesiGoverno: number; vittorie: number; sconfitte: number };
+  statistiche: { approvate: number; bocciate: number; forzate: number; mesiGoverno: number; /** mesi nella maggioranza di un governo guidato da altri */ mesiAlleato?: number; vittorie: number; sconfitte: number };
   /** chi guida le Regioni e quando si rivota; le partite vecchie li ricevono al caricamento */
   regioni?: Record<string, Presidente>;
   tornata?: Tornata;

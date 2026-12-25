@@ -5,7 +5,7 @@
   const S = $derived(stato()), gov = $derived(S.ruolo == "governo"), l = $derived(membri(S)), c = $derived(coal(structuredClone(S))), tot = $derived(l.reduce((a, p) => a + p.camera, 0)), sen = $derived(l.reduce((a, p) => a + p.senato, 0));
   const puoiNome = $derived(puoiRinominare(S));
   let scrivi = $state(false), nome = $state(""), scegli = $state(false), temi = $state<Voce[]>([]), regole = $state(false); const L = $derived(leggiNome(structuredClone(S), nome)), T = $derived(leggiTemi(S, temi)), vecchia = $derived(c.temiDal !== undefined && S.mese - c.temiDal < 14);
-  const ruolo = (id: string) => (id == S.io.partito ? "il tuo partito" : gov && S.governo.partiti.includes(id) ? "al governo con te" : gov ? "alleato fuori dal governo" : "alleato alle elezioni");
+  const ruolo = (id: string) => (id == S.io.partito ? "il tuo partito" : gov && S.governo.partiti.includes(id) ? "al governo con te" : gov ? "alleato fuori dal governo" : S.governo.partiti.includes(id) && S.governo.partiti.includes(S.io.partito) ? (id == S.governo.partiti[0] ? "guida il governo" : "al governo con te") : "alleato alle elezioni");
   const cambia = (k: Voce) => (temi = temi.includes(k) ? temi.filter((x) => x != k) : temi.length < 3 ? [...temi, k] : temi);
 </script>
 <Foglio tema={COLORI.aula} sopra={gov ? "La tua maggioranza" : "La tua coalizione"} {chiudi}>

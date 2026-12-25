@@ -17,10 +17,11 @@ export const VIE: Record<Via, { nome: string; cosa: string }> = {
   costituzionale: { nome: "Riforma costituzionale", cosa: "Quattro voti in Parlamento e, senza i due terzi, il referendum." },
 };
 import { spintaUffici } from "./ministri";
+import { nelGoverno, socioMinore } from "./ruolo";
 export const ministeroDi = (a: Area): Area => MINISTERI.find((m) => m[2].includes(a))?.[0] ?? "istituzioni";
 /** Quanto gli uffici sanno fare in una materia: conta anche il ministro. */
 export function capacita(S: Stato, a: Area): number {
-  const m = S.ruolo == "governo" ? S.ministri[ministeroDi(a)] : undefined;
+  const m = nelGoverno(S) ? S.ministri[ministeroDi(a)] : undefined;
   return S.voci.uffici + (m ? spintaUffici(m) : 0) - Math.max(0, S.vigore.filter((v) => v.attuata < 0.95).length - 5) * 1.6 - S.agenda.stanchi * 2.2;
 }
 /** Quanto una legge risponde a un'emergenza vera. */
@@ -97,7 +98,8 @@ export function impedimento(S: Stato, id: string, abroga = false, riscrivi = fal
   if (attivaLegge(S, id) && !riscrivi) return "È già in vigore";
   const finita = superata(S, id); if (finita) return finita;
   const io = S.partiti[S.io.partito]!; if (S.ruolo != "governo" && !abroga && io.camera + io.senato == 0) return "Non hai eletti in Parlamento: puoi solo metterla nel programma";
-  if (S.ruolo != "governo" && S.iter.some((i) => i.autore == "io" && i.legge != id)) return "Hai già una proposta in Parlamento: chi è in minoranza ha poco spazio in calendario";
+  if (socioMinore(S)) { if (S.iter.filter((i) => i.autore == "io" && i.legge != id).length > 1) return "Hai già due proposte aperte: gli altri posti in calendario li decide chi guida il governo"; }
+  else if (S.ruolo != "governo" && S.iter.some((i) => i.autore == "io" && i.legge != id)) return "Hai già una proposta in Parlamento: chi è in minoranza ha poco spazio in calendario";
   if (L.sistema && L.sistema == S.sistema) return "È già il sistema in vigore";
   const b = S.bocciate.find((x) => x.legge == id && S.mese - x.mese < 10);
   if (b) return "Bocciata da poco: le Camere non la riesaminano prima di " + (10 - (S.mese - b.mese)) + " mesi";

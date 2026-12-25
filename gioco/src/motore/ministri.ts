@@ -1,5 +1,9 @@
 /* Che cosa cambia con un ministro invece di un altro: esperienza, idee del suo partito, fiducia dei mercati. */
 import { POTERI } from "../contenuti/paese";
+import { LINEE_MINISTRI, type LineaMinistro } from "../contenuti/linee-ministri";
+import { VOCI } from "../contenuti/paese";
+import { distanza, vicinanza } from "./parlamento";
+import { socioMinore } from "./ruolo";
 import type { Area, Asse, Ministro, Potere, Stato } from "./tipi";
 import { spingi } from "./rete";
 import { tra } from "./caso";
@@ -34,4 +38,34 @@ export function frasiMinistro(S: Stato, a: Area, m: Ministro): { bene: boolean; 
   if (x.spread) o.push({ bene: x.spread < 0, t: x.spread < 0 ? "mercati più calmi" : "mercati nervosi" });
   for (const [k, v] of Object.entries(x.poteri).sort((p, q) => Math.abs(q[1]!) - Math.abs(p[1]!)).slice(0, 2)) o.push({ bene: v! > 0, t: `${POTERI[k as Potere].nome} ${v! > 0 ? "+" : "−"}${Math.abs(v!)}` });
   return o;
+}
+
+/* ---------- La linea del ministro ---------- */
+/** La linea che un ministro sceglierebbe da sé, per le idee del suo partito. Un tecnico segue il governo. */
+function lineaNaturale(S: Stato, a: Area, m: Ministro): LineaMinistro | undefined {
+  const pos = (S.partiti[m.partito] ?? S.partiti[S.governo.partiti[0] ?? ""])?.pos, l = LINEE_MINISTRI[a]; if (!l || !pos) return l?.[0];
+  return [...l].sort((x, y) => vicinanza(pos, y.assi) - vicinanza(pos, x.assi))[0];
+}
+export const lineaMinistro = (S: Stato, a: Area): LineaMinistro | undefined => { const m = S.ministri[a]; return m ? (LINEE_MINISTRI[a]?.find((x) => x.id == m.linea) ?? lineaNaturale(S, a, m)) : undefined; };
+/** Quanto una linea pesa al ministro che la deve seguire: sotto zero la segue controvoglia. */
+const convinzione = (S: Stato, m: Ministro, l: LineaMinistro) => { const p = S.partiti[m.partito]; return p ? vicinanza(p.pos, l.assi) : 0; };
+export const controvoglia = (S: Stato, a: Area, l = lineaMinistro(S, a)) => { const m = S.ministri[a]; return !!m && !!l && convinzione(S, m, l) < -0.8; };
+/** Chi guida il governo parla con tutti i ministri, un alleato solo con i propri. */
+export const puoiDare = (S: Stato, a: Area) => !!S.ministri[a] && (S.ruolo == "governo" || (socioMinore(S) && S.ministri[a]!.partito == S.io.partito));
+export function cambiaLinea(S: Stato, a: Area, id: string): string {
+  const m = S.ministri[a], l = LINEE_MINISTRI[a]?.find((x) => x.id == id); if (!m || !l || !puoiDare(S, a) || lineaMinistro(S, a)?.id == id) return "";
+  const k = "linea:" + a, da = S.mese - (S.usati[k] ?? -99); if (da < 6) return `Una linea ha bisogno di tempo: si può cambiare tra ${6 - da} mesi.`;
+  S.usati[k] = S.mese; m.linea = id; const p = S.partiti[m.partito];
+  if (p && p.id != S.io.partito && convinzione(S, m, l) < -0.8) { p.fiducia = tra(p.fiducia - 5, 2, 98); return `${m.nome} obbedisce, ma ${p.nome} non è d’accordo: fiducia −5.`; }
+  return `${m.nome} metterà davanti ${VOCI[l.su].nome.toLowerCase()}.`;
+}
+/** Due voti in chiaro: quanto conosce la materia e quanto va d'accordo con chi guida il governo. */
+export function doti(S: Stato, a: Area, m: Ministro): { esperienza: number; sintonia: number } {
+  const capo = S.partiti[S.governo.partiti[0] ?? ""], p = S.partiti[m.partito];
+  return { esperienza: (m.adatto ? 55 : 25) + (esperto(m) ? 30 : 0) + (LINEE_MINISTRI[a] ? 5 : 0), sintonia: Math.round(!p || !capo ? 60 : p == capo ? 82 : tra(95 - distanza(p.pos, capo.pos) * 6 + (p.id == S.io.partito ? 0 : (p.fiducia - 50) * 0.5), 8, 90)) };
+}
+/** Ogni mese la linea sposta un poco le cose: ciò che sta davanti sale, ciò che sta dietro scende della stessa misura. */
+export function muoviLinee(S: Stato) {
+  if (S.mese >= S.scadenza) return;
+  for (const k in S.ministri) { const a = k as Area, m = S.ministri[a], l = lineaMinistro(S, a); if (!m || !l) continue; const no = controvoglia(S, a, l), x = 0.1 * (0.5 + (m.adatto ? 0.35 : 0) + (esperto(m) ? 0.35 : 0)) * (no ? 0.5 : 1); spingi(S, l.su, x); spingi(S, l.giu, -0.1); const p = S.partiti[m.partito]; if (no && m.linea && p && p.id != S.io.partito) p.fiducia = tra(p.fiducia - 0.3, 2, 98); }
 }
