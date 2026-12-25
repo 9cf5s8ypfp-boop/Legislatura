@@ -145,6 +145,8 @@ export function cade(S: Stato, motivo: string) {
 /** Due partiti governano insieme solo se le idee lo permettono: veti dichiarati e distanza sui cinque assi. */
 export const incompatibili = (S: Stato, a: string, b: string) => {
   const A = S.partiti[a]!, B = S.partiti[b]!, d = distanza(A.pos, B.pos);
+  /* chi è entrato in una coalizione trattando ha già pagato quei veti */
+  if (A.polo && A.polo == B.polo && (S.usati["adesione:" + a] !== undefined || S.usati["adesione:" + b] !== undefined)) return d > 12.5;
   if (A.idea.maiCon.includes(b) || B.idea.maiCon.includes(a)) return true;
   if (A.polo && A.polo == B.polo) return d > 9.5;
   if (A.antisistema != B.antisistema && d > 4) return true;
@@ -355,6 +357,9 @@ export function azioniAlleato(S: Stato, p: Partito): Azione[] {
   const dentro = S.governo.partiti.includes(p.id) && S.ruolo == "governo", io = S.partiti[S.io.partito]!;
   const veto = Object.values(S.partiti).find((x) => x != io && x != p && io.polo && x.polo == io.polo && incompatibili(S, x.id, p.id));
   const l: Azione[] = [{ id: "vertice", nome: "Fai un vertice", cosa: `Fiducia +${Math.round(tra(8 - distanza(p.pos, io.pos) * 0.6, 2, 7))}.`, tipo: "incontri", no: S.usati["vertice:" + p.id] && S.mese - S.usati["vertice:" + p.id]! < 3 ? "Vi siete visti da poco" : undefined }];
+  /* chi corre da solo può chiedere posto in una coalizione che esiste già: si tratta con chi la guida */
+  const C = p.polo && p.polo != io.polo && !dentro && capofila(S, p.polo) == p && p.base > io.base ? Object.values(S.partiti).filter((x) => x.polo == p.polo && x != p) : undefined, muri = C?.filter((x) => incompatibili(S, x.id, io.id)) ?? [], serve = 45 + Math.min(3, muri.length) * 5;
+  if (C && !(io.polo && Object.values(S.partiti).some((x) => x != io && x.polo == io.polo))) l.push({ id: "aderisci", nome: "Chiedi di entrare nella sua coalizione", cosa: `Alle elezioni correrai con ${[p, ...C].map((x) => x.nome).join(", ").replace(/, ([^,]*)$/, " e $1")}. Potrai chiedere le primarie. ${muri.length ? `${muri.map((x) => x.nome).join(" e ")} ${muri.length > 1 ? "si oppongono" : "si oppone"}: serve più fiducia, e il prezzo sarà più alto. ` : ""}Una parte dei tuoi elettori non capirà: unità −${6 + muri.length * 3}.`, tipo: "incontri", no: incompatibili(S, io.id, p.id) ? "Le idee sono troppo lontane" : S.scadenza - S.mese < 1 ? "È troppo tardi" : p.fiducia < serve ? `Serve un rapporto di ${serve}, ora è ${Math.round(p.fiducia)}` : undefined });
   if (dentro) l.push({ id: "caccia", nome: "Mettilo fuori dal governo", cosa: haMaggioranza(S, S.governo.partiti.filter((x) => x != p.id)) ? "Hai i numeri anche senza." : "Senza i suoi voti il governo cade.", tipo: "incontri" });
   else {
     if (S.ruolo == "governo") l.push({ id: "entra", nome: "Invitalo nella maggioranza", cosa: "Porta i suoi voti, chiede ministeri. Gli alleati lontani da lui si irritano.", tipo: "incontri", no: p.camera < 1 ? "Non ha deputati" : S.governo.partiti.some((x) => incompatibili(S, x, p.id)) ? "Un tuo alleato metterebbe il veto" : p.fiducia < 50 ? `Serve un rapporto di 50, ora è ${Math.round(p.fiducia)}` : undefined });
@@ -363,6 +368,8 @@ export function azioniAlleato(S: Stato, p: Partito): Azione[] {
   }
   return l;
 }
+/** Il partito più grande di una coalizione. */
+export const capofila = (S: Stato, polo: string): Partito | undefined => Object.values(S.partiti).filter((x) => x.polo == polo).sort((a, b) => b.base - a.base)[0];
 /** `gratis`: la risposta a un ultimatum non passa dall'agenda. */
 export function agisciAlleato(S: Stato, id: string, az: string, gratis = false): string {
   const p = S.partiti[id]!, a = azioniAlleato(S, p).find((x) => x.id == az), io = S.partiti[S.io.partito]!; if (!a || a.no) return ""; const resa = gratis || a.tipo == "libera" ? 1 : usa(S, a.tipo); if (!resa) return "";
@@ -373,6 +380,7 @@ export function agisciAlleato(S: Stato, id: string, az: string, gratis = false):
     fatto(S, "ingresso", 8, { p: p.nome, leader: p.leader }); nota(S, `${p.nome} entra nella maggioranza.`); ricordaTutti(S, -1.2, "Una maggioranza diversa da quella votata"); return `${p.nome} entra nella maggioranza e aspetta i suoi ministeri.`;
   }
   if (az == "coalizione") { if (!io.polo) io.polo = "polo:" + io.id; p.polo = io.polo; for (const x of Object.values(S.partiti)) if (x.polo == io.polo && x.id != id && x.id != io.id) { x.fiducia -= Math.max(0, distanza(x.pos, p.pos) - 3) * 2.5; if (x.fiducia < 18) { x.polo = null; fatto(S, "addio_polo", 6, { p: x.nome, altro: p.nome }); } } fatto(S, "alleanza", 6, { p: p.nome, io: io.nome }); return `Alle prossime elezioni ${p.nome} sarà con te.`; }
+  if (az == "aderisci") { const n = Object.values(S.partiti).filter((x) => x.polo == p.polo && incompatibili(S, x.id, io.id)); io.polo = p.polo; S.usati["adesione:" + io.id] = S.mese; io.unita = tra(io.unita - 6 - n.length * 3, 20, 96); io.spinta -= 0.02 + n.length * 0.01; for (const x of n) x.fiducia = tra(x.fiducia - 5, 2, 98); for (const x of Object.values(S.partiti)) if (x.polo == io.polo && x != io) x.fiducia = tra(x.fiducia - Math.max(0, distanza(x.pos, io.pos) - 3) * 2, 2, 98); fatto(S, "alleanza", 6, { p: p.nome, io: io.nome }); return `Siete nella stessa coalizione. Adesso si può discutere anche di chi la guida.`; }
   if (az == "rompi") { p.polo = null; p.fiducia -= 20; return `${p.nome} correrà da solo.`; }
   return "";
 }

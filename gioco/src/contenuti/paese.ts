@@ -71,13 +71,13 @@ export const FUORI: Record<NodoFuori, { nome: string; cosa: string }> = {
 /** Gli elettori: peso, idee, voci che guardano, sensibilità a prezzi e lavoro. */
 export const GRUPPI: Record<Gruppo, { nome: string; cosa: string; peso: number; vota: number; pos: Posizione; guarda: Partial<Record<Voce, number>>; prezzi: number; lavoro: number }> = {
   gio: { nome: "Giovani", cosa: "Sotto i 35 anni", peso: 0.14, vota: 0.52, pos: { e: -3, u: 3, s: -4, a: 5, d: -4 }, guarda: { giovani: 0.5, casa: 0.4, territorio: 0.25, scuola: 0.25, digitale: 0.15 }, prezzi: 0.9, lavoro: 1.3 },
-  ope: { nome: "Operai", cosa: "Fabbriche, cantieri, servizi", peso: 0.16, vota: 0.56, pos: { e: -3, u: -3, s: 4, a: -2, d: -4 }, guarda: { salari: 0.6, sicurezza: 0.25, migranti: 0.25, industria: 0.2, sanita: 0.2 }, prezzi: 1.4, lavoro: 1.4 },
-  imp: { nome: "Impiegati", cosa: "Uffici privati e tecnici", peso: 0.15, vota: 0.67, pos: { e: 0, u: 2, s: 0, a: 1, d: -1 }, guarda: { salari: 0.45, casa: 0.3, sanita: 0.3, scuola: 0.25 }, prezzi: 1.1, lavoro: 0.8 },
+  ope: { nome: "Operai", cosa: "Fabbriche, cantieri, servizi", peso: 0.16, vota: 0.56, pos: { e: -3, u: -3, s: 4, a: -2, d: -3 }, guarda: { salari: 0.6, sicurezza: 0.25, migranti: 0.25, industria: 0.2, sanita: 0.2 }, prezzi: 1.4, lavoro: 1.4 },
+  imp: { nome: "Impiegati", cosa: "Uffici privati e tecnici", peso: 0.15, vota: 0.67, pos: { e: 0, u: 2, s: 1, a: 1, d: 0 }, guarda: { salari: 0.45, casa: 0.3, sanita: 0.3, scuola: 0.25 }, prezzi: 1.1, lavoro: 0.8 },
   pub: { nome: "Dipendenti pubblici", cosa: "Scuola, sanità, ministeri", peso: 0.11, vota: 0.72, pos: { e: -4, u: 3, s: -2, a: 2, d: -3 }, guarda: { scuola: 0.4, sanita: 0.35, uffici: 0.35, salari: 0.35 }, prezzi: 1.1, lavoro: 0.4 },
   aut: { nome: "Autonomi", cosa: "Partite Iva, artigiani, negozianti", peso: 0.12, vota: 0.63, pos: { e: 5, u: -1, s: 4, a: -3, d: 0 }, guarda: { energia: 0.35, uffici: 0.3, industria: 0.25, sicurezza: 0.3, digitale: 0.15 }, prezzi: 1, lavoro: 0.7 },
   ipr: { nome: "Imprenditori", cosa: "Chi dirige aziende e studi", peso: 0.05, vota: 0.74, pos: { e: 8, u: 5, s: 2, a: -2, d: 3 }, guarda: { industria: 0.6, energia: 0.35, uffici: 0.3, giustizia: 0.2 }, prezzi: 0.6, lavoro: 0.6 },
   pre: { nome: "Precari e disoccupati", cosa: "Chi non ha un lavoro sicuro", peso: 0.1, vota: 0.44, pos: { e: -6, u: -2, s: 1, a: 1, d: -5 }, guarda: { salari: 0.5, casa: 0.4, sud: 0.35, giovani: 0.25 }, prezzi: 1.5, lavoro: 2 },
-  pen: { nome: "Pensionati", cosa: "Il gruppo che vota di più", peso: 0.17, vota: 0.71, pos: { e: -2, u: 0, s: 4, a: 0, d: -2 }, guarda: { sanita: 0.65, sicurezza: 0.4, territorio: 0.15, fiducia: 0.15 }, prezzi: 1.4, lavoro: 0.1 },
+  pen: { nome: "Pensionati", cosa: "Il gruppo che vota di più", peso: 0.17, vota: 0.71, pos: { e: -2, u: 0, s: 5, a: 0, d: -1 }, guarda: { sanita: 0.65, sicurezza: 0.4, territorio: 0.15, fiducia: 0.15 }, prezzi: 1.4, lavoro: 0.1 },
 };
 
 export const SPESE: Record<VoceSpesa, { nome: string; via: number; voci: Partial<Record<Voce, number>>; gruppi: Partial<Record<Gruppo, number>>; assi: Partial<Posizione> }> = {

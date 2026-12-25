@@ -123,7 +123,7 @@ export type Fronte = "aula" | "crepe" | "ombra" | "alternativa" | "regioni" | "f
 export interface MossaContro extends Azione { dove: Fronte; prob?: number }
 export const regioniMie = (S: Stato) => { const io = io_(S); return Object.entries(S.regioni ?? {}).filter(([, r]) => r.p == io.id || (io.polo && r.polo == io.polo)).map(([k, r]) => ({ id: k, nome: REG[k]!.nome, elettori: REG[k]!.elettori, r })).sort((a, b) => b.elettori - a.elettori); };
 export const probVetrina = (S: Stato, reg: string, k: Voce) => { const r = S.regioni?.[reg]; return tra(0.4 + (S.io.leadership - 50) * 0.004 + (io_(S).temi.includes(k) ? 0.1 : 0) + (r && r.p == S.io.partito ? 0.08 : 0) + (S.voci[k] - 45) * 0.006 - (S.voci.uffici < 40 ? 0.05 : 0), 0.15, 0.82); };
-export const probPrimarie = (S: Stato) => { const io = io_(S), t = somma([io, ...soci(S)].map((p) => p.base * Math.exp(p.spinta))) || 1; return tra(0.5 + (S.io.leadership - 50) * 0.012 + ((io.base * Math.exp(io.spinta)) / t - 0.45) * 0.8, 0.08, 0.94); };
+export const probPrimarie = (S: Stato) => { const io = io_(S), t = somma([io, ...soci(S)].map((p) => p.base * Math.exp(p.spinta))) || 1; return tra(0.5 + (S.io.leadership - 50) * 0.012 + ((q) => q * (q < 0 ? 1.35 : 0.8))((io.base * Math.exp(io.spinta)) / t - 0.45) - (io.antisistema ? 0.1 : 0), 0.05, 0.94); };
 export const probInchiesta = (S: Stato) => tra(0.18 + crepaMassima(S) * 0.008, 0.15, 0.85);
 /** Il tema su cui il governo è più debole. */
 export const punto = (S: Stato): Voce => (Object.keys(VOCI) as Voce[]).sort((a, b) => S.voci[a] - S.abitudine[a] - S.voci[b] + S.abitudine[b])[0]!;

@@ -116,10 +116,10 @@ export function opzioniGoverno(S: Stato): Opzione[] {
   const io = S.partiti[S.io.partito]!, v = coalizioneVincente(S);
   /* chi ha vinto con la propria coalizione non deve ricominciare a trattare: resta da decidere chi la guida */
   if (v?.includes(io.id)) {
-    const primo = S.partiti[v.find((p) => p != io.id) ?? io.id]!, gara = S.contro?.primarie && S.legislatura - S.contro.primarie.leg <= 1 ? S.contro.primarie : undefined, tocca = gara ? gara.vinte : primo.camera <= io.camera, uscente = S.ruolo == "governo" && !S.governo.tecnico && S.mese - S.governo.dal > 6, prob = tocca ? 1 : gara ? 0.12 : tra(0.05 + (io.camera / primo.camera) * 0.8 + (S.io.leadership - 50) * 0.012 + (uscente ? 0.3 : 0), 0.03, uscente ? 0.94 : 0.9);
+    const primo = S.partiti[v.find((p) => p != io.id) ?? io.id]!, gara = S.contro?.primarie && S.legislatura - S.contro.primarie.leg <= 1 ? S.contro.primarie : undefined, tocca = gara ? gara.vinte : primo.camera <= io.camera, uscente = S.ruolo == "governo" && !S.governo.tecnico && S.mese - S.governo.dal > 6, terzo = tocca || gara ? 0 : compromesso(S, v.filter((p) => p != io.id).map((p) => S.partiti[p]!)), prob = tocca ? 1 : gara ? 0.12 : Math.max(terzo, tra(0.05 + (io.camera / primo.camera) * 0.8 + (S.io.leadership - 50) * 0.012 + (uscente ? 0.3 : 0) - (io.antisistema && !uscente ? 0.44 : 0), 0.03, uscente ? 0.94 : 0.9));
     const ts = tavoli(S, v), basi = Object.fromEntries(ts.map((t) => [t.p, tra(0.98 + (S.partiti[t.p]!.fiducia - 55) * 0.004, 0.8, 1.05)]));
     const altre = tocca ? altreMaggioranze(S, v) : [];
-    return [{ partiti: v, basi, guida: prob, tavoli: ts, camera: somma(v.map((p) => S.partiti[p]!.camera)), senato: somma(v.map((p) => S.partiti[p]!.senato)), ampiezza: 0, valore: 10, id: v.join("+"), prob: probabilita({ basi, guida: prob, tavoli: ts }, tuttoSi(ts)), motivi: [...Object.values(S.partiti).filter((p) => p.polo && p.polo == io.polo && p.camera > 0 && !v.includes(p.id)).map((p) => `${p.nome} resta fuori: un alleato ha messo il veto.`), ...(tocca ? (gara && primo.camera > io.camera ? ["Hai vinto le primarie: la guida tocca a te."] : []) : [`${gara ? "Le primarie le ha vinte un altro" : `${primo.nome} ha più seggi di te`}. Se la spunta, il premier è ${primo.leader} e tu resti nella maggioranza.${uscente && !gara ? " Arrivi però da Palazzo Chigi e hai vinto: cambiare premier sarebbe difficile da spiegare." : ""}`])] }, ...altre];
+    return [{ partiti: v, basi, guida: prob, tavoli: ts, camera: somma(v.map((p) => S.partiti[p]!.camera)), senato: somma(v.map((p) => S.partiti[p]!.senato)), ampiezza: 0, valore: 10, id: v.join("+"), prob: probabilita({ basi, guida: prob, tavoli: ts }, tuttoSi(ts)), motivi: [...Object.values(S.partiti).filter((p) => p.polo && p.polo == io.polo && p.camera > 0 && !v.includes(p.id)).map((p) => `${p.nome} resta fuori: un alleato ha messo il veto.`), ...(tocca ? (gara && primo.camera > io.camera ? ["Hai vinto le primarie: la guida tocca a te."] : []) : [`${gara ? "Le primarie le ha vinte un altro" : `${primo.nome} ha più seggi di te`}. Se la spunta, il premier è ${primo.leader} e tu resti nella maggioranza.${uscente && !gara ? " Arrivi però da Palazzo Chigi e hai vinto: cambiare premier sarebbe difficile da spiegare." : ""}`]), ...(io.antisistema && !uscente && !tocca ? ["Sei una forza antisistema: agli alleati moderati costa di più accettarti come premier."] : []), ...(terzo > 0 && terzo == prob ? [COMPROMESSO] : [])] }, ...altre];
   }
   return aperte(S);
 }
@@ -127,13 +127,22 @@ export function opzioniGoverno(S: Stato): Opzione[] {
 function altreMaggioranze(S: Stato, v: string[]): Opzione[] {
   return aperte(S).filter((o) => !o.ostacolo && o.partiti.join() != v.join()).map((o) => { const fuori = v.filter((p) => !o.partiti.includes(p)), dentro = o.partiti.filter((p) => !v.includes(p)); return { ...o, motivi: [fuori.length ? `${fuori.map((p) => S.partiti[p]!.nome).join(" e ")} ${fuori.length > 1 ? "restano" : "resta"} fuori: non te lo perdonerà.` : `${dentro.map((p) => S.partiti[p]!.nome).join(" e ")} in più: numeri larghi, ma un tavolo in più da accontentare.`, ...(dentro.length && fuori.length ? ["Una parte di chi ti ha votato si sentirà tradita."] : []), ...o.motivi] }; }).slice(0, 3);
 }
+/** Il nome di compromesso: quando i grandi non si accettano fra loro, Palazzo Chigi può andare a chi guida un partito piccolo. Successe nel 1981 con Giovanni Spadolini.
+    Servono una figura stimata, il Quirinale dalla propria parte e più di un partito grande al tavolo. Ogni tentativo fallito brucia metà della possibilità. */
+export function compromesso(S: Stato, altri: Partito[]): number {
+  const io = S.partiti[S.io.partito]!; if (io.antisistema) return 0; const grandi = altri.filter((p) => p.camera > io.camera * 1.15).sort((a, b) => b.camera - a.camera); if (!grandi.length || io.camera < 4) return 0;
+  const rivali = grandi[1] ? tra((grandi[1].camera / grandi[0]!.camera) * 0.12, 0, 0.12) : -0.08, credito = S.ruolo == "opposizione" ? ((S.contro?.credito ?? 34) - 45) * 0.004 : 0.03;
+  return tra(((S.io.leadership - 56) * 0.011 + (S.poteri.quirinale - 50) * 0.006 + credito + rivali + (grandi[0]!.fiducia - 50) * 0.004) * 0.5 ** S.tentativi.length, 0, 0.42);
+}
+const COMPROMESSO = "Il partito più grande vuole Palazzo Chigi. Puoi essere il nome di compromesso, come Spadolini nel 1981: contano la tua leadership, il Quirinale e la rivalità fra i grandi.";
 function aperte(S: Stato): Opzione[] {
   const io = S.partiti[S.io.partito]!;
   return maggioranze(S, io.id).map((m) => {
     const altri = m.partiti.filter((p) => p != io.id).map((p) => S.partiti[p]!), grande = Math.max(0, ...altri.map((p) => p.camera)), polo = !!io.polo && altri.every((p) => p.polo == io.polo), motivi: string[] = [], basi: Record<string, number> = {}, ts = tavoli(S, m.partiti);
     for (const p of altri) { const d = distanza(p.pos, io.pos), x = tra(0.62 + (p.fiducia - 45) * 0.012 - Math.max(0, d - 3) * 0.12 + (polo ? 0.3 : 0), 0.04, 0.99); if (x < 0.5) motivi.push(`${p.nome}: ${d > 4 ? "idee lontane" : "non si fida"}`); basi[p.id] = x; }
-    const ostacolo = grande > io.camera * 1.15 && !(polo && S.io.leadership >= 42) ? "Il partito più grande vuole Palazzo Chigi" : undefined;
-    return { ...m, id: m.partiti.join("+"), basi, guida: 1, tavoli: ts, prob: ostacolo ? 0 : probabilita({ basi, guida: 1, tavoli: ts }, tuttoSi(ts)), ostacolo, motivi }; }).filter((o) => !S.tentativi.includes(o.id)).sort((a, b) => b.prob - a.prob).slice(0, 4);
+    let terzo = 0;
+    const ostacolo = grande > io.camera * 1.15 && !(polo && S.io.leadership >= 42) && (terzo = compromesso(S, altri)) < 0.04 ? "Il partito più grande vuole Palazzo Chigi. Per essere il nome di compromesso servono più leadership e un Quirinale amico" : undefined, guida = terzo >= 0.04 ? terzo : 1; if (guida < 1) motivi.push(COMPROMESSO);
+    return { ...m, id: m.partiti.join("+"), basi, guida, tavoli: ts, prob: ostacolo ? 0 : probabilita({ basi, guida, tavoli: ts }, tuttoSi(ts)), ostacolo, motivi }; }).filter((o) => !S.tentativi.includes(o.id)).sort((a, b) => b.prob - a.prob).slice(0, 4);
 }
 /** Il prodotto di tutti i sì: basta un alleato che non firma e il governo non nasce. */
 export const probabilita = (o: Pick<Opzione, "basi" | "guida" | "tavoli">, ris: Risposte) => o.tavoli.reduce((t, x) => t * firmera(o.basi[x.p] ?? 0.5, x, ris[x.p]), o.guida);

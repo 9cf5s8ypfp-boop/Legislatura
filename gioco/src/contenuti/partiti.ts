@@ -4,8 +4,8 @@ import type { PartitoBase, Posizione } from "../motore/tipi";
 const p = (e: number, u: number, s: number, a: number, d: number): Posizione => ({ e, u, s, a, d });
 
 export const PARTITI: PartitoBase[] = [
-  { id: "pd", nome: "Partito Democratico", sigla: "PD", idea: "Centrosinistra socialdemocratico ed europeista", pos: p(-4, 7, -6, 4, 0), colore: "#d7263d", sondaggio: 20.1, polo: "cl", temi: ["sanita", "salari", "scuola"], aree: [0.96, 1.18, 0.92] },
-  { id: "m5", nome: "Movimento 5 Stelle", sigla: "M5S", idea: "Progressista, nato contro i partiti tradizionali: redditi, legalità, pace", pos: p(-4, 0, -3, 4, -8), colore: "#e8b100", sondaggio: 12.6, polo: "cl", temi: ["salari", "giustizia", "sud"], aree: [0.68, 0.92, 1.45] },
+  { id: "pd", nome: "Partito Democratico", sigla: "PD", idea: "Centrosinistra socialdemocratico ed europeista", pos: p(-4, 7, -6, 4, 0), colore: "#d7263d", sondaggio: 20.1, polo: "cl", temi: ["sanita", "salari", "scuola"], aree: [1.02, 1.2, 0.8] },
+  { id: "m5", nome: "Movimento 5 Stelle", sigla: "M5S", idea: "Progressista, nato contro i partiti tradizionali: redditi, legalità, pace", pos: p(-4, 0, -3, 4, -8), colore: "#e8b100", sondaggio: 12.6, polo: "cl", temi: ["salari", "giustizia", "sud"], aree: [0.56, 0.84, 1.75] },
   { id: "av", nome: "Alleanza Verdi e Sinistra", sigla: "AVS", idea: "Sinistra ecologista e pacifista", pos: p(-8, 2, -8, 9, -9), colore: "#3f8f3a", sondaggio: 6.3, polo: "cl", temi: ["territorio", "salari", "casa"], aree: [1.02, 1.15, 0.9] },
   { id: "pe", nome: "+Europa", sigla: "+E", idea: "Liberale e radicale sui diritti, federalista europeo", pos: p(5, 10, -9, 3, 8), colore: "#c7388f", sondaggio: 1.5, polo: "cl", temi: ["giustizia", "giovani", "dialogo"], aree: [1.15, 1.1, 0.72] },
   { id: "iv", nome: "Italia Viva – Casa Riformista", sigla: "IV", idea: "Centro riformista ed europeista", pos: p(5, 8, -3, 0, 6), colore: "#e0559c", sondaggio: 2.2, polo: "cl", temi: ["industria", "scuola", "uffici"], aree: [0.9, 1.25, 0.98] },

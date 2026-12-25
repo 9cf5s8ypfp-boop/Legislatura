@@ -43,6 +43,8 @@ function respira(S: Stato, id: string, onda: number) {
   const U = URNE[id]!, E = S.estero![id]!, L = S.leaderMondo[id]!, anni = (S.mese - L.dal) / 12, salita = comeSiVota(S, id) == "salita";
   const spinta = (s: string, c: Causa, x: number) => { E.v[s]! += x; const q = (E.cause[s] ??= {}); q[c] = (q[c] ?? 0) * 0.97 + x; };
   const mig = tra(scarto(S, "migranti") / 10, -2, 3), gas = tra(scarto(S, "gas") / 10, -1.5, 3), dazi = tra(scarto(S, "dazi") / 10, -1.5, 3), pat = tra(scarto(S, "conflitto") / 10, -1.5, 3);
+  /* dove un partito governa quasi da sempre, gli anni al potere pesano e il voto di protesta si raccoglie attorno a chi può sostituirlo */
+  if (U.logora) { const [n, chi] = U.logora, solito = U.gov[0]!, x = E.gov.includes(solito) && !E.gov.includes(chi) ? n : -n * 1.7, q = Math.min(Math.max(x, -Math.max(0, U.forze[solito]!.via - E.b[solito]!) * 0.1), Math.max(0, E.b[solito]! - 20)); E.b[solito]! -= q; E.b[chi] = Math.max(8, E.b[chi]! + q * 0.7); }
   for (const s in U.forze) {
     const F = U.forze[s]!, g = E.gov.includes(s), primo = E.gov[0] == s, w = Math.min(1, E.v[s]! / 25);
     E.b[s] = Math.max(0.8, E.b[s]! + campana(S) * 0.19 * Math.sqrt(E.b[s]! / 25)); E.v[s]! += 0.03 * (E.b[s]! - E.v[s]!) + campana(S) * 0.42 * Math.sqrt(E.b[s]! / 25);
