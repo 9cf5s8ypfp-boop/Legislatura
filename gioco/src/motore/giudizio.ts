@@ -29,6 +29,8 @@ export function causeGruppo(S: Stato, g: Gruppo): Causa[] {
   if (eta < 9) metti("Luna di miele", (9 - eta) * 0.8, "i governi nuovi hanno credito");
   /* da chi parte da un partito piccolo ci si aspettava poco: per un po' il giudizio è più paziente */
   if (S.ruolo == "governo") metti("Partivi da lontano", Math.max(0, 1 - S.partiti[S.io.partito]!.base / 22) * 2.6, "da un partito piccolo ci si aspettava meno");
+  /* la Lega governa Regioni e Comuni da trent'anni: se le Regioni non le sono contro, i suoi amministratori la rendono più affidabile */
+  if (S.ruolo == "governo" && S.io.partito == "le") metti("I tuoi governatori", tra(1.4 + (S.poteri.regioni - 45) * 0.04, 0, 2.4), "gli amministratori locali della Lega danno fiducia, finché le Regioni sono con te", "regioni");
   if (S.ruolo == "governo") metti("La tua guida", (S.io.leadership - 50) * 0.07, "quanto ti ritengono all’altezza");
   const m: Record<string, number> = {}; for (const x of S.memorie) if (x.g == g) m[x.perche] = (m[x.perche] ?? 0) + x.v; for (const k in m) metti(k, m[k]!, m[k]! > 0 ? "se lo ricorda, per ora" : "non l’ha dimenticato");
   return l.sort((a, b) => Math.abs(b.v) - Math.abs(a.v));
