@@ -15,6 +15,8 @@ const PORTA = { oggi: ["mappa", "mese"], paese: ["mappa", "voci"], leggi: ["aula
 export const G = $state<{ tab: Tab; /** la linguetta aperta in ogni vista */ dove: Record<string, string>; /** quanti momenti a tutto campo sono aperti */ solo: number; /** scorciatoia della barra durante uno spoglio */ salta: (() => void) | null; fogli: Foglio[]; avviso: string; esito: string; area: string; errore: boolean; aperto: boolean; fatti: number }>({ tab: "mappa", dove: { mappa: "mese", aula: "corso", governo: "squadra" }, solo: 0, salta: null, fogli: [], avviso: "", esito: "", area: "", errore: false, aperto: false, fatti: 0 });
 /* Lo stato della partita è un blocco unico: si sostituisce, non si osserva pezzo per pezzo. */
 let S = $state.raw<Stato | null>(null);
+/** Dentro l'app installata la pagina iniziale sta fuori dal gioco: la costruzione dell'app ne scrive qui l'indirizzo. */
+export const CASA = document.documentElement.dataset.casa ?? "";
 export const stato = () => S!;
 export const inCorso = () => S !== null;
 export const salvataggio = leggiSalvato();

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { PROTAGONISTI, PARTITI } from "../contenuti/partiti"; import { IDEE } from "../contenuti/idee"; import { VOCI } from "../contenuti/paese";
   import { data, nuovaPartita } from "../motore/partita"; import type { Obiettivo } from "../motore/tipi";
-  import { metti, salvataggio } from "./gioco.svelte";
+  import { CASA, metti, salvataggio } from "./gioco.svelte";
   let passo = $state(0), chi = $state(""), ob = $state<Obiettivo["voce"][]>([]), conferma = $state(false);
   const P = (id: string) => PARTITI.find((p) => p.id == id)!; 
   const voci: [Obiettivo["voce"], string, string][] = [...Object.entries(VOCI).map(([k, v]) => [k, v.nome, v.cosa] as [Obiettivo["voce"], string, string]), ["debito", "Debito pubblico", "Sei punti di Pil in meno"], ["lavoro", "Disoccupazione", "Un punto e mezzo in meno"], ["crescita", "Crescita", "Quasi un punto in più ogni anno"]];
@@ -15,6 +15,7 @@
   </section>
   <section class="destra">
     {#if passo == 0}
+      {#if CASA}<a class="casa" href={CASA}>Pagina iniziale dell’app</a>{/if}
       <h1 class="nome">Legislatura</h1>
       <p class="apre">Camere sciolte, l’Italia torna alle urne in anticipo. Ogni scelta muove una rete di persone, idee e poteri, e la rete risponde.</p>
       <footer>
@@ -37,6 +38,7 @@
   .tutto { grid-column: 1 / -1; grid-row: 1 / -1; display: grid; grid-template-columns: 42% minmax(0, 1fr); gap: 20px; min-height: 0; padding-top: calc(12px + var(--st)); }
   .scena { background: #14243a; color: #fff; margin: -40px 0 -40px -120px; padding: 40px 28px 40px 120px; display: flex; flex-direction: column; justify-content: center; gap: 6px; } .scena svg { width: 100%; } .scena h2 { font-size: 36px; } .data { font: 700 26px/1 var(--titoli); text-align: center; color: #d9b45c; margin-top: 14px; } .segno { width: 46px; height: 6px; border-radius: 3px; margin-bottom: 8px; } .prof { font-size: 18px; margin: 8px 0; }
   .destra { display: flex; flex-direction: column; min-height: 0; background: #fff; border-radius: 8px; padding: 14px 18px 12px; } h1 { margin-bottom: 6px; } .nome { font-size: 64px; margin: auto 0 0; } .apre { font-size: 19px; line-height: 1.36; margin: 8px 0 auto; max-width: 30em; }
+  .casa { align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; font-weight: 650; color: var(--testo); text-underline-offset: 3px; }
   .chi1 { display: block !important; } .corpo { flex: 1; min-height: 0; overflow-y: auto; align-content: start; } footer { display: flex; gap: 8px; padding-top: 10px; align-items: center; } footer .b { flex: 1; } footer .primo { flex: 1.6; } footer p { flex: 1.4; }
   .chi i { width: 6px; align-self: stretch; border-radius: 3px; flex: none; } .chi.scelto { box-shadow: none; clip-path: none; } small { font-size: 15px; line-height: 1.22; color: var(--muto); display: block; } .sfida { font-weight: 650; font-size: 15px; }
   .ob { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; grid-auto-rows: max-content; } .ob button { background: #f1f4f8; border-radius: 7px; padding: 8px 10px; min-height: 58px; display: grid; align-content: start; } .ob button[aria-pressed="true"] { background: #1d3557; color: #fff; } .ob button[aria-pressed="true"] small { color: #c9d5e4; } .ob button:disabled { opacity: .5; }
