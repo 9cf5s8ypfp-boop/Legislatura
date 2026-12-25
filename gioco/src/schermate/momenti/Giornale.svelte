@@ -6,7 +6,7 @@
 <Foglio carta="salmone">
   <div class="testata"><b>La Rete</b><span>{data(m.mese)}</span></div>
   <div class="colonne">{#each m.numero as a, i}<article class:grande={i == 0 && a.grande}><small>{a.sezione}</small><h3>{a.titolo}</h3><p><Testo t={a.testo} max={2} /></p><div class="riga sotto">{#if a.nodo || a.perche}<button class="testo-b" onclick={() => apri({ t: "perche", id: a.nodo, testo: a.perche, titolo: a.titolo })}>Perché è successo?</button>{/if}{#if gov && ((a.nodo && a.nodo in VOCI) || a.area)}<button class="testo-b spinge" onclick={() => rispondi(a.nodo, a.area)}>Rispondi con una legge</button>{/if}</div></article>{/each}</div>
-  {#snippet piede()}<div class="riga"><button class="b primo" onclick={prossimo}>Chiudi il giornale</button>{#if gov}<button class="b" onclick={() => rispondi()}>Proponi una legge</button>{/if}</div>{/snippet}
+  {#snippet piede()}<button class="b primo" onclick={prossimo}>Chiudi il giornale</button>{#if gov}<button class="b" onclick={() => rispondi()}>Proponi una legge</button>{/if}{/snippet}
 </Foglio>
 <style>
   .testata { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 0 8px; border-bottom: 3px double var(--testo); margin-bottom: 4px; } .testata b { font: 700 36px/1 var(--stampa); letter-spacing: -.02em; }

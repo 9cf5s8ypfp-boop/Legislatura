@@ -14,5 +14,6 @@
   small { font-size: 13.5px; font-weight: 550; color: var(--muto); white-space: nowrap; } b { font-size: 17px; font-weight: 750; letter-spacing: -.02em; white-space: nowrap; } i { font-style: normal; font-size: 13.5px; font-weight: 700; white-space: nowrap; } .pari { color: var(--muto); } .v { display: grid; justify-items: center; } .lungo { display: none; }
   @media (max-width: 380px) { b { font-size: 16px; } small { font-size: 13px; } }
   @media (orientation: landscape) { .num { padding: 3px 0; } button { min-height: 38px; } .v { display: flex; gap: 6px; align-items: baseline; } .pari { display: none; } b { font-size: 18px; } .lungo { display: inline; } .corto { display: none; } }
+  @media (orientation: landscape) and (max-width: 740px) { .lungo { display: none; } .corto { display: inline; } }
   @media (orientation: landscape) and (max-width: 700px) { b { font-size: 16px; } .v { gap: 3px; } small { font-size: 13px; } }
 </style>
