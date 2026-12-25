@@ -30,12 +30,12 @@ function scrivi(S: Stato, f: Fatto): Articolo | undefined {
 }
 const NODO: Record<string, Nodo> = { nascita: "rabbia", scissione: "polar", piazza_opp: "conflitto", campagna_opp: "polar", unione_opp: "polar", caduta: "fiducia", uscita: "polar" };
 const PERCHE: Record<string, string> = {
-  bocciata: "I partiti votano secondo le proprie idee, il rapporto con il governo e le precondizioni rispettate. La previsione dei voti lo mostra prima dell’aula.",
+  bocciata: "Troppi partiti erano lontani dal testo, dal governo o da come ci si è arrivati.",
   approvata: "Le idee della maggioranza erano abbastanza vicine al testo. Ora contano gli uffici.",
-  troppo_presto: "Una legge senza precondizioni si può approvare, ma chi non è stato preparato reagisce.",
+  troppo_presto: "La legge è arrivata prima che il Paese e gli uffici fossero pronti, e chi non è stato ascoltato reagisce.",
   ostruzionismo: "Le idee di {p} sono all’opposto della legge.", nascita: "Una corrente della società è cresciuta e nessun partito la rappresentava.",
   strappo: "Quando la crepa tra {p} e il resto del governo diventa profonda, restare costa più che uscire.", gov_battuto: "I deputati degli alleati scontenti hanno votato come volevano.", ragione: "Una proposta fatta durante una crisi si giudica dai fatti che vengono dopo.",
-  corteggia: "Il rapporto tra {alleato} e il governo si è raffreddato e le idee dei due partiti si toccano.", asse: "Il rapporto tra il governo e questo centro di potere è basso: quando la rete si rompe da una parte, si ricollega altrove.",
+  corteggia: "Il rapporto tra {alleato} e il governo si è raffreddato e le idee dei due partiti si toccano.", asse: "Il rapporto tra il governo e questo centro di potere è basso, e chi si sente escluso cerca altri amici.",
   ritorsione: "Le idee di chi guida la Casa Bianca sono opposte a questa legge.", sponda: "Le idee di chi guida la Casa Bianca sono vicine a questa legge.", unione_opp: "Il governo è in difficoltà e le idee dei due partiti sono compatibili.", richiesta: "È uno dei temi su cui {p} si gioca i propri elettori.", scissione: "Il partito era diviso da tempo e la polarizzazione premia le posizioni nette.",
 };
 export function giornale(S: Stato) {

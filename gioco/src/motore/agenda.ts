@@ -34,9 +34,9 @@ export function quale(S: Stato, t: Mossa, legge?: string): Mossa | "extra" | nul
   if (S.ruolo == "governo" && t == "leggi" && legge && restano(S, "urgenza") && urgente(S, legge)) return "urgenza";
   if (restano(S, t)) return t; if (t == "urgenza" && restano(S, "leggi")) return "leggi"; return S.agenda.extra < TROPPE ? "extra" : null;
 }
-export const PEZZO: Record<Mossa | "extra", string> = { leggi: "1 mossa", urgenza: "mossa d’urgenza", incontri: "l’incontro del mese", extra: "fuori agenda" };
+export const PEZZO: Record<Mossa | "extra", string> = { leggi: "un impegno in agenda", urgenza: "il posto per le urgenze", incontri: "l’incontro del mese", extra: "fuori agenda" };
 /** Dall'opposizione l'agenda ha gli stessi posti e un altro senso: due mosse per l'aula, una per reagire a chi governa, una per incontri e piazze. */
-const PEZZO_OPP: typeof PEZZO = { leggi: "1 mossa d’aula", urgenza: "la reazione del mese", incontri: "l’incontro del mese", extra: "fuori agenda" };
+const PEZZO_OPP: typeof PEZZO = { leggi: "un impegno in aula", urgenza: "la reazione del mese", incontri: "l’incontro del mese", extra: "fuori agenda" };
 export const NOMI_OPP: typeof NOMI_MOSSE = { leggi: ["Aula", "Le tue leggi, mozioni, accordi, inchieste"], urgenza: ["Reazione", "Risposte alle leggi e alle scelte di chi governa"], incontri: ["Incontri", "Alleati, piazze, territori, trattative riservate"] };
 export const pezzo = (S: Stato, m: Mossa | "extra") => (S.ruolo == "governo" ? PEZZO : PEZZO_OPP)[m];
 export const nomiMosse = (S: Stato) => (S.ruolo == "governo" ? NOMI_MOSSE : NOMI_OPP);
@@ -123,7 +123,7 @@ export const ministroPer = (S: Stato, legge: string): Ministro | undefined => { 
 export const delegate = (S: Stato) => S.iter.filter((i) => i.delega && i.autore == "io");
 export const MAX_DELEGHE = 2;
 export function diDelega(S: Stato, m: Ministro): { t: string; bene: boolean } {
-  const b = bravura(m), suo = m.partito != S.io.partito && m.partito != "tec"; const x = b >= 1 ? "è capace: vale come una mossa in più al mese" : b >= 0.7 ? "conosce la materia, lavora con calma" : "conosce poco la materia e può combinare guai";
+  const b = bravura(m), suo = m.partito != S.io.partito && m.partito != "tec"; const x = b >= 1 ? "è capace: può portarla avanti da solo" : b >= 0.7 ? "conosce la materia, lavora con calma" : "conosce poco la materia e può combinare guai";
   return { t: x + (suo ? `. Ma è di un partito alleato: la scriverà un po’ a modo suo` : ""), bene: b >= 0.7 && !suo };
 }
 export function delega(S: Stato, it: Iter): string { const m = ministroPer(S, it.legge); if (!m) return ""; if (it.delega) { it.delega = false; return "Torni a seguirla tu."; } if (delegate(S).length >= MAX_DELEGHE) return "Hai già affidato due leggi ai ministri."; it.delega = true; return `${m.nome} segue «${LEGGI[it.legge]!.nome}».`; }

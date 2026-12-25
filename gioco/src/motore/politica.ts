@@ -399,16 +399,16 @@ export function mosse(S: Stato): Azione[] {
     { id: "clandestina", nome: "Tieni viva la rete clandestina", cosa: "Case sicure, fogli stampati di notte, messaggi a mano. La resistenza cresce poco, ma non si spegne.", tipo: "incontri", no: gia("clandestina", 2) },
     { id: "fronte", nome: "Costruisci un fronte di tutte le opposizioni", cosa: "Cattolici, socialisti, liberali, comunisti contrari al regime: nella storia ha funzionato quando nessuno chiedeva la tessera.", tipo: "incontri", no: gia("fronte", 12) },
     { id: "estero", nome: "Porta il caso all’estero", cosa: "Parlamenti e giornali stranieri. Vale quanto valgono i vicini ancora liberi.", tipo: "incontri", no: gia("estero", 8) },
-    { id: "sciopero", nome: "Lancia uno sciopero generale", cosa: "È la mossa più forte e la più pericolosa. Funziona se il Paese è già stanco.", tipo: "incontri", no: gia("sciopero", 14) },
+    { id: "sciopero", nome: "Lancia uno sciopero generale", cosa: "È l’arma più forte e la più pericolosa. Un Paese che non è già stanco resta al lavoro.", tipo: "incontri", no: gia("sciopero", 14) },
   ];
   const minaccia = S.ordine && (S.ordine.livello < 3 || S.iter.some((i) => LEGGI[i.legge]!.svolta) || S.vigore.some((v) => LEGGI[v.legge]!.svolta));
   const firme = S.vigore.filter((v) => v.autore == "governo" && !LEGGI[v.legge]!.costituzionale && LEGGI[v.legge]!.area != "conti");
   return ([
-    { id: "piazza", nome: "Porta il tema in piazza", cosa: `Oggi il punto debole del governo è: ${VOCI[peggio].nome.toLowerCase()}. Rende solo se il Paese sente davvero il problema.`, tipo: "incontri", no: gia("piazza", 4) },
+    { id: "piazza", nome: "Porta il tema in piazza", cosa: `Oggi il punto debole del governo è: ${VOCI[peggio].nome.toLowerCase()}. Se la gente non sente il problema, la piazza resta vuota.`, tipo: "incontri", no: gia("piazza", 4) },
     { id: "proposta", nome: "Presenta una proposta alternativa", cosa: "Scegli una legge dal catalogo: entra nel programma. Al governo la dovrai mantenere.", tipo: "leggi", no: gia("proposta", 3) ?? (S.programma.length > 5 ? "Il programma ha già sei proposte" : undefined) },
     { id: "sfiducia", nome: "Mozione di sfiducia", cosa: "Se la maggioranza è spaccata il governo cade. Se fallisce, lo rafforzi.", tipo: "leggi", no: camereSciolte(S) ? "Le Camere sono sciolte" : gia("sfiducia", 9) },
     ...(minaccia ? [{ id: "difendi", nome: "Difendi le istituzioni", cosa: "Costituzionalisti, piazze, alleati insoliti. Rafforza le garanzie e rallenta le leggi che le toccano.", tipo: "incontri", no: gia("difendi", 4) }] : []),
-    { id: "territori", nome: "Gira i territori", cosa: "Rafforza il partito e la tua guida. Lento ma sicuro.", tipo: "incontri", no: gia("territori", 3) },
+    { id: "territori", nome: "Gira i territori", cosa: "Rafforza il partito e la tua guida. Un circolo alla volta.", tipo: "incontri", no: gia("territori", 3) },
     { id: "firme", nome: "Raccogli firme per un referendum", cosa: "Servono 500 mila firme e poi metà degli elettori alle urne.", tipo: "leggi", no: S.firme ? "Una raccolta è già in corso" : gia("firme", 14) ? gia("firme", 14) : !firme.length ? "Il governo non ha leggi da sottoporre a referendum" : undefined },
   ] as (Azione | undefined)[]).filter((x) => x != null);
 }

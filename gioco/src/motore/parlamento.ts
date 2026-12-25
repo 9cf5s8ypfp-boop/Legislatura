@@ -66,7 +66,7 @@ export function favore(S: Stato, p: Partito, it: Iter, mn = mancanti(S, it)): { 
   }
   /* Un alleato d'accordo con la legge non la affossa: segnala il problema, ma resta. Chi è già contrario ne approfitta. */
   const soldi = mn.some((x) => x.chiave == "soldi");
-  if (mn.length) m.push({ testo: soldi ? "Mancano i soldi" + (mn.length > 1 ? mn.length == 2 ? " e un’altra condizione" : ` e altre ${mn.length - 1} condizioni` : "") : mn.length == 1 ? "Manca una precondizione" : `Mancano ${mn.length} precondizioni`, v: -(mn.length * (idea > 0.6 ? 1 : dentro ? 1.5 : 1.2) + (soldi ? 1 : 0)) });
+  if (mn.length) m.push({ testo: soldi ? "Mancano i soldi" + (mn.length > 1 ? mn.length == 2 ? " e un’altra condizione" : ` e altre ${mn.length - 1} condizioni` : "") : mn.length == 1 ? "Manca una condizione" : `Mancano ${mn.length} condizioni`, v: -(mn.length * (idea > 0.6 ? 1 : dentro ? 1.5 : 1.2) + (soldi ? 1 : 0)) });
   if (L.svolta && !it.abroga) { const paura = L.svolta * tra(1 - (clima(S) - 48) / 36, 0.12, 1) * (popolo < 1 ? 0.6 : 1) * (suo ? 0.7 : p.nato > -99 && p.antisistema ? 0.5 : dentro ? 1.25 : 1.6); m.push({ testo: "Teme per le garanzie democratiche", v: -paura });
     /* ogni rottura rende più facile la successiva, ma solo in un Paese spaventato e tra chi sta già da quella parte */
     const fatte = S.vigore.filter((v) => v.autore == it.autore && LEGGI[v.legge]!.svolta && v.attuata > 0.5).length, vicino = popolo < 1 || (S.partiti[autore]!.pos.s > 4 && p.pos.s > 2);

@@ -38,9 +38,9 @@ export const DOSSIER: Record<IdDossier, Dossier> = {
       { p: "le", testo: "Contraria: riconoscere adesso sarebbe «un regalo ad Hamas». Contraria anche alle sanzioni.", data: "2025", fonte: F.pagella },
       { p: "nm", testo: "Ha votato i testi della maggioranza: riconoscimento a condizioni. Non abbiamo trovato un documento proprio del partito.", data: "ottobre 2025", fonte: F.foglio },
       { p: "fn", testo: "Nel manifesto non c’è una linea sulla Palestina. Nel novembre 2026 ha votato contro la legge sull’antisemitismo.", data: "novembre 2026", fonte: F.post },
-      { p: "pp", testo: "Contraria alle alleanze militari e vicina alle piazze per la Palestina. La posizione numerica nel gioco è una stima.", data: "stima" },
-      { p: "dp", testo: "Contro l’allineamento a Washington e a Israele. La posizione numerica nel gioco è una stima.", data: "stima" },
-      { p: "sn", testo: "Non abbiamo trovato una posizione ufficiale. La posizione numerica nel gioco è una stima.", data: "stima" },
+      { p: "pp", testo: "Contraria alle alleanze militari e vicina alle piazze per la Palestina. La sua collocazione è una stima.", data: "stima" },
+      { p: "dp", testo: "Contro l’allineamento a Washington e a Israele. La sua collocazione è una stima.", data: "stima" },
+      { p: "sn", testo: "Non abbiamo trovato una posizione ufficiale. La sua collocazione è una stima.", data: "stima" },
     ],
     correnti: [
       { p: "pd", nome: "La segreteria e i riformisti", testo: "La guida del partito sta con le piazze per la Palestina. Un gruppo di riformisti si è astenuto sulla legge contro l’antisemitismo, e il confronto interno è stato duro." },
@@ -96,7 +96,7 @@ export const DOSSIER: Record<IdDossier, Dossier> = {
       { p: "fn", testo: "No a una Nato espansiva o offensiva, scelte caso per caso, riapertura dei rapporti con Mosca.", data: "agosto 2026", fonte: F.manifesto },
       { p: "pp", testo: "Contro le alleanze militari e contro il riarmo.", data: "2025", fonte: F.pap },
       { p: "dp", testo: "Fuori da Nato, Unione europea ed euro.", data: "maggio 2024", fonte: F.rizzo },
-      { p: "sn", testo: "Non abbiamo trovato una posizione ufficiale. La posizione numerica nel gioco è una stima.", data: "stima" },
+      { p: "sn", testo: "Non abbiamo trovato una posizione ufficiale. La sua collocazione è una stima.", data: "stima" },
     ],
     correnti: [
       { p: "pd", nome: "Riformisti e segreteria", testo: "I primi vogliono più difesa europea e sostegno a Kiev senza esitazioni. La segreteria tiene insieme anche il mondo pacifista e cattolico." },

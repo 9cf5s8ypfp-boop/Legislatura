@@ -1,4 +1,5 @@
 /* La vita dentro il partito di chi gioca: correnti con idee, un capo, un peso e un umore. Possono sostenerti, logorarti o andarsene. */
+import { dire } from "./dire";
 import { usa } from "./agenda";
 import { CAPI, FAZIONI, GUIDE, type Seme } from "../contenuti/fazioni";
 import { LEGGI } from "../contenuti/leggi";
@@ -74,7 +75,7 @@ export function scelteFazione(S: Stato, m: M): SceltaFazione[] {
     { nome: `Dai un incarico a ${f.capo}`, cosa: "Avrà un motivo per restare e più peso. Le altre correnti prendono nota, umore −5." },
     { nome: "No, la linea la decidi tu", cosa: "La tua guida ne esce un po’ più forte, il partito un po’ più freddo." }];
   if (m.tipo == "attacco") return [
-    { nome: "Chiama un voto in direzione", cosa: `Vinci circa ${Math.round(conta(S, f) * 100)} volte su 100. Chi perde, perde molto.` },
+    { nome: "Chiama un voto in direzione", cosa: `I tuoi hanno contato i voti: vittoria ${dire(conta(S, f), "a")}. Chi perde, perde molto.` },
     { nome: "Pranzo a due, senza giornalisti", cosa: "Fai pace e concedi un incarico. La tua guida −3, umore delle altre correnti −3." },
     { nome: "Fai finta di niente", cosa: "Nessun costo oggi. La corrente cresce e i giornali raccontano un partito diviso." }];
   return [

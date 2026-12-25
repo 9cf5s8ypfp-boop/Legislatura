@@ -6,7 +6,7 @@
 </script>
 {#if V}<Foglio sopra={V.arg} titolo={V.nome} {chiudi}>
   {#if due || tre}<div class="seg">{#each L.filter(([n]) => n == 1 || (n == 2 ? due : tre)) as [n, x]}<button aria-pressed={l == n} onclick={() => (l = n)}>{x}</button>{/each}</div>{/if}
-  {#if l == 1}<p class="breve"><Testo t={V.breve} /></p>{#if es}<div class="scheda inc"><span class="tag gioco">La tua partita</span><p>{es}</p></div>{/if}
+  {#if l == 1}<p class="breve"><Testo t={V.breve} /></p>{#if es}<div class="scheda inc"><span class="tag gioco">La tua legislatura</span><p>{es}</p></div>{/if}
   {:else if l == 2}{#if V.come?.length}<ol>{#each V.come as x}<li><Testo t={x} max={1} /></li>{/each}</ol>{/if}{#if V.guadagna}<p><b class="si">Ci guadagna:</b> {V.guadagna}</p>{/if}{#if V.perde}<p><b class="no">Ci perde:</b> {V.perde}</p>{/if}{#if V.dice}<p><Testo t={V.dice} /></p>{/if}
   {:else}{#if V.casi?.length}<span class="tag vero">Realtà</span><dl>{#each V.casi as [a, x]}<dt>{a}</dt><dd>{x}</dd>{/each}</dl>{/if}{#if V.difende}<p><b>Chi la difende:</b> {V.difende}.</p>{/if}{#if V.critica}<p><b>{t == "legge" ? "Che cosa può andare storto" : "Chi la critica"}:</b> {V.critica}{V.critica.endsWith(".") ? "" : "."}</p>{/if}{#if V.fonti.length}<h3>Fonti</h3><ul class="poco">{#each V.fonti as f}<li>{f}</li>{/each}</ul>{/if}{/if}
   {#if t == "legge"}<button class="b" onclick={() => apri({ t: "legge", id: k })}>Apri la legge</button>{:else if t == "partito"}<button class="b" onclick={() => apri({ t: "partito", id: k })}>Vai al partito</button>{:else if t == "nodo"}<button class="b" onclick={() => apri({ t: "nodo", id: k as Nodo })}>Che cosa lo muove oggi</button>{/if}

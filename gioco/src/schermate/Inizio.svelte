@@ -3,7 +3,7 @@
   import { data, nuovaPartita } from "../motore/partita"; import type { Obiettivo } from "../motore/tipi";
   import { CASA, metti, salvataggio, VERSIONE } from "./gioco.svelte";
   let passo = $state(0), chi = $state(""), ob = $state<Obiettivo["voce"][]>([]), conferma = $state(false);
-  const P = (id: string) => PARTITI.find((p) => p.id == id)!; 
+  const num = (n: number) => n.toLocaleString("it-IT", { minimumFractionDigits: 1, maximumFractionDigits: 1 }), P = (id: string) => PARTITI.find((p) => p.id == id)!; 
   const voci: [Obiettivo["voce"], string, string][] = [...Object.entries(VOCI).map(([k, v]) => [k, v.nome, v.cosa] as [Obiettivo["voce"], string, string]), ["debito", "Debito pubblico", "Sei punti di Pil in meno"], ["lavoro", "Disoccupazione", "Un punto e mezzo in meno"], ["crescita", "Crescita", "Quasi un punto in più ogni anno"]];
   const scambia = (k: Obiettivo["voce"]) => { ob = ob.includes(k) ? ob.filter((x) => x != k) : ob.length < 6 ? [...ob, k] : ob; };
   const parti = () => metti(nuovaPartita({ partito: chi, obiettivi: ob }));
@@ -11,13 +11,13 @@
 <div class="tutto">
   <section class="scena">
     {#if passo == 0 || !chi}<svg viewBox="0 0 400 190" aria-hidden="true">{#each [0, 1, 2, 3, 4, 5, 6] as r}{#each Array.from({ length: 17 + r * 4 }) as _, i}{@const n = 16 + r * 4}{@const a = (Math.PI * i) / n}<circle cx={200 - Math.cos(a) * (76 + r * 18)} cy={188 - Math.sin(a) * (76 + r * 18)} r="4.6" fill={i < n * 0.45 ? "#c9525d" : i > n * 0.55 ? "#6f93c9" : "#d9b45c"} />{/each}{/each}</svg><p class="data">Maggio 2027</p>
-    {:else}{@const x = PROTAGONISTI.find((y) => y.partito == chi)!}<i class="segno" style:background={P(chi).colore}></i><h2>{x.nome}</h2><p>{P(chi).nome}</p><p class="prof">{x.profilo}</p><p>Sfida {x.sfida}</p>{/if}
+    {:else}{@const x = PROTAGONISTI.find((y) => y.partito == chi)!}<i class="segno" style:background={P(chi).colore}></i><h2>{x.nome}</h2><p>{P(chi).nome}</p><p class="prof">{x.profilo}</p><p>Nei sondaggi al {num(P(chi).sondaggio)}%</p>{/if}
   </section>
   <section class="destra">
     {#if passo == 0}
       {#if CASA}<a class="casa" href={CASA}>Pagina iniziale dell’app</a>{/if}
       <h1 class="nome">Legislatura</h1>
-      <p class="apre">Camere sciolte, l’Italia torna alle urne in anticipo. Ogni scelta muove una rete di persone, idee e poteri, e la rete risponde.</p>
+      <p class="apre">Camere sciolte, l’Italia torna alle urne in anticipo. Partiti, piazze, mercati e palazzi hanno già cominciato a muoversi. Tocca a te.</p>
       <footer>
         {#if salvataggio && !conferma}<button class="b primo" onclick={() => metti(salvataggio)}>Continua: {salvataggio.io.nome}, {data(salvataggio.mese)}</button>{/if}
         {#if salvataggio && conferma}<p class="poco">La partita salvata sarà sostituita appena ne cominci un’altra.</p><button class="b primo" onclick={() => (passo = 1)}>Sì, nuova partita</button><button class="b" onclick={() => (conferma = false)}>No</button>
@@ -25,10 +25,10 @@
       </footer>{#if VERSIONE}<p class="versione">Versione del {VERSIONE}</p>{/if}
     {:else if passo == 1}
       <h1>Chi vuoi essere?</h1>
-      <div class="corpo">{#each PROTAGONISTI as p}<button aria-pressed={chi == p.partito} class="chi riga" class:scelto={chi == p.partito} onclick={() => (chi = p.partito)}><i style:background={P(p.partito).colore}></i><span class="cresce"><b>{p.nome}</b><small>{P(p.partito).nome}. {IDEE[p.partito]!.corrente}</small></span><span class="sfida">{p.sfida}</span></button>{/each}</div>
+      <div class="corpo">{#each PROTAGONISTI as p}<button aria-pressed={chi == p.partito} class="chi riga" class:scelto={chi == p.partito} onclick={() => (chi = p.partito)}><i style:background={P(p.partito).colore}></i><span class="cresce"><b>{p.nome}</b><small>{P(p.partito).nome}. {IDEE[p.partito]!.corrente}</small></span><span class="voti">{num(P(p.partito).sondaggio)}%<small>sondaggi</small></span></button>{/each}</div>
       <footer><button class="b primo" disabled={!chi} onclick={() => (passo = 2)}>{chi ? `Gioca con ${PROTAGONISTI.find((y) => y.partito == chi)!.nome}` : "Scegli chi guidare"}</button><button class="b" onclick={() => (passo = 0)}>Indietro</button></footer>
     {:else}
-      <h1>Che cosa vuoi cambiare?</h1><p class="poco muto">Fino a sei obiettivi. Misurano il tuo progetto, non ti impediscono nulla.</p>
+      <h1>Che cosa vuoi cambiare?</h1><p class="poco muto">Fino a sei obiettivi. Saranno la misura con cui il Paese giudicherà il tuo progetto.</p>
       <div class="corpo ob">{#each voci as [k, n, c]}<button aria-pressed={ob.includes(k)} disabled={ob.length > 5 && !ob.includes(k)} onclick={() => scambia(k)}><b>{n}</b><small>{c}</small></button>{/each}</div>
       <footer><button class="b primo" onclick={parti}>{ob.length ? `Comincia con ${ob.length} ${ob.length == 1 ? "obiettivo" : "obiettivi"}` : "Comincia senza obiettivi"}</button><button class="b" onclick={() => (passo = 1)}>Indietro</button></footer>
     {/if}
@@ -40,7 +40,7 @@
   .destra { display: flex; flex-direction: column; min-height: 0; } h1 { margin-bottom: 8px; } .nome { font-size: clamp(46px, 14vw, 62px); margin: auto 0 0; letter-spacing: -.03em; } .apre { font-size: 19px; line-height: 1.36; margin: 10px 0 auto; max-width: 30em; color: #dfe5ee; }
   .versione { font-size: 14px; color: #c9d3df; margin-top: 10px; } .casa { align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; font-weight: 650; color: #fff; text-underline-offset: 3px; }
   .corpo { flex: 1; min-height: 0; overflow-y: auto; align-content: start; display: grid; gap: 8px; grid-auto-rows: max-content; padding: 4px; margin: 0 -4px; scrollbar-width: none; } footer { display: flex; flex-wrap: wrap; gap: 9px; padding-top: 12px; align-items: center; } footer .b { flex: 1 1 34%; color: #fff; box-shadow: inset 0 0 0 2px rgb(255 255 255 / .55); } footer .primo { flex: 1.6 1 50%; order: 2; background: var(--oro); color: #241c0a; box-shadow: none; } footer p { flex: 1 1 100%; color: #fff; }
-  .chi, .ob button { --muto: #4d5d5a; background: #fff; color: #1d2b29; border-radius: 14px; padding: 11px 14px; min-height: 58px; } .chi i { width: 6px; align-self: stretch; border-radius: 3px; flex: none; } .chi[aria-pressed="true"], .ob button[aria-pressed="true"] { box-shadow: 0 0 0 4px var(--oro); } small { font-size: 15px; line-height: 1.22; color: var(--muto); display: block; } .sfida { font-weight: 650; font-size: 15px; } .poco.muto { color: #dfe5ee; }
+  .chi, .ob button { --muto: #4d5d5a; background: #fff; color: #1d2b29; border-radius: 14px; padding: 11px 14px; min-height: 58px; } .chi i { width: 6px; align-self: stretch; border-radius: 3px; flex: none; } .chi[aria-pressed="true"], .ob button[aria-pressed="true"] { box-shadow: 0 0 0 4px var(--oro); } small { font-size: 15px; line-height: 1.22; color: var(--muto); display: block; } .voti { font-weight: 700; font-size: 18px; text-align: right; } .voti small { font-size: 14px; font-weight: 500; } .poco.muto { color: #dfe5ee; }
   .ob { grid-template-columns: 1fr 1fr; } .ob button { display: grid; align-content: start; } .ob button:disabled { opacity: .5; } b { font-size: 17px; line-height: 1.2; }
   @media (orientation: landscape) { .tutto { grid-template: minmax(0, 1fr) / 38% minmax(0, 1fr); gap: 26px; } .scena svg { max-height: none; } .nome { font-size: 56px; } .apre { font-size: 17.5px; } }
 </style>

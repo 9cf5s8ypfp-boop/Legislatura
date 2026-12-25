@@ -7,6 +7,6 @@
   {#snippet scena()}<svg viewBox={box} aria-hidden="true"><path bind:this={g} d={R.d} /></svg>{/snippet}
   {#if P}<div class="scheda"><p><b>{P.nome}</b> guida la Regione{P.dal > -99 ? ` da ${data(P.dal)}` : ""}.</p><p class="poco muto">{S.partiti[P.p]?.nome ?? "Lista locale"}, {nomePolo(S, P.polo)}. {P.mandati > 1 ? "Al secondo mandato: la legge ne permette due." : "Al primo mandato."}</p></div>{/if}
   <div class="lista">{#each tutte ? v : v.slice(0, 5) as x}<button onclick={() => apri({ t: "nodo", id: x.k })}><div class="riga"><b class="cresce">{VOCI[x.k].nome}</b><b class="num {x.v < 40 ? 'no' : x.v > 58 ? 'si' : ''}">{num(x.v)}</b></div><div class="barra"><i style:width="{x.v}%"></i></div><p class="poco muto">{Math.abs(x.d) < 2 ? "come il resto d’Italia" : `${num(Math.abs(x.d))} punti ${x.d > 0 ? "sopra" : "sotto"} la media italiana`}</p></button>{/each}</div>
-  {#if !tutte}<button class="testo-b" onclick={() => (tutte = true)}>Tutti i temi</button>{/if}<p class="poco muto">I divari tra Regioni sono stime del gioco, ricavate dalle distanze note tra Nord, Centro e Sud.</p>
+  {#if !tutte}<button class="testo-b" onclick={() => (tutte = true)}>Tutti i temi</button>{/if}<p class="poco muto">I divari tra Regioni sono stime, ricavate dalle distanze note tra Nord, Centro e Sud.</p>
 </Foglio>
 <style> svg { width: 100%; display: block; } path { fill: var(--terra); stroke: var(--testo); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; } .scheda { margin-bottom: 12px; } .barra { margin: 7px 0 5px; } </style>

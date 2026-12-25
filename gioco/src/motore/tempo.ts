@@ -182,7 +182,7 @@ export function congresso(S: Stato, resto: boolean, sfidante?: string): string {
     const conta: Conta = { titolo: "Il congresso: " + io.nome, turno: "Voto degli iscritti, in percentuale", soglia: 50, voci: [{ nome: io.leader, n: +si.toFixed(1), colore: io.colore }, { nome: erede, n: +(100 - si).toFixed(1) }], esito: vince ? "Resti alla guida." : "Il partito cambia guida." };
     accoda(S, { t: "spoglio", conte: [conta], esito: "" }); if (vince) { if (f) { f.peso = tra(f.peso - 7, 4, 42); f.umore = tra(f.umore + 6, 2, 98); } S.io.leadership = 44; io.unita = tra(io.unita - 6, 20, 96); return "Hai vinto il congresso di misura. Gli sconfitti non se ne vanno, aspettano."; } }
   const v = S.governo.premier == io.leader; cambiaLeader(S, io, "congresso", resto && f ? f.capo : undefined); for (const x of S.fazioni ?? []) x.umore = tra(x.umore * 0.5 + (x == f ? 45 : 26), 5, 95); if (f && io.leader == f.capo) f.capo = nomeCapo(S); S.io.nome = io.leader; S.io.leadership = 54; io.unita = tra(io.unita + 8, 20, 96); if (v) { S.governo.premier = io.leader; }
-  return `${io.leader} guida ora il partito. Da qui in poi giochi con la sua leadership.`;
+  return `${io.leader} guida ora il partito. Tocca a chi viene dopo guadagnarsi la fiducia degli elettori.`;
 }
 
 /* ---------- Obiettivi, pagelle, eredità ---------- */

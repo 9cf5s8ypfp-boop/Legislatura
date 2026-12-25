@@ -5,6 +5,6 @@
 <Foglio tema={COLORI.mondo} sopra={D.titolo} titolo={T.nome}>
   {#snippet scena()}<Rete2 id={D.nodo} />{/snippet}
   <p class="t">{T.testo}</p>
-  <div class="pila"><button class="scheda" onclick={() => apri({ t: "dossier", id: m.d })}><h3>{S.ruolo == "governo" ? "Rivedi la linea dell’Italia" : "Che cosa ne pensano i partiti"}</h3><p class="poco">La linea di oggi: {lineaOra(S, m.d).nome.toLowerCase()}. Fatti, posizioni e fonti</p></button><button class="scheda" onclick={prossimo}><h3>Per ora la linea resta questa</h3><p class="poco">Nessun costo oggi. La situazione continuerà a premere sulla rete</p></button></div>
+  <div class="pila"><button class="scheda" onclick={() => apri({ t: "dossier", id: m.d })}><h3>{S.ruolo == "governo" ? "Rivedi la linea dell’Italia" : "Che cosa ne pensano i partiti"}</h3><p class="poco">La linea di oggi: {lineaOra(S, m.d).nome.toLowerCase()}. Fatti, posizioni e fonti</p></button><button class="scheda" onclick={prossimo}><h3>Per ora la linea resta questa</h3><p class="poco">Nessun costo oggi. La situazione continuerà a premere sul Paese</p></button></div>
 </Foglio>
 <style> .t { font-size: 17px; margin-bottom: 14px; } </style>

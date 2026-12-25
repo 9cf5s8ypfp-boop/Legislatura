@@ -5,8 +5,8 @@
 </script>
 <Foglio tema={COLORI.aula} sopra="Chi la pensa come?" titolo={L.nome} {chiudi}>
   {#if vere}<section class="scheda pila stretta"><span class="tag vero">Realtà</span>{#each vere as x}<p class="poco">{#if S.partiti[x.p]}<b>{S.partiti[x.p]!.nome}:</b>{/if} {x.t} <span class="muto">({#if x.url}<a href={x.url} target="_blank" rel="noopener">{x.f}</a>{:else}{x.f}{/if})</span></p>{/each}</section>{/if}
-  {#if E}<section class="scheda pila stretta"><span class="tag vero">Realtà</span><p class="poco">Oggi c’è <b>{E.nome}</b>, governo {E.gov}, {E.anno}.</p><p class="poco"><b>Chi la difende.</b> {E.difende}</p><p class="poco"><b>Chi la critica.</b> {E.critica}</p>{#if sorte(S, E).s != "vigore"}<p class="poco muto">Nella tua partita è stata {sorte(S, E).s}.</p>{/if}</section>{/if}
-  <p class="riga nota"><span class="tag gioco">La tua partita</span><span class="poco muto">Stima dalle idee di ogni partito</span></p>
+  {#if E}<section class="scheda pila stretta"><span class="tag vero">Realtà</span><p class="poco">Oggi c’è <b>{E.nome}</b>, governo {E.gov}, {E.anno}.</p><p class="poco"><b>Chi la difende.</b> {E.difende}</p><p class="poco"><b>Chi la critica.</b> {E.critica}</p>{#if sorte(S, E).s != "vigore"}<p class="poco muto">Nella tua legislatura è stata {sorte(S, E).s}.</p>{/if}</section>{/if}
+  <p class="riga nota"><span class="tag gioco">La tua legislatura</span><span class="poco muto">Stima dalle idee di ogni partito</span></p>
   {#each G as [n, x]}{#if x.length}<h2>{n}</h2><div class="lista">{#each x as y}<button class="riga" onclick={() => apri({ t: "partito", id: y.p.id })}><Sigla p={y.p} /><span class="cresce"><b>{y.p.nome}</b><span class="poco muto blocco">{y.v == 9 ? "È una sua battaglia" : y.v == -9 ? "Per loro è una linea rossa" : Math.abs(y.v) <= 0.8 ? "Potrebbe trattare" : perche(y.p, L.assi, y.v < 0)}</span></span></button>{/each}</div>{/if}{/each}
 </Foglio>
 <style> h2 { margin: 18px 0 8px; } .blocco { display: block; } .nota { margin-top: 14px; flex-wrap: wrap; } .tag { justify-self: start; } section + section { margin-top: 12px; } a { color: inherit; } </style>

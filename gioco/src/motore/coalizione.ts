@@ -1,5 +1,6 @@
 /* La coalizione di chi gioca: il nome, la linea comune, le regole tra alleati, e tutto ciò che si può chiedere a un partito della maggioranza.
    Si può tentare qualunque cosa. Gli alleati però hanno idee loro: ogni mossa sposta fiducia, voti e unità, e il prezzo si vede prima. */
+import { dire } from "./dire";
 import { aiuta, debiti, deve, prezzoDi, usa } from "./agenda";
 import { LEGGI } from "../contenuti/leggi";
 import { GRUPPI, VOCI } from "../contenuti/paese";
@@ -105,7 +106,7 @@ export function mosseAlleato(S: Stato, p: Partito): Azione[] {
     const q = propostaDi(S, p); if (q && S.ruolo == "governo") l.push({ id: "accogli", nome: "Accogli una sua proposta", cosa: `Prometti «${LEGGI[q]!.nome}» entro venti mesi. Fiducia +10 subito, −22 se non arriva.${accordo(io, LEGGI[q]!, piena) < -0.5 ? " Una parte dei tuoi protesta." : ""}`, tipo: "incontri", no: da("accogli", 8) });
     const a = distacco(S, p), verso = io.pos[a] > p.pos[a] ? 1 : 0, lontano = Math.abs(io.pos[a] - p.pos[a]) > 1.5;
     if (lontano) l.push({ id: "avvicina", nome: "Portalo sulla tua linea", cosa: `Sposta le sue idee su ${ASSE[a][verso]}. Voterà più spesso con te, ma perde unità ed elettori, e ${prezzoDi(S, p.id)}.`, tipo: "incontri", no: da("avvicina", 14) ?? (p.fiducia < 56 ? `Serve fiducia 56, ora è ${Math.round(p.fiducia)}` : undefined) });
-    const e = eredeVicino(S, p); if (e) l.push({ id: "leader", nome: "Sostieni un’altra guida", cosa: `Lavori perché ${e} prenda il posto di ${p.leader}. Riesce ${Math.round(riesceLeader(p) * 100)} volte su 100; se si scopre, fiducia −24.`, tipo: "incontri", no: da("leader", 24) ?? (p.leader == S.governo.premier ? "Guida il governo" : undefined) });
+    const e = eredeVicino(S, p); if (e) l.push({ id: "leader", nome: "Sostieni un’altra guida", cosa: `Lavori perché ${e} prenda il posto di ${p.leader}. Un cambio oggi è ${dire(riesceLeader(p))}; se si scopre, fiducia −24.`, tipo: "incontri", no: da("leader", 24) ?? (p.leader == S.governo.premier ? "Guida il governo" : undefined) });
   }
   return l;
 }

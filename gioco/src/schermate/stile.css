@@ -11,7 +11,7 @@
 .tinta { --bg: #24453c; background: var(--bg); }
 /* dentro una scheda bianca, qualunque sia il fondo */
 .plancia .lista > :not(h2, h3), .plancia .scheda, .plancia .carta, .plancia .bianca { --fondo: #fff; --testo: #1d2b29; --muto: #4d5d5a; --riga: rgb(29 43 41 / .15); --incavo: #e9eded; --velo: #eef1f1; --bene: #1a6a48; --male: #a83a1c; --forse: #875406; --accento: #24453c; --su: #fff; --terra: #56796f; background: #fff; color: var(--testo); border-radius: 14px; padding: 11px 14px; }
-html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+html, body { position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; }
 html { -webkit-text-size-adjust: 100%; background: var(--bg); }
 body { font: 400 16.5px/1.34 var(--serie); color: var(--testo); background: var(--bg); overflow-wrap: break-word; -webkit-tap-highlight-color: transparent; }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -39,7 +39,7 @@ p { text-wrap: pretty; }
 .seg { display: flex; gap: 3px; background: var(--velo); border-radius: 13px; padding: 4px; } .seg button { flex: 1; text-align: center; min-height: 42px; border-radius: 10px; font-weight: 650; font-size: 15.5px; padding: 4px; line-height: 1.12; } .seg button[aria-pressed="true"] { background: var(--accento); color: var(--su); }
 .punto { width: 12px; height: 12px; border-radius: 4px; flex: none; display: inline-block; }
 .barra { height: 8px; border-radius: 3px; background: var(--incavo); position: relative; overflow: hidden; } .barra > i { position: absolute; inset: 0 auto 0 0; background: var(--accento); transition: width .5s; }
-.scorri { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0; scrollbar-width: none; } .scorri::-webkit-scrollbar { display: none; } .scorri > * { flex: none; }
+.scorri { display: flex; gap: 6px; overflow-x: auto; overscroll-behavior: none; padding: 2px 0; scrollbar-width: none; } .scorri::-webkit-scrollbar { display: none; } .scorri > * { flex: none; }
 .etich { font-size: 15.5px; padding: 6px 13px; min-height: 44px; border-radius: 12px; background: var(--velo); font-weight: 620; } .etich[aria-pressed="true"] { background: var(--accento); color: var(--su); }
 .sigla { min-width: 46px; height: 34px; padding: 0 7px; border-radius: 9px; display: grid; place-items: center; color: #fff; font-weight: 750; font-size: 15px; flex: none; }
 .tag { font-size: 14px; font-weight: 650; line-height: 1; border-radius: 20px; padding: 5px 9px; white-space: nowrap; display: inline-block; } .tag.vero { background: #dbe5ec; color: #24425f; } .tag.gioco { background: #efe3c4; color: #5b440f; }

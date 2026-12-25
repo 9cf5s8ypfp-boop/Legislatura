@@ -15,8 +15,8 @@ export const europeeIn = (m: number) => m >= EUROPEE_DAL && (m - EUROPEE_DAL) % 
 export const prossimeEuropee = (S: Stato) => { let m = EUROPEE_DAL; while (m <= S.mese) m += 60; return m; };
 export const gruppoUe = (p: Partito) => GRUPPI_UE[p.id] ?? (p.pos.s > 6 && p.pos.u < -4 ? "Patrioti" : p.pos.e < -6 ? "La Sinistra" : p.pos.a > 6 ? "Verdi" : p.pos.e < -1 ? "Socialisti e Democratici" : p.pos.s > 1 ? "Popolari" : "Renew");
 export const LINEE: Record<string, { nome: string; cosa: string }> = {
-  integra: { nome: "Più Europa", cosa: "Difesa, debito e regole in comune. Funziona se il tuo partito ci crede davvero. Bruxelles apprezza." },
-  italia: { nome: "Prima l’Italia in Europa", cosa: "Contro i vincoli e per gli interessi nazionali. Funziona se è da sempre la vostra linea." },
+  integra: { nome: "Più Europa", cosa: "Difesa, debito e regole in comune. Chiede un partito che ci creda davvero. Bruxelles apprezza." },
+  italia: { nome: "Prima l’Italia in Europa", cosa: "Contro i vincoli e per gli interessi nazionali. Suona falso a chi non l’ha mai detto prima." },
   giudizio: { nome: "Un voto sul governo", cosa: "Di Europa si parla poco: conta quanto è popolare chi governa a Roma, nel bene e nel male." },
 };
 /** Con chi puoi fare una lista comune: serve a chi rischia di restare sotto il 4%. */

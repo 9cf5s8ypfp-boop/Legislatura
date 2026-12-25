@@ -14,7 +14,7 @@
   <div class="lista">{#each cose as x, i (x.k)}<button class="riga" onclick={() => tocca(x)}><em class:mia={!!x.foglio}>{i + 1}</em><span class="cresce"><b>{x.nome}</b><small class="muto">{maiusc(x.testo)}</small></span></button>{/each}{#if !cose.length}<p>Un mese tranquillo. Puoi proporre una legge o andare avanti.</p>{/if}</div>
   <button class="testo-b altro" onclick={() => apri({ t: "mese" })}>{devi.length > 3 ? `Altre ${devi.length - 3} scelte, incontri` : "Incontri"}, obiettivi e diario</button>
   {#if G.errore}<p class="no poco">Il telefono non riesce a salvare la partita: libera un po’ di spazio.</p>{/if}
-  {#snippet piede()}{#if !urne}<button class="b pari" onclick={() => vai("leggi")}>Proponi una legge<small>{n ? `puoi farne ${n}` : "mosse finite"}</small></button>{/if}<button class="b primo pari" onclick={avantiMese}>{versoDopo(S)}</button>{/snippet}
+  {#snippet piede()}{#if !urne}<button class="b pari" onclick={() => vai("leggi")}>Proponi una legge<small>{n ? `puoi farne ${n}` : "agenda piena"}</small></button>{/if}<button class="b primo pari" onclick={avantiMese}>{versoDopo(S)}</button>{/snippet}
 </Foglio>
 {:else}<Foglio vista scena={v == "storia" ? undefined : figura} titolo={{ voci: "Come sta il Paese", gruppi: "Chi vi approva", conti: "I conti dello Stato", mondo: "Il mondo", regioni: "Le Regioni", storia: "La storia fin qui" }[v] ?? "Il Paese"} didascalia={v == "regioni" ? "Chi guida le Regioni" : v == "conti" || v == "storia" ? "" : "Più scuro, più in difficoltà"}>
   {#snippet linguette()}<LinguettePaese />{/snippet}
