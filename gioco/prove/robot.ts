@@ -41,6 +41,8 @@ export const segna = (tipo: string, chi: string, n = 1) => { const u = (uso[tipo
 /** Quanto passerebbe ponendo la fiducia: sulle leggi costituzionali non si può. */
 const conFiducia = (S: Stato, it: Iter) => passera(S, LEGGI[it.legge]!.costituzionale ? it : { ...it, fiducia: true });
 const testa = (S: Stato, st: Stile): boolean => st == "attento" || st == "svolta" || (st == "medio" && caso(S) < 0.5);
+/** Chi sei adesso: guidi il governo, sei un alleato, sei fuori. */
+export const ruoloDi = (S: Stato) => (S.ruolo == "governo" ? "guida" : socioMinore(S) ? "alleato" : "fuori");
 export function decidi(S: Stato, st: Stile) {
   let giri = 0;
   while (S.coda.length && giri++ < 60) {
@@ -70,7 +72,7 @@ function meglio(S: Stato, id: string) { const v = vicendaDi(S, id); return v.sce
 const COME: Record<string, string> = { "Un programma": "proposta", "Voce nel Paese": "piazza", "Una guida credibile": "territori", "Alleati sufficienti": "dialogo", "Un partito unito": "territori" };
 function ordineOpp(S: Stato): string { const p = [...alternativa(S).pezzi].sort((a, b) => a.v / a.max - b.v / b.max)[0]; return p ? (COME[p.nome] ?? "piazza") : "piazza"; }
 /** Resta tempo per una mossa sulle leggi? Solo chi è avventato va oltre l'agenda. */
-const libero = (S: Stato, st: Stile, legge: string) => { const q = quale(S, "leggi", legge); return !!q && (q != "extra" || st == "avventato" || (st == "caso" && caso(S) < 0.3)); };
+const libero = (S: Stato, st: Stile, legge: string) => { const q = quale(S, "leggi", legge); if (!q || q == "extra") segna("voleva", `${st}:${ruoloDi(S)}`); return !!q && (q != "extra" || st == "avventato" || (st == "caso" && caso(S) < 0.3)); };
 export function mossa(S: Stato, st: Stile) {
   if (st == "nulla") return; const sa = testa(S, st), io = S.partiti[S.io.partito]!;
   if (S.ruolo == "opposizione") {
@@ -125,4 +127,4 @@ export function dopoIlVoto(partito: string, ruolo: "governo" | "opposizione", se
   for (let i = 0; i < 80; i++) { const S = nuovaPartita({ partito, seme: seme + i * 1009, obiettivi }); decidi(S, "attento"); avanti(S); decidi(S, "attento"); if (S.ruolo == ruolo && S.governo.dal == S.mese) return S; }
   throw new Error(`${partito} non arriva mai: ${ruolo}`);
 }
-export function gioca(S: Stato, st: Stile, mesi: number, dopo?: (S: Stato) => void, deciso?: (S: Stato) => void) { decidi(S, st); while (S.mese < mesi) { segna("mesi", S.ruolo); mossa(S, st); avanti(S, 1); dopo?.(S); decidi(S, st); deciso?.(S); } return S; }
+export function gioca(S: Stato, st: Stile, mesi: number, dopo?: (S: Stato) => void, deciso?: (S: Stato) => void) { decidi(S, st); while (S.mese < mesi) { segna("mesi", S.ruolo); mossa(S, st); segna("agenda", `${st}:${ruoloDi(S)}:${Math.min(S.agenda.leggi, 3)}`); avanti(S, 1); dopo?.(S); decidi(S, st); deciso?.(S); } return S; }
