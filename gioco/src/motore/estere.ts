@@ -93,7 +93,7 @@ export function coalizioneEstera(id: string, seggi: Record<string, number>, v: V
 }
 function guidaNuova(S: Stato, id: string, s: string, gov: string[], pieno = true) {
   const E = S.estero![id]!, L = S.leaderMondo[id]!, nome = E.capi[s]!; E.pieno = pieno;
-  if (nome != L.nome) { if (caso(S) < 0.8 || anno(S) - nascita(S, id, E.gov[0]!, L.nome) > 72) S.usati["ex:" + L.nome] = S.mese; S.leaderMondo[id] = { nome, or: oriente(id, s, nome), dal: S.mese }; E.mandati = 1; E.legame = Math.round(E.legame * 0.3); } else E.mandati++;
+  if (nome != L.nome) { if (caso(S) < 0.8 || id == "usa" /* chi lascia la Casa Bianca non ricomincia il conto dei mandati */ || anno(S) - nascita(S, id, E.gov[0]!, L.nome) > 72) S.usati["ex:" + L.nome] = S.mese; S.leaderMondo[id] = { nome, or: oriente(id, s, nome), dal: S.mese }; E.mandati = 1; E.legame = Math.round(E.legame * 0.3); } else E.mandati++;
   if (E.gov[0] != s) E.cause = {}; E.gov = gov.includes(s) ? [s, ...gov.filter((x) => x != s)] : [s, ...gov];
 }
 /** Un voto intero: candidati, sistema, esito, conseguenze. */

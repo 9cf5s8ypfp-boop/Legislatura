@@ -22,7 +22,7 @@ export function muoviOpposizione(S: Stato) {
   const cons = consenso(S), eta = S.mese - S.governo.dal, margine = Math.min(seggi(S, S.governo.partiti, "camera") - 200, (seggi(S, S.governo.partiti, "senato") - 100) * 1.6), k = puntoDebole(S), calo = S.abitudine[k] - S.voci[k];
   /* più vai male, più si compattano */
   S.fronte = tra(S.fronte + (44 + (47 - cons) * 1.7 + eta * 0.22 + (S.scadenza - S.mese < 12 ? 12 : 0) - S.fronte) * 0.06, 10, 96);
-  if (S.fronte > 62 && caso(S) < 0.09) unisce(S, c);
+  if (S.fronte > 58 && caso(S) < 0.13) unisce(S, c);
   if (caso(S) > 0.34 + (S.fronte - 40) * 0.006) return;
   const mie = S.iter.filter((i) => i.autore == "io" && i.fase != "cantiere" && i.fase != "referendum" && i.via != "decreto");
   const odiata = mie.map((i) => ({ i, a: accordo(c, LEGGI[i.legge]!, i) })).sort((x, y) => x.a - y.a)[0];
@@ -60,7 +60,7 @@ export function muoviOpposizione(S: Stato) {
 }
 /** Le opposizioni si alleano se le idee lo permettono: è il momento più pericoloso per chi governa. */
 function unisce(S: Stato, c: Partito) {
-  const l = avversari(S).filter((p) => p.id != c.id && (!c.polo || p.polo != c.polo) && !incompatibili(S, c.id, p.id) && distanza(c.pos, p.pos) < 5.2).sort((a, b) => distanza(a.pos, c.pos) - distanza(b.pos, c.pos));
+  const l = avversari(S).filter((p) => p.id != c.id && (!c.polo || p.polo != c.polo) && !incompatibili(S, c.id, p.id) && distanza(c.pos, p.pos) < 6).sort((a, b) => distanza(a.pos, c.pos) - distanza(b.pos, c.pos));
   const p = l[0]; if (!p) return; c.polo ??= "polo:" + c.id; p.polo = c.polo; fatto(S, "unione_opp", 9, { p: c.nome, altro: p.nome, leader: c.leader }); nota(S, `${c.nome} e ${p.nome} si presentano uniti contro il governo.`); spingi(S, "polar", 2);
 }
 /** Per non farsi la guerra nei collegi basta meno che per governare insieme: nessun veto tra i due capi e almeno un vicino di casa nella coalizione. */

@@ -133,7 +133,7 @@ export function mosseContro(S: Stato): MossaContro[] {
   const C = contro(S), io = io_(S), l: MossaContro[] = [], chiuse = camereSciolte(S) ? "Le Camere sono sciolte" : undefined, k = punto(S), cala = S.abitudine[k] - S.voci[k];
   for (const m of mosse(S)) if (VECCHIE[m.id]) l.push({ ...m, dove: VECCHIE[m.id]! }); { const m = l.find((x) => x.id == "sfiducia"); if (m) { const n = votiSfiducia(S); m.cosa = `Oggi la voterebbero circa ${n} deputati, ne servono 201. ${n > 196 ? "È il momento." : n > 185 ? "Ci siete quasi: serve un’altra crepa." : "Se fallisce, il governo si rafforza."}`; } }
   const D = temaCheDivide(S); if (D) l.push({ id: "divide", dove: "crepe", nome: "Una mozione che li divide", cosa: `Porti in aula «${LEGGI[D.legge]!.nome}»: ${D.p.nome} ${D.vuole ? "la vorrebbe, il premier no" : "non la vuole, il premier sì"}. Crepa +13, polarizzazione su.`, tipo: "leggi", no: chiuse ?? da(S, "divide", 5) });
-  for (const p of alleatiLoro(S)) l.push({ id: "crepa:" + p.id, dove: "crepe", nome: S.governo.partiti.length < 2 ? `Parla con gli scontenti di ${p.nome}` : `Lavora su ${p.leader}`, cosa: `Crepa +${passoCrepa(S, p)}. Una volta su cinque lo si viene a sapere: credibilità −5 e il governo si ricompatta.`, tipo: "incontri", no: chiuse ?? da(S, "crepa:" + p.id, 3) });
+  for (const p of alleatiLoro(S)) l.push({ id: "crepa:" + p.id, dove: "crepe", nome: S.governo.partiti.length < 2 ? `Parla con gli scontenti di ${p.nome}` : `Lavora su ${p.leader}`, cosa: `Crepa +${passoCrepa(S, p)}. Una volta su cinque lo si viene a sapere: credibilità −5 e il governo si ricompatta.`, tipo: "incontri", no: chiuse ?? da(S, "crepa:" + p.id, 6) });
   for (const a in C.ombra) { const m = C.ombra[a as Area]!, b = bersaglio(S, a as Area); if (b) l.push({ id: "ombra:" + a, dove: "ombra", nome: `${m.nome} attacca su ${VOCI[b.k].nome.toLowerCase()}`, cosa: b.forte ? `Il tema va male: voce +5, credibilità +${Math.round(1 + bravura(m) * 4)}.` : "Il tema non è peggiorato: rischi di sembrare poco serio, credibilità −4.", tipo: "urgenza", no: da(S, "ombra", 3) ?? da(S, "ombra:" + a, 9) }); }
   const amici = soci(S);
   l.push({ id: "comune", dove: "alternativa", nome: "Firmate un programma comune", cosa: `${S.programma.length} proposte con ${amici.length ? nomi(amici.slice(0, 3).map((p) => p.nome)) : "nessuno"}. Credibilità +8. Chi non le condivide si raffredda.`, tipo: "incontri", no: !amici.length ? "Serve almeno un alleato" : S.programma.length < 3 ? "Servono almeno tre proposte nel programma" : da(S, "comune", 14) });
@@ -144,7 +144,7 @@ export function mosseContro(S: Stato): MossaContro[] {
   l.push({ id: "europa", dove: "fuori", nome: "Fatti vedere in Europa", cosa: io.pos.u > -3 ? "Incontri a Bruxelles e nelle capitali: credibilità +6, voce −1." : "Un patto con i partiti sovranisti degli altri Paesi: voce +6, ma Bruxelles si raffredda.", tipo: "incontri", no: da(S, "europa", 8) });
   return l;
 }
-const passoCrepa = (S: Stato, p: Partito) => Math.round(tra(10 - distanza(p.pos, io_(S).pos) * 0.7 + (p.fiducia - 40) * 0.05, 3, 13));
+const passoCrepa = (S: Stato, p: Partito) => Math.round(tra(9 - distanza(p.pos, io_(S).pos) * 0.7 + (p.fiducia - 40) * 0.05, 3, 13));
 export function giocaContro(S: Stato, id: string, arg?: string, arg2?: string): string {
   const m = mosseContro(S).find((x) => x.id == id); if (!m || m.no) return ""; if (socioMinore(S)) return giocaSocio(S, id); const C = contro(S), io = io_(S);
   if (VECCHIE[id] || !allOpposizione(S)) {

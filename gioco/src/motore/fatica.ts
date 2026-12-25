@@ -26,7 +26,7 @@ export function alternativa(S: Stato): { v: number; pezzi: Pezzo[] } {
   return { v: Math.round(somma(pezzi.map((p) => p.v))), pezzi };
 }
 /** Peso nelle urne: sotto 55 toglie voti, sopra ne aggiunge. */
-export const pesoAlternativa = (S: Stato) => (S.ruolo == "governo" || S.governo.partiti.includes(S.io.partito) || S.legislatura <= 19 ? 0 : ((v) => v * (v < 0 ? 0.008 : 0.003))(alternativa(S).v - 55));
+export const pesoAlternativa = (S: Stato) => (S.ruolo == "governo" || S.governo.partiti.includes(S.io.partito) || S.legislatura <= 19 ? 0 : ((v) => v * (v < 0 ? 0.008 : 0.002))(alternativa(S).v - 55));
 
 /* ---------- La memoria dei governi passati ---------- */
 export function lasciaRicordo(S: Stato, g: Governo) {
