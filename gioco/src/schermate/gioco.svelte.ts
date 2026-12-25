@@ -16,6 +16,11 @@ const PORTA = { oggi: ["mappa", "mese"], paese: ["mappa", "voci"], parlamento: [
 export const G = $state<{ tab: Tab; /** la linguetta aperta in ogni vista */ dove: Record<string, string>; /** quanti momenti a tutto campo sono aperti */ solo: number; /** scorciatoia della barra durante uno spoglio */ salta: (() => void) | null; fogli: Foglio[]; avviso: string; esito: string; area: string; errore: boolean; aperto: boolean; /** hai premuto «Vai a…» con una scelta aperta: finita quella si va avanti */ poi: boolean; fatti: number }>({ tab: "mappa", dove: { mappa: "mese", aula: "corso", governo: "squadra" }, solo: 0, salta: null, fogli: [], avviso: "", esito: "", area: "", errore: false, aperto: false, poi: false, fatti: 0 });
 /* Lo stato della partita è un blocco unico: si sostituisce, non si osserva pezzo per pezzo. */
 let S = $state.raw<Stato | null>(null);
+/** Quando l'app si aggiorna mentre si gioca, la pagina nuova riapre da sola la partita al punto salvato. */
+const RIPRENDI = new URLSearchParams(location.search).has("riprendi");
+if (RIPRENDI) { S = leggiSalvato(); try { history.replaceState(null, "", location.pathname); } catch { /* aperto da un file */ } }
+/** Scritta dalla costruzione dell'app. */
+export const VERSIONE = document.documentElement.dataset.versione ?? "";
 /** Dentro l'app installata la pagina iniziale sta fuori dal gioco: la costruzione dell'app ne scrive qui l'indirizzo. */
 export const CASA = document.documentElement.dataset.casa ?? "";
 export const stato = () => S!;

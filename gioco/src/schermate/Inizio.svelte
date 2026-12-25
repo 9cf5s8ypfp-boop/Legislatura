@@ -1,7 +1,7 @@
 <script lang="ts">
   import { PROTAGONISTI, PARTITI } from "../contenuti/partiti"; import { IDEE } from "../contenuti/idee"; import { VOCI } from "../contenuti/paese";
   import { data, nuovaPartita } from "../motore/partita"; import type { Obiettivo } from "../motore/tipi";
-  import { CASA, metti, salvataggio } from "./gioco.svelte";
+  import { CASA, metti, salvataggio, VERSIONE } from "./gioco.svelte";
   let passo = $state(0), chi = $state(""), ob = $state<Obiettivo["voce"][]>([]), conferma = $state(false);
   const P = (id: string) => PARTITI.find((p) => p.id == id)!; 
   const voci: [Obiettivo["voce"], string, string][] = [...Object.entries(VOCI).map(([k, v]) => [k, v.nome, v.cosa] as [Obiettivo["voce"], string, string]), ["debito", "Debito pubblico", "Sei punti di Pil in meno"], ["lavoro", "Disoccupazione", "Un punto e mezzo in meno"], ["crescita", "Crescita", "Quasi un punto in più ogni anno"]];
@@ -22,7 +22,7 @@
         {#if salvataggio && !conferma}<button class="b primo" onclick={() => metti(salvataggio)}>Continua: {salvataggio.io.nome}, {data(salvataggio.mese)}</button>{/if}
         {#if salvataggio && conferma}<p class="poco">La partita salvata sarà sostituita appena ne cominci un’altra.</p><button class="b primo" onclick={() => (passo = 1)}>Sì, nuova partita</button><button class="b" onclick={() => (conferma = false)}>No</button>
         {:else}<button class="b" class:primo={!salvataggio} onclick={() => (salvataggio ? (conferma = true) : (passo = 1))}>Nuova partita</button>{/if}
-      </footer>
+      </footer>{#if VERSIONE}<p class="versione">Versione del {VERSIONE}</p>{/if}
     {:else if passo == 1}
       <h1>Chi vuoi essere?</h1>
       <div class="corpo">{#each PROTAGONISTI as p}<button aria-pressed={chi == p.partito} class="chi riga" class:scelto={chi == p.partito} onclick={() => (chi = p.partito)}><i style:background={P(p.partito).colore}></i><span class="cresce"><b>{p.nome}</b><small>{P(p.partito).nome}. {IDEE[p.partito]!.corrente}</small></span><span class="sfida">{p.sfida}</span></button>{/each}</div>
@@ -38,7 +38,7 @@
   .tutto { position: absolute; inset: 0; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); padding: calc(var(--st) + 10px) max(18px, var(--sr)) max(14px, var(--sb)) max(18px, var(--sl)); --bg: #1c2333; background: var(--bg); color: #fff; }
   .scena { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 8px 0 12px; } .scena svg { width: 100%; max-height: 30dvh; } .scena h2 { font-size: 30px; } .data { font-weight: 700; font-size: 22px; text-align: center; color: var(--oro); margin-top: 10px; } .segno { width: 46px; height: 7px; border-radius: 3px; margin-bottom: 6px; } .prof { font-size: 16.5px; margin: 4px 0; }
   .destra { display: flex; flex-direction: column; min-height: 0; } h1 { margin-bottom: 8px; } .nome { font-size: clamp(46px, 14vw, 62px); margin: auto 0 0; letter-spacing: -.03em; } .apre { font-size: 19px; line-height: 1.36; margin: 10px 0 auto; max-width: 30em; color: #dfe5ee; }
-  .casa { align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; font-weight: 650; color: #fff; text-underline-offset: 3px; }
+  .versione { font-size: 14px; color: #c9d3df; margin-top: 10px; } .casa { align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; font-weight: 650; color: #fff; text-underline-offset: 3px; }
   .corpo { flex: 1; min-height: 0; overflow-y: auto; align-content: start; display: grid; gap: 8px; grid-auto-rows: max-content; padding: 4px; margin: 0 -4px; scrollbar-width: none; } footer { display: flex; flex-wrap: wrap; gap: 9px; padding-top: 12px; align-items: center; } footer .b { flex: 1 1 34%; color: #fff; box-shadow: inset 0 0 0 2px rgb(255 255 255 / .55); } footer .primo { flex: 1.6 1 50%; order: 2; background: var(--oro); color: #241c0a; box-shadow: none; } footer p { flex: 1 1 100%; color: #fff; }
   .chi, .ob button { --muto: #4d5d5a; background: #fff; color: #1d2b29; border-radius: 14px; padding: 11px 14px; min-height: 58px; } .chi i { width: 6px; align-self: stretch; border-radius: 3px; flex: none; } .chi[aria-pressed="true"], .ob button[aria-pressed="true"] { box-shadow: 0 0 0 4px var(--oro); } small { font-size: 15px; line-height: 1.22; color: var(--muto); display: block; } .sfida { font-weight: 650; font-size: 15px; } .poco.muto { color: #dfe5ee; }
   .ob { grid-template-columns: 1fr 1fr; } .ob button { display: grid; align-content: start; } .ob button:disabled { opacity: .5; } b { font-size: 17px; line-height: 1.2; }
