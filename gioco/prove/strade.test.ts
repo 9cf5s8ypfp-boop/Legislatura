@@ -18,8 +18,11 @@ describe("entrare in una coalizione", () => {
 });
 describe("il nome di compromesso", () => {
   const pronto = (leadership: number, quirinale: number) => { const S = parte("az"); S.partiti.az!.camera = 16; S.partiti.pd!.camera = 110; S.partiti.fi!.camera = 90; S.io.leadership = leadership; S.poteri.quirinale = quirinale; return S; };
-  it("conta la stima, non i seggi", () => { const forte = pronto(82, 75), debole = pronto(48, 45), g = (S: Stato) => compromesso(S, [S.partiti.pd!, S.partiti.fi!]); expect(g(forte)).toBeGreaterThan(0.2); expect(g(debole)).toBe(0); expect(g(forte)).toBeLessThanOrEqual(0.42); });
+  it("conta la stima, non i seggi", () => { const forte = pronto(82, 75), debole = pronto(48, 45), g = (S: Stato) => compromesso(S, [S.partiti.pd!, S.partiti.fi!]); expect(g(forte)).toBeGreaterThan(0.1); expect(g(debole)).toBe(0); expect(g(forte)).toBeLessThanOrEqual(0.17); });
   it("ogni rifiuto dimezza la possibilità, e una forza antisistema non è un compromesso", () => { const S = pronto(72, 60), l = [S.partiti.pd!, S.partiti.fi!], prima = compromesso(S, l); S.tentativi = ["a"]; expect(compromesso(S, l)).toBeCloseTo(prima / 2, 5); S.tentativi = []; S.partiti.az!.antisistema = true; expect(compromesso(S, l)).toBe(0); });
+  it("se la maggioranza si rompe, un partito piccolo può proporre un governo di unità, e nasce con chi non governerebbe insieme", () => {
+    const S = pronto(85, 80); S.mese += 1; S.contro && (S.contro.credito = 70); for (const p of Object.values(S.partiti)) p.fiducia = 70; const o = opzioniGoverno(S).find((o) => o.motivi.some((m) => m.includes("unità"))); expect(o).toBeDefined(); expect(o!.guida).toBeLessThan(0.2); expect(o!.camera).toBeGreaterThan(200); expect(o!.partiti).not.toContain("fn");
+  });
   it("le opzioni restano probabilità", () => { for (const o of opzioniGoverno(pronto(82, 75))) { expect(o.prob).toBeGreaterThanOrEqual(0); expect(o.prob).toBeLessThanOrEqual(1); } });
 });
 it("in Giappone il primo partito è premiato, ma sotto il 25% può perdere", () => { const g = seggiEsteri("gia", { ldp: 24, cra: 27, ppo: 13, ish: 9, san: 9, mir: 8, jcp: 5 }); expect(g.cra).toBeGreaterThan(g.ldp!); });

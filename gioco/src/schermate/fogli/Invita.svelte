@@ -2,7 +2,7 @@
   import { membri, mosseAlleato, trattaCon } from "../../motore/coalizione"; import { distanza } from "../../motore/parlamento"; import { distacco } from "../../motore/coalizione"; import { VERSI } from "../../contenuti/idee"; import { intenzioni } from "../../motore/elezioni";
   import { apri, chiudi, fai, num, stato } from "../gioco.svelte"; import { COLORI } from "../temi"; import { quale } from "../../motore/agenda"; import { conCosa } from "../parole"; import Foglio from "../parti/Foglio.svelte"; import Sigla from "../parti/Sigla.svelte";
   const S = $derived(stato()), io = $derived(S.partiti[S.io.partito]!), dentro = $derived(new Set(membri(S).map((p) => p.id))), q = $derived(intenzioni(S)); let aperto = $state("");
-  const l = $derived(Object.values(S.partiti).filter((p) => p != io && (!dentro.has(p.id) || (S.ruolo == "governo" && !S.governo.partiti.includes(p.id)))).map((p) => ({ p, d: distanza(p.pos, io.pos), m: mosseAlleato(S, p).filter((a) => ["entra", "coalizione", "vertice"].includes(a.id)) })).sort((a, b) => a.d - b.d));
+  const l = $derived(Object.values(S.partiti).filter((p) => p != io && (!dentro.has(p.id) || (S.ruolo == "governo" && !S.governo.partiti.includes(p.id)))).map((p) => ({ p, d: distanza(p.pos, io.pos), m: mosseAlleato(S, p).filter((a) => ["entra", "aderisci", "coalizione", "vertice"].includes(a.id)) })).sort((a, b) => a.d - b.d));
   const idee = (d: number) => (d < 2 ? "idee molto vicine" : d < 3.6 ? "idee vicine" : d < 5.5 ? "idee lontane" : "idee opposte");
 </script>
 <Foglio tema={COLORI.aula} sopra="La tua coalizione" titolo="Chi vuoi con te?" {chiudi}>

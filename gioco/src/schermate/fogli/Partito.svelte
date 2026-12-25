@@ -3,7 +3,7 @@
   import { apri, chiudi, fai, num, segno, stato } from "../gioco.svelte"; import { COLORI } from "../temi"; import { pieno } from "../nomi"; import { crediti, debiti, quale } from "../../motore/agenda"; import { conCosa } from "../parole"; import Foglio from "../parti/Foglio.svelte"; import Sigla from "../parti/Sigla.svelte"; import Testo from "../parti/Testo.svelte";
   let { id }: { id: string } = $props(); const S = $derived(stato()), p = $derived(S.partiti[id]), io = $derived(S.partiti[S.io.partito]!), mio = $derived(id == io.id), alleato = $derived(!mio && ((S.ruolo == "governo" && S.governo.partiti.includes(id)) || (!!io.polo && io.polo == p?.polo))); let sicuro = $state(""), chi = $state("");
   const A: [Asse, string, string][] = [["e", "più Stato", "più mercato"], ["u", "sovranità", "Europa"], ["s", "diritti civili", "tradizione"], ["a", "industria", "ambiente"], ["d", "disarmo", "difesa"]]; const nomi = (l: string[]) => l.filter((k) => LEGGI[k]).slice(0, 8), st = $derived(p?.storico ? STORICI.find((x) => x.id == p.storico) : undefined), ricordi = $derived(Object.entries(S.ricordi?.[id] ?? {}) as [Gruppo, number][]);
-  const GRAVI = ["caccia", "rompi", "leader"];
+  const GRAVI = ["aderisci", "caccia", "rompi", "leader"];
 </script>
 {#if p}<Foglio tema={COLORI.aula} sopra={p.nome} destra="{p.camera} {p.camera == 1 ? 'seggio' : 'seggi'}{mio ? '' : `, fiducia ${num(p.fiducia)}`}" titolo={mio ? "Come sta il tuo partito?" : alleato ? `Come tratti con ${p.nome}?` : `Chi è ${p.nome}?`} {chiudi}>
   <div class="riga chi"><Sigla {p} /><p class="cresce"><b>{p.leader}</b>, {num(intenzioni(S)[id]!, 1)}% nei sondaggi, {p.camera} deputati e {p.senato} senatori. {p.idea.corrente}.</p></div>
