@@ -263,6 +263,8 @@ export function cambiaLeader(S: Stato, p: Partito, motivo: string, nuovo?: strin
   fatto(S, "leader", 6, { p: p.nome, vecchio: v, nuovo: p.leader, motivo }); nota(S, `${p.leader} guida ora ${p.nome} al posto di ${v}.`);
 }
 export function muoviPartiti(S: Stato) {
+  /* più un partito è grande, più è difficile trovare voti nuovi: vale per tutti, al governo e all'opposizione */
+  const quote = intenzioni(S); for (const p of Object.values(S.partiti)) { const oltre = (quote[p.id] ?? 0) - 25; if (oltre > 0) p.spinta -= oltre * 0.0035; }
   const q = intenzioni(S);
   for (const p of Object.values(S.partiti)) {
     if (p.id == S.io.partito) continue;
