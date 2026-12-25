@@ -41,7 +41,7 @@ export function accordo(p: Partito, L: Legge, it: { forza: Iter["forza"]; resto:
   return v;
 }
 /** Il favore di un partito verso una legge, voce per voce. */
-export function favore(S: Stato, p: Partito, it: Iter): { v: number; ala: number; idea: number; motivi: Motivo[] } {
+export function favore(S: Stato, p: Partito, it: Iter, mn = mancanti(S, it)): { v: number; ala: number; idea: number; motivi: Motivo[] } {
   const L = LEGGI[it.legge]!, m: Motivo[] = [], segno = it.abroga ? -1 : 1;
   const autore = it.autore == "io" ? S.io.partito : S.governo.partiti[0]!, dentro = S.governo.partiti.includes(p.id), suo = p.id == autore;
   const minoranza = it.autore == "io" && S.ruolo != "governo" && !S.governo.partiti.includes(S.io.partito);
@@ -65,7 +65,7 @@ export function favore(S: Stato, p: Partito, it: Iter): { v: number; ala: number
     if (Math.abs(v) > 0.1) m.push({ testo: v > 0 ? "Approva chi la paga" : "Non vuole che paghi quella parte", v });
   }
   /* Un alleato d'accordo con la legge non la affossa: segnala il problema, ma resta. Chi è già contrario ne approfitta. */
-  const mn = mancanti(S, it), soldi = mn.some((x) => x.chiave == "soldi");
+  const soldi = mn.some((x) => x.chiave == "soldi");
   if (mn.length) m.push({ testo: soldi ? "Mancano i soldi" + (mn.length > 1 ? mn.length == 2 ? " e un’altra condizione" : ` e altre ${mn.length - 1} condizioni` : "") : mn.length == 1 ? "Manca una precondizione" : `Mancano ${mn.length} precondizioni`, v: -(mn.length * (idea > 0.6 ? 1 : dentro ? 1.5 : 1.2) + (soldi ? 1 : 0)) });
   if (L.svolta && !it.abroga) { const paura = L.svolta * tra(1 - (clima(S) - 48) / 36, 0.12, 1) * (popolo < 1 ? 0.6 : 1) * (suo ? 0.7 : p.nato > -99 && p.antisistema ? 0.5 : dentro ? 1.25 : 1.6); m.push({ testo: "Teme per le garanzie democratiche", v: -paura });
     /* ogni rottura rende più facile la successiva, ma solo in un Paese spaventato e tra chi sta già da quella parte */
@@ -99,11 +99,13 @@ export const consenso = (S: Stato) => { let t = 0; for (const g in GRUPPI) t += 
 export interface Previsione { si: number; min: number; max: number; serve: number; prob: number; presenti: number }
 /* in ogni gruppo qualcuno manca o vota di testa sua: una maggioranza di pochi seggi non è mai al sicuro */
 const quotaSi = (x: number) => tra(logistica(x), 0.004, 0.955);
-export function previsione(S: Stato, it: Iter, ramo: "camera" | "senato"): Previsione {
+/** Il favore di ogni partito, calcolato una volta sola per le due Camere. */
+const umoriDi = (S: Stato, it: Iter) => { const mn = mancanti(S, it); return new Map(Object.values(S.partiti).filter((p) => (p.camera || p.senato) && !siAstiene(S, p, it)).map((p) => [p, quotaPartito(p, favore(S, p, it, mn))])); };
+export function previsione(S: Stato, it: Iter, ramo: "camera" | "senato", Q = umoriDi(S, it)): Previsione {
   let si = 0, no = 0, va = 0;
   for (const p of Object.values(S.partiti)) {
     const n = p[ramo]; if (!n || siAstiene(S, p, it)) continue;
-    const q = quotaPartito(p, favore(S, p, it)), w = 1 + Math.max(0, 70 - p.unita) / 40, as = S.governo.partiti.includes(p.id) ? 0.35 : 0.08;
+    const q = Q.get(p)!, w = 1 + Math.max(0, 70 - p.unita) / 40, as = S.governo.partiti.includes(p.id) ? 0.35 : 0.08;
     si += n * q; no += n * (1 - q) * (1 - as); va += n * q * (1 - q) * w * w * 2.2 + n * 0.02;
   }
   if (ramo == "senato") { si += SENATORI_VITA * 0.5; no += SENATORI_VITA * 0.3; va += 1; }
@@ -113,7 +115,7 @@ export function previsione(S: Stato, it: Iter, ramo: "camera" | "senato"): Previ
   return { si: Math.round(si), min: Math.max(0, Math.round(si - 1.3 * sd)), max: Math.min(tot, Math.round(si + 1.3 * sd)), serve, prob: 1 - oltre(margine / sd), presenti: Math.round(si + no) };
 }
 /** Probabilità di superare entrambe le Camere. */
-export const passera = (S: Stato, it: Iter) => previsione(S, it, "camera").prob * previsione(S, it, "senato").prob;
+export const passera = (S: Stato, it: Iter) => { const Q = umoriDi(S, it); return previsione(S, it, "camera", Q).prob * previsione(S, it, "senato", Q).prob; };
 
 export function vota(S: Stato, it: Iter, ramo: "camera" | "senato"): Voto {
   const gruppi: Voto["gruppi"] = []; let si = 0, no = 0, ast = 0;

@@ -51,8 +51,8 @@ export const scarto = (S: Stato, k: Nodo) => valore(S, k) - NODI[k].riposo;
 const scartoAllora = (S: Stato, k: Nodo, r: number) => (r && S.tracce.length >= r ? S.tracce[S.tracce.length - r]![POSTO[k]]! : scarto(S, k));
 const PER_ARRIVO: Partial<Record<Nodo, Legame[]>> = {}, PER_PARTENZA: Partial<Record<Nodo, Legame[]>> = {};
 for (const l of [...LEGAMI, ...DORMIENTI]) { (PER_ARRIVO[l.a] ??= []).push(l); (PER_PARTENZA[l.da] ??= []).push(l); }
-const DORME = new Set(DORMIENTI.map(chiave));
-export const vivo = (S: Stato, l: Legame) => (DORME.has(chiave(l)) && !S.accesi.includes(chiave(l)) ? 0 : (S.vivi[chiave(l)] ?? 1));
+const NOTI = new Map([...LEGAMI, ...DORMIENTI].map((l) => [l, chiave(l)])), DORME = new Set(DORMIENTI.map(chiave)), DORMONO = new Set([...LEGAMI, ...DORMIENTI].filter((l) => DORME.has(chiave(l))));
+export const vivo = (S: Stato, l: Legame) => { const k = NOTI.get(l)!; return DORMONO.has(l) && !S.accesi.includes(k) ? 0 : (S.vivi[k] ?? 1); };
 export const legamiVerso = (S: Stato, k: Nodo) => (PER_ARRIVO[k] ?? []).filter((l) => vivo(S, l) > 0);
 export const legamiDa = (S: Stato, k: Nodo) => (PER_PARTENZA[k] ?? []).filter((l) => vivo(S, l) > 0);
 export const tuttiLegami = (S: Stato) => [...LEGAMI, ...DORMIENTI].filter((l) => vivo(S, l) > 0);
