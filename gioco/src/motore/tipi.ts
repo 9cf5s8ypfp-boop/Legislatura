@@ -316,7 +316,7 @@ export interface Governo {
   /** consenso all'insediamento, per le pagelle */
   avvio: number;
 }
-export interface Ministro { /** la linea politica, se gliel’ha data chi guida il governo */ linea?: string;
+export interface Ministro { /** la linea politica, se gliel’ha data chi guida il governo */ linea?: string; /** posto tenuto da chi guida il governo: qui il partito che lo aveva */ interim?: string;
   nome: string;
   ruolo: string;
   partito: string;
@@ -392,7 +392,9 @@ export interface Contro { voce: number; credito: number; ombra: Partial<Record<A
 export type Momento =
   | { t: "battaglia"; legge: string }
   | { t: "fuori"; id: string; i: number }
-  | { t: "squadra" }
+  | { t: "squadra"; /** rimpasto: chi c’era prima */ prima?: Record<string, string> }
+  | { t: "minore"; id: string }
+  | { t: "ministro"; area: Area; tipo: "intervista" | "dimissioni"; linea: boolean }
   | { t: "svolta"; da: Livello; a: Livello; nome: string; tipo?: "plebiscito" | "liberazione"; n?: number }
   | { t: "tappa"; d: IdDossier; id: string }
   | { t: "giornale"; numero: Articolo[]; mese: number }
@@ -421,7 +423,10 @@ export type Momento =
 
 /** Una riga dei lavori ordinari: un decreto, un trattato, la proposta di un partito. */
 export interface Lavoro { m: number; t: string; tipo: "decreto" | "ratifica" | "proposta"; si: boolean; k?: Voce; p?: string }
+/** Le questioni minori: chi le decide e che cosa è stato deciso. */
+export interface Minori { decido: boolean; righe: { m: number; id: string; i: number; chi: string }[] }
 export interface Stato {
+  minori?: Minori;
   v: 8;
   caso: number;
   mese: number;
@@ -472,7 +477,7 @@ export interface Stato {
   lavori?: { righe: Lavoro[]; leggi: number; decreti: number; /** tutte quelle presentate, da chiunque */ proposte: number; leg: number };
   /** ultimo livello raccontato dai giornali */
   storiaVoci?: Partial<Record<Voce, number>>;
-  storia: { m: number; c: number; d: number; s: number; def: number; q: Record<string, number> }[];
+  storia: { m: number; c: number; d: number; s: number; def: number; /** crescita, disoccupazione, inflazione */ g?: number; l?: number; i?: number; q: Record<string, number> }[];
   diario: { m: number; t: string }[];
   /** l'ultimo voto politico, gruppo per gruppo */
   ultime?: { voti: Record<string, number>; gruppi: Quote };

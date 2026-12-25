@@ -2,6 +2,8 @@
 import { saluta, saluti } from "../src/motore/estere";
 import { LEGGI } from "../src/contenuti/leggi";
 import { MINISTERI, VOCI } from "../src/contenuti/paese";
+import { QUESTIONE } from "../src/contenuti/questioni";
+import { chiediPosto, probPosto, rispostaMinistro, risolvi, scelteVita, vivi } from "../src/motore/squadra";
 import { caso } from "../src/motore/caso";
 import { decidiEmendamento, effettiEmendamento } from "../src/motore/emendamenti";
 import { gradimento } from "../src/motore/leggi";
@@ -56,6 +58,8 @@ export function decidi(S: Stato, st: Stile) {
     else if (m.t == "patto") rispondiPatto(S, m, testa(S, st) && !impedimento(S, m.legge) ? "avvia" : st == "nulla" ? "salta" : "tempo");
     else if (m.t == "fazione") { const l = scelteFazione(S, m); if (l.length) rispondiFazione(S, m, l[1]!.no || st == "nulla" ? 2 : testa(S, st) ? 1 : Math.floor(caso(S) * 3)); }
     else if (m.t == "squadra") chiudiSquadra(S);
+    else if (m.t == "minore") risolvi(S, m.id, st == "nulla" ? 0 : rispostaMinistro(S, QUESTIONE[m.id]!), "tu");
+    else if (m.t == "ministro") { const l = scelteVita(S, m); if (l.length) vivi(S, m, (st == "nulla" ? l[2] : testa(S, st) ? (m.tipo == "dimissioni" && l[2]!.prob! > 0.55 ? l[2] : l[0]) : l[Math.floor(caso(S) * l.length)])!.id); }
     else if (m.t == "crisi") { const p = S.partiti[m.partito]; if (p && st != "nulla") agisciAlleato(S, m.partito, "vertice", true); }
     else if (m.t == "conto") { const l = scelteConto(S, m).filter((x) => !x.no); if (l.length) rispondiConto(S, m, st == "nulla" ? "no" : testa(S, st) ? l[0]!.id : l[Math.floor(caso(S) * l.length)]!.id); }
     else if (m.t == "formazione") { const o = opzioniGoverno(S)[0]; if (o && o.prob > 0.15) { const r = provaGoverno(S, o, st == "nulla" ? {} : undefined); if (r.aperta) S.coda.unshift(m); } else rinuncia(S); }
@@ -90,6 +94,7 @@ export function mossa(S: Stato, st: Stile) {
       const it = Object.values(LEGGI).filter((L) => !L.sistema && !L.costituzionale && !L.svolta && !impedimento(S, L.id) && accordo(io, L, { forza: "piena", resto: 1 }) > 0.8).map((L) => { const it = nuovoIter(S, L.id, { copertura: consigliaCopertura(S, L.id, "piena") }); return { it, v: sa ? passera(S, it) * 6 - mancanti(S, it).length + caso(S) * 2 : caso(S) }; }).sort((a, b) => b.v - a.v)[0]?.it;
       if (it && libero(S, st, it.legge) && (!sa || passera(S, it) > 0.5)) inAula(S, it);
     }
+    if (socioMinore(S) && sa && restano(S, "incontri") && caso(S) < 0.15) { const x = MINISTERI.flatMap(([a]) => (["cambio", "favore", "niente"] as const).map((o) => ({ a, o, p: probPosto(S, a, o) }))).filter((x) => x.p > 0.6)[0]; if (x) chiediPosto(S, x.a, x.o); }
     if (socioMinore(S)) { const l = mosseContro(S).filter((x) => !x.no && lib(x.tipo) && (x.id != "spina" || (!sa && caso(S) < 0.05))); const x = l[Math.floor(caso(S) * l.length)]; if (x && caso(S) < 0.5) giocaContro(S, x.id, x.id == "proposta" ? io.idea.vuole.find((v) => !S.programma.includes(v)) : undefined); return; }
     const l = mosse(S).filter((x) => !x.no && (x.tipo == "libera" || restano(S, x.tipo) > 0 || st == "avventato")); if (!l.length || caso(S) > (st == "caso" ? 0.5 : 0.75)) return;
     /* chi sta attento segue «Alternativa pronta»: porta avanti il pezzo più debole */

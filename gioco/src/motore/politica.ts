@@ -74,7 +74,8 @@ export function cambiaMinistro(S: Stato, a: Area, nome: string): string {
 /** Mentre il governo nasce si può cambiare chiunque senza spendere: conta solo come finisce la divisione dei posti. */
 export const scambiaMinistro = (S: Stato, a: Area, nome: string): string => { const m = candidatiMinistro(S, a).find((x) => x.nome == nome); if (m) S.ministri[a] = m; return ""; };
 export function chiudiSquadra(S: Stato): string {
-  S.coda = S.coda.filter((x) => x.t != "squadra"); let t = `Il governo ${S.governo.nome} ha giurato.`; const q = spettano(S); for (const a in S.ministri) giura(S, a as Area, S.ministri[a as Area]!);
+  const prima = S.coda.find((x) => x.t == "squadra")?.prima;
+  S.coda = S.coda.filter((x) => x.t != "squadra"); let t = `Il governo ${S.governo.nome} ha giurato.`; const q = spettano(S); for (const a in S.ministri) if (S.ministri[a as Area]!.nome != prima?.[a]) giura(S, a as Area, S.ministri[a as Area]!); if (prima) t = "Il rimpasto è chiuso.";
   { const io = S.partiti[S.io.partito], n = ministeriDi(S, "tec"); if (io && n) { io.unita = tra(io.unita - n * 1.5, 20, 96); for (const id of S.governo.partiti) if (id != io.id) S.partiti[id]!.fiducia = tra(S.partiti[id]!.fiducia - n, 2, 98); } }
   for (const id of S.governo.partiti) { const p = S.partiti[id], d = ministeriDi(S, id) - (q[id] ?? 0); if (!p || !d) continue; if (id == S.io.partito) p.unita = tra(p.unita + (d > 0 ? 1 : d * 2), 20, 96); else { p.fiducia = tra(p.fiducia + tra(d * 5, -16, 6), 2, 98); if (d < 0) t += ` ${p.nome} si aspettava di più.`; } }
   return t;
@@ -85,7 +86,7 @@ export function cediMinistero(S: Stato, id: string): string {
   const m = candidatiMinistro(S, a).filter((x) => x.partito == id).sort((x, y) => +y.adatto - +x.adatto)[0]!, p = S.partiti[id]!, v = S.partiti[S.ministri[a]!.partito]; S.ministri[a] = m; p.fiducia = tra(p.fiducia + 15, 0, 98); if (v) { if (v.id == S.io.partito) v.unita = tra(v.unita - 6, 20, 96); else v.fiducia = tra(v.fiducia - 9, 2, 98); }
   return `${m.nome} va al ministero: ${p.nome} resta. ${v?.nome ?? "Chi"} ha dovuto cedere il posto.`;
 }
-export const ministeriDi = (S: Stato, p: string) => Object.values(S.ministri).filter((m) => m!.partito == p).length;
+export const ministeriDi = (S: Stato, p: string) => Object.values(S.ministri).filter((m) => m!.partito == p && !m!.interim).length;
 
 /* ---------- Alleati ---------- */
 /** Che cosa pensa un alleato di come va: lo stesso conto che muove il rapporto. */
@@ -177,7 +178,7 @@ export function insedia(S: Stato, partiti: string[], premier: string, tecnico = 
   lasciaRicordo(S, S.governo);
   S.potere = !tecnico && !S.governo.tecnico && ord.includes(S.governo.partiti[0]!) ? Math.min(S.mese, S.potere + 14) : S.mese;
   if (S.mese - S.inizioLeg < 8 || S.mese == S.inizioLeg) S.usati.stalli = tecnico ? (S.usati.stalli ?? 0) + 1 : 0;
-  S.governo = g; S.ruolo = !tecnico && partiti.includes(S.io.partito) && S.partiti[S.io.partito]!.leader == premier ? "governo" : "opposizione";
+  S.coda = S.coda.filter((x) => x.t != "ministro" && x.t != "minore"); S.governo = g; S.ruolo = !tecnico && partiti.includes(S.io.partito) && S.partiti[S.io.partito]!.leader == premier ? "governo" : "opposizione";
   for (const p of Object.values(S.partiti)) { p.ultimatum = undefined; p.richiesta = undefined; }
   formaSquadra(S); S.iter = S.iter.filter((i) => i.fase != "cantiere");
   fatto(S, "nuovo_governo", 10, { gov: g.nome, premier, n: seggi(S, ord, "camera"), ps: ord.map((p) => S.partiti[p]!.sigla).join(", ") }); nota(S, `Giura il governo ${g.nome}.`);

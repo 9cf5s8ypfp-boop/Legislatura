@@ -1,6 +1,6 @@
 <script lang="ts">
   import { classificaPoteri, influenze, legame, NODI, ORDINE, scarto, tuttiLegami, valore, vivo, chiave } from "../motore/rete"; import { POTERI } from "../contenuti/paese"; import type { Nodo } from "../motore/tipi";
-  import { apri, num, stato } from "./gioco.svelte"; import Foglio from "./parti/Foglio.svelte";
+  import { apri, num, stato } from "./gioco.svelte"; import Foglio from "./parti/Foglio.svelte"; import { COLORI } from "./temi";
   const S = $derived(stato()); let fam = $state("tutto");
   const F: [string, string][] = [["tutto", "Adesso"], ["paese", "Paese"], ["corrente", "Correnti"], ["potere", "Poteri"], ["mondo", "Mondo"]];
   /* Solo i nodi che contano adesso: tesi e influenti. Così la mappa resta leggibile e leggera. */
@@ -11,7 +11,7 @@
   const cambi = $derived(tuttiLegami(S).map((l) => ({ l, v: S.vivi[chiave(l)] ?? 1, nuovo: S.accesi.includes(chiave(l)) })).filter((x) => x.nuovo || x.v > 1.3 || x.v < 0.62).sort((a, b) => +b.nuovo - +a.nuovo || Math.abs(b.v - 1) - Math.abs(a.v - 1)).slice(0, 8)); void legame;
   const spinta = (k: Nodo) => tuttiLegami(S).filter((l) => l.a == k && Math.abs(scarto(S, l.da)) > 2).sort((a, b) => Math.abs(scarto(S, b.da) * b.forza * vivo(S, b)) - Math.abs(scarto(S, a.da) * a.forza * vivo(S, a)))[0];
 </script>
-<Foglio vista ampia titolo="Che cosa muove il Paese?">
+<Foglio vista ampia tema={COLORI.rete} titolo="Chi muove che cosa">
   {#snippet linguette()}{#each F as [k, n]}<button aria-pressed={fam == k} onclick={() => (fam = k)}>{n}</button>{/each}{/snippet}
   {#snippet scena()}<svg viewBox="-34 8 428 376" role="group" aria-label="Mappa dei nodi più importanti">
     {#each fili as f (chiave(f.l))}<path d={curva(f.A, f.B)} class:vivo={f.w > 1.2} stroke={f.l.forza > 0 ? "var(--accento)" : "var(--bene)"} stroke-width={1 + Math.min(4, f.w * 0.7)} opacity={0.25 + Math.min(0.6, f.w * 0.16)} />{/each}
@@ -23,5 +23,6 @@
   </Foglio>
 <style>
   section { margin-top: 16px; } svg { display: block; flex: 1; min-height: 0; width: 100%; } path { fill: none; stroke-linecap: round; } path.vivo { stroke-dasharray: 7 6; animation: corre 1.6s linear infinite; } @keyframes corre { to { stroke-dashoffset: -26; } } g { cursor: pointer; outline-offset: -2px; } text { font: 600 18.5px var(--serie); fill: var(--testo); paint-order: stroke; stroke: var(--fondo); stroke-width: 4px; stroke-linejoin: round; }
+  @media (orientation: landscape) { text { font-size: 23px; } .leg { font-size: 14px; gap: 10px; } }
   .leg { display: flex; justify-content: center; gap: 18px; flex: none; } .leg i { display: inline-block; width: 22px; height: 4px; border-radius: 2px; margin-right: 7px; vertical-align: middle; }
 </style>

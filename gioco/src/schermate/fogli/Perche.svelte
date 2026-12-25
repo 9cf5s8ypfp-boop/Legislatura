@@ -4,7 +4,7 @@
   let { id, testo, titolo }: { id?: Nodo; testo?: string; titolo?: string; garanzia?: Garanzia } = $props(); const S = $derived(stato());
   const passi = $derived.by(() => { if (!id) return []; let ora: Nodo | undefined = id; return catena(S, id, 4).map((p) => { const c = ora ? cause(S, ora).find((x) => (p.nodo ? x.nodo == p.nodo : x.nome == p.nome)) : undefined, su = ora; ora = p.nodo; return { ...p, v: c?.v ?? 0, su }; }); }), max = $derived(Math.max(1, ...passi.map((p) => Math.abs(p.v))));
 </script>
-<Foglio tema={COLORI.rete} sopra="Perché è successo?" titolo={titolo ?? (id ? NODI[id].nome : "")} {chiudi}>
+<Foglio ampia tema={COLORI.rete} sopra="Perché è successo?" titolo={titolo ?? (id ? NODI[id].nome : "")} {chiudi}>
   {#snippet scena()}{#if id}<Rete2 {id} />{:else}<Quadro tipo="aula" />{/if}{/snippet}
   {#if testo}<p class="t"><Testo t={testo} /></p>{/if}
   {#if id}<ol><li class="ora"><button onclick={() => apri({ t: "nodo", id })}><b>{NODI[id].nome}, {num(valore(S, id))}</b><span class="poco muto">{Math.abs(scarto(S, id)) < 2 ? "è al suo livello normale" : `${num(Math.abs(scarto(S, id)))} punti ${scarto(S, id) > 0 ? "sopra" : "sotto"} il normale`}</span></button></li>

@@ -1,11 +1,12 @@
 <script lang="ts">
-  import { untrack } from "svelte"; import { ARGOMENTI, indice, voce } from "../voci"; import Testo from "../parti/Testo.svelte"; import { apri, chiudi, stato } from "../gioco.svelte"; import Foglio from "../parti/Foglio.svelte";
+  import { untrack } from "svelte"; import { ARGOMENTI, indice, voce } from "../voci"; import Testo from "../parti/Testo.svelte"; import { apri, chiudi, stato } from "../gioco.svelte"; import Foglio from "../parti/Foglio.svelte"; import LinguettePaese from "../parti/LinguettePaese.svelte";
   let { arg, vista = false }: { arg?: string; vista?: boolean } = $props(); const S = $derived(stato()), tutte = $derived(indice(S)); let q = $state(""), a = $state(untrack(() => arg ?? "")), n = $state(40); const sem = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const letta = (id: string) => S.lette?.[id], lette = $derived(Object.values(S.lette ?? {}).filter((x) => x > 0).length), trovate = $derived.by(() => { const k = sem(q.trim()); if (k) return tutte.filter((x) => sem(x.nome + " " + x.testo).includes(k)).sort((x, y) => +sem(y.nome).startsWith(k) - +sem(x.nome).startsWith(k) || +sem(y.nome).includes(k) - +sem(x.nome).includes(k)); if (a == "viste") return tutte.filter((x) => letta(x.id) !== undefined).sort((x, y) => letta(x.id)! - letta(y.id)!); return a ? tutte.filter((x) => x.arg == a) : []; });
   /* a sinistra una voce da leggere subito: l'ultima incontrata e non ancora aperta, altrimenti la democrazia */
   const oggi = $derived(tutte.find((x) => letta(x.id) === 0) ?? tutte.find((x) => letta(x.id) === undefined)), aperta = $derived(oggi ? voce(S, oggi.id) : undefined);
 </script>
-<Foglio tema="#46436b" sopra="Enciclopedia" destra="lette {lette} su {tutte.length}" titolo="Che cosa vuoi capire?" {vista} chiudi={vista ? undefined : chiudi}>
+{#snippet schede()}<LinguettePaese />{/snippet}
+<Foglio tema={vista ? "" : "#46436b"} linguette={vista ? schede : undefined} sopra="Enciclopedia" destra="lette {lette} su {tutte.length}" titolo="Che cosa vuoi capire?" {vista} chiudi={vista ? undefined : chiudi}>
   {#snippet scena()}{#if aperta && oggi}<div class="leggi"><h2>{aperta.nome}</h2><p><Testo t={aperta.breve} /></p><button class="testo-b" onclick={() => apri({ t: "voce", id: oggi.id })}>Continua a leggere</button></div>{/if}{/snippet}
   {#snippet testa()}<input type="search" placeholder="Cerca una parola, una legge, un partito" aria-label="Cerca" bind:value={q} />{/snippet}
   {#if q.trim() || a}<div class="riga capo"><b class="cresce">{q.trim() ? `${trovate.length} trovate` : a == "viste" ? "Incontrate giocando" : a}</b>{#if !q.trim()}<button class="testo-b" onclick={() => (a = "")}>Tutti gli argomenti</button>{/if}</div>

@@ -4,7 +4,7 @@
   const bene = $derived(N.bene || 1), mio = (k: Nodo, x: number) => (x * (NODI[k].bene || 1) > 0 ? "si" : "no"), male = $derived(N.bene != 0 && scarto(S, id) * bene < -3), T = $derived(temaDi(id)); let vista = $state<"rete" | "mappa">("rete");
   const reg = $derived(haMappa(id) ? REGIONI.map((r) => ({ r, v: valoreRegione(S, id as Voce, r.id) })).sort((a, b) => a.v - b.v) : []);
 </script>
-<Foglio tema={T.colore} sopra={N.nome} destra="tocca un nodo" titolo={male ? `${N.nome}: perché va male` : `${N.nome}: da che cosa dipende`} {chiudi}>
+<Foglio ampia tema={T.colore} sopra={N.nome} destra="tocca un nodo" titolo={male ? `${N.nome}: perché va male` : `${N.nome}: da che cosa dipende`} {chiudi}>
   {#snippet scena()}{#if vista == "mappa"}<Luogo nodo={id} />{:else}<Rete2 {id} />{/if}{/snippet}
   {#if haMappa(id)}<div class="seg"><button aria-pressed={vista == "rete"} onclick={() => (vista = "rete")}>Le cause</button><button aria-pressed={vista == "mappa"} onclick={() => (vista = "mappa")}>Dove</button></div>{/if}
   <p class="intro">{N.cosa}. Oggi è a <b>{num(v)}</b>, di norma {num(N.riposo)}. {Math.abs(va) < 2 ? "Per ora resta qui." : va > 0 ? `Sta salendo verso ${num(v + va)}.` : `Sta scendendo verso ${num(v + va)}.`} {N.bene == 0 ? "Alto o basso non è un bene o un male in sé: dipende da che parte stai." : bene > 0 ? "" : "Qui alto è peggio."}</p>
