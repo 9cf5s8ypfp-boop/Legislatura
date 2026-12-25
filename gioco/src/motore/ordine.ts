@@ -95,7 +95,7 @@ const calcola = (S: Stato): Livello => { const d = democrazia(S), ora = livello(
 let veri: Set<string> | undefined;
 export const eReale = (nome: string) => (veri ??= new Set([...Object.values(EREDI).flat(), ...Object.values(PERSONE).flat().map((x) => x.nome)])).has(nome);
 export const inventato = (p?: Partito) => !!p && p.nato > -99 && !p.storico && !eReale(p.leader);
-const SCALA = ["emergenza", "informazioneunica", "giudicigoverno", "acerbo", "guardia", "pienipoteri", "scioglimentopartiti", "partitounico"], SCALA_ROSSA = ["emergenza", "grandinazionalizzazioni", "informazioneunica", "guardia", "giudicigoverno", "pianificazione", "consigli", "pienipoteri", "scioglimentopartiti", "partitounico"];
+const SCALA = ["emergenza", "informazioneunica", "giudicigoverno", "acerbo", "guardia", "pienipoteri", "scioglimentopartiti", "partitounico"], SCALA_ROSSA = ["emergenza", "grandinazionalizzazioni", "informazioneunica", "frontenazionale", "guardia", "giudicigoverno", "pianificazione", "consigli", "pienipoteri", "scioglimentopartiti", "partitounico"];
 export function svolteAperte(S: Stato, p: Partito, margine = 4): string[] { return (p.pos.e < -6 ? SCALA_ROSSA : SCALA).filter((l) => !S.vigore.some((v) => v.legge == l) && !S.iter.some((i) => i.legge == l) && !S.bocciate.some((b) => b.legge == l && S.mese - b.mese < 14) && LEGGI[l]!.pre.every((x) => (x.t == "legge" ? S.vigore.some((v) => v.legge == x.k) : x.t == "clima" ? clima(S) >= x.v - margine : true))); }
 export const prossimaSvolta = (S: Stato, p: Partito): string | undefined => svolteAperte(S, p)[0];
 
@@ -115,7 +115,7 @@ export function muoviOrdine(S: Stato) {
   if (o.livello >= 2) for (const v of [...S.vigore]) if (LEGGI[v.legge]!.svolta && v.autore == "io" && S.ruolo != "governo" && S.mese - S.governo.dal > 3 && caso(S) < 0.09) { togli(S, v.legge); fatto(S, "cancellata", 8, { legge: LEGGI[v.legge]!.nome, gov: S.governo.nome }); nota(S, `Il governo ${S.governo.nome} cancella «${LEGGI[v.legge]!.nome}».`); }
   muoviRegimi(S);
 }
-function togli(S: Stato, id: string) { S.vigore = S.vigore.filter((x) => x.legge != id); const r = LEGGI[id]!.regola; if (r) S.regole = S.regole.filter((x) => x != r); }
+function togli(S: Stato, id: string) { S.vigore = S.vigore.filter((x) => x.legge != id); const r = LEGGI[id]!.regola; if (r && !S.vigore.some((x) => LEGGI[x.legge]!.regola == r)) S.regole = S.regole.filter((x) => x != r); }
 function cambia(S: Stato, l: Livello) {
   const o = ordineDi(S), da = o.livello; o.livello = l; o.dal = S.mese; const nome = nomeRegime(S); o.storia.push({ m: S.mese, nome });
   S.coda.push({ t: "svolta", da, a: l, nome }); fatto(S, l < da ? "regime_giu" : "regime_su", 10, { regime: nome.toLowerCase(), nodo: "polar" }); nota(S, l < da ? `L’Italia non è più quella di prima: ${nome.toLowerCase()}.` : `Le garanzie tornano a crescere: ${nome.toLowerCase()}.`);

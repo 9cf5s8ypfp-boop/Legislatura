@@ -5,6 +5,8 @@ import { incompatibili, agisciAlleato, azioniAlleato } from "../src/motore/polit
 import { nuovaPartita } from "../src/motore/partita";
 import { compromesso, opzioniGoverno } from "../src/motore/tempo";
 import { probPrimarie } from "../src/motore/contro";
+import { LEGGI } from "../src/contenuti/leggi";
+import { svolteAperte } from "../src/motore/ordine";
 import type { Stato } from "../src/motore/tipi";
 
 const parte = (partito: string): Stato => { const S = nuovaPartita({ partito, obiettivi: [], seme: 4 }); S.scadenza = S.mese + 30; return S; };
@@ -26,3 +28,7 @@ describe("il nome di compromesso", () => {
   it("le opzioni restano probabilità", () => { for (const o of opzioniGoverno(pronto(82, 75))) { expect(o.prob).toBeGreaterThanOrEqual(0); expect(o.prob).toBeLessThanOrEqual(1); } });
 });
 it("in Giappone il primo partito è premiato, ma sotto il 25% può perdere", () => { const g = seggiEsteri("gia", { ldp: 24, cra: 27, ppo: 13, ish: 9, san: 9, mir: 8, jcp: 5 }); expect(g.cra).toBeGreaterThan(g.ldp!); });
+it("anche a sinistra una legge elettorale può aprire la strada a un regime, e solo in un Paese spaventato", () => {
+  const S = parte("av"), p = S.partiti.av!; expect(LEGGI.frontenazionale!.regola).toBe(LEGGI.acerbo!.regola); expect(svolteAperte(S, p)).not.toContain("frontenazionale");
+  Object.assign(S.correnti, { polar: 85, rabbia: 80, conflitto: 80 }); expect(svolteAperte(S, p)).toContain("frontenazionale"); expect(svolteAperte(S, S.partiti.fdi!)).not.toContain("frontenazionale");
+});

@@ -148,7 +148,7 @@ export const incompatibili = (S: Stato, a: string, b: string) => {
   /* chi è entrato in una coalizione trattando ha già pagato quei veti */
   if (A.polo && A.polo == B.polo && (S.usati["adesione:" + a] !== undefined || S.usati["adesione:" + b] !== undefined)) return d > 12.5;
   if (A.idea.maiCon.includes(b) || B.idea.maiCon.includes(a)) return true;
-  if (A.polo && A.polo == B.polo) return d > 9.5;
+  if (A.polo && A.polo == B.polo) return d > 10;
   if (A.antisistema != B.antisistema && d > 4) return true;
   return d > 5.4;
 };
@@ -266,7 +266,7 @@ export function cambiaLeader(S: Stato, p: Partito, motivo: string, nuovo?: strin
 }
 export function muoviPartiti(S: Stato) {
   /* più un partito è grande, più è difficile trovare voti nuovi: vale per tutti, al governo e all'opposizione */
-  const quote = intenzioni(S); for (const p of Object.values(S.partiti)) { const oltre = (quote[p.id] ?? 0) - 26; if (oltre > 0) p.spinta -= oltre * 0.0035; }
+  const quote = intenzioni(S); for (const p of Object.values(S.partiti)) { const oltre = (quote[p.id] ?? 0) - 26; if (oltre > 0) p.spinta -= oltre * 0.0029; }
   const q = intenzioni(S);
   for (const p of Object.values(S.partiti)) {
     if (p.id == S.io.partito) continue;
