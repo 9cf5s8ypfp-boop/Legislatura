@@ -1,6 +1,6 @@
 /* Controllo del motore: regole rispettate, conti che tornano, partite che arrivano in fondo. */
 import { describe, expect, it } from "vitest";
-import { LEGGI } from "../src/contenuti/leggi"; import { PARTITI, PROTAGONISTI } from "../src/contenuti/partiti"; import { assegna, intenzioni, SISTEMI } from "../src/motore/elezioni"; import { avanti, data, nuovaPartita } from "../src/motore/partita"; import { accordo, consenso, passera, previsione, vota } from "../src/motore/parlamento"; import { nuovoIter } from "../src/motore/iter"; import { incompatibili, maggioranze } from "../src/motore/politica"; import { cause, meta, NODI, ORDINE } from "../src/motore/rete"; import { scegliEmendamento } from "../src/motore/emendamenti"; import { bilancioDiOggi, prevede } from "../src/motore/manovra"; import { quadro, spreadAtteso } from "../src/motore/conti"; import { impedimento } from "../src/motore/leggi"; import { dopoIlVoto, gioca, type Stile } from "./robot";
+import { LEGGI } from "../src/contenuti/leggi"; import { togli } from "../src/motore/politica"; import { PARTITI, PROTAGONISTI } from "../src/contenuti/partiti"; import { assegna, intenzioni, SISTEMI } from "../src/motore/elezioni"; import { avanti, data, nuovaPartita } from "../src/motore/partita"; import { accordo, consenso, passera, previsione, vota } from "../src/motore/parlamento"; import { nuovoIter } from "../src/motore/iter"; import { incompatibili, maggioranze } from "../src/motore/politica"; import { cause, meta, NODI, ORDINE } from "../src/motore/rete"; import { scegliEmendamento } from "../src/motore/emendamenti"; import { bilancioDiOggi, prevede } from "../src/motore/manovra"; import { quadro, spreadAtteso } from "../src/motore/conti"; import { impedimento } from "../src/motore/leggi"; import { dopoIlVoto, gioca, type Stile } from "./robot";
 const P = (partito = "pd", ruolo: "governo" | "opposizione" = "governo", seme = 7) => dopoIlVoto(partito, ruolo, seme, ["salari", "debito"]);
 describe("partenza", () => {
   it("i sondaggi calcolati coincidono con quelli di dicembre 2026", () => { const q = intenzioni(nuovaPartita({ partito: "pd", seme: 7, obiettivi: [] })), t = PARTITI.reduce((a, p) => a + p.sondaggio, 0); for (const p of PARTITI) expect(q[p.id]).toBeCloseTo((p.sondaggio / t) * 100, 0); });
@@ -19,6 +19,12 @@ describe("ideologia", () => {
 });
 describe("conti", () => {
   it("più deficit vuol dire più spread", () => { const S = P(), d = quadro(S).deficit; expect(spreadAtteso(S, d + 2)).toBeGreaterThan(spreadAtteso(S, d) + 20); const b = bilancioDiOggi(S); b.spese.san += 0.5; expect(prevede(S, b).deficit).toBeCloseTo(prevede(S, bilancioDiOggi(S)).deficit + 0.5, 5); });
+});
+describe("partiti che spariscono", () => {
+  it("un partito sciolto non lascia emendamenti o crisi in sospeso", () => {
+    const S = P(), it = nuovoIter(S, "salmin"); it.emendamento = { partito: "le", tipo: "attenua" } as never; S.iter.push(it); S.coda.push({ t: "emendamento", legge: "salmin" }, { t: "crisi", partito: "le", motivo: "prova" });
+    togli(S, "le"); expect(it.emendamento).toBeUndefined(); expect(S.coda.some((m) => m.t == "emendamento" || (m.t == "crisi" && m.partito == "le"))).toBe(false);
+  });
 });
 describe("partite intere", () => {
   for (const [p, r, st, s] of [["pd", "governo", "attento", 1], ["fdi", "governo", "avventato", 2], ["m5", "opposizione", "caso", 3], ["fn", "opposizione", "avventato", 4], ["pe", "governo", "attento", 5], ["le", "governo", "caso", 6], ["az", "opposizione", "attento", 7]] as [string, "governo" | "opposizione", Stile, number][])

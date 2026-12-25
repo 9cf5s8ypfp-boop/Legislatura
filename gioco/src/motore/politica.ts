@@ -290,7 +290,7 @@ export function muoviPartiti(S: Stato) {
   for (const a of soli) for (const b of soli) if (a.id < b.id && !a.polo && !b.polo && !a.idea.maiCon.includes(b.id) && !b.idea.maiCon.includes(a.id) && distanza(a.pos, b.pos) < 3.6 && caso(S) < 0.02 + (S.scadenza - S.mese < 14 ? 0.08 : 0)) { a.polo = b.polo = "fronte:" + a.id; fatto(S, "fronte", 7, { a: a.nome, b: b.nome, idea: a.idea.corrente.toLowerCase() }); nota(S, `${a.nome} e ${b.nome} si alleano.`); }
   ricompone(S, vivi, q);
   /* chi non ha voti né seggi si scioglie */
-  for (const p of vivi) if (p.id != S.io.partito && q[p.id]! < 0.55 && !p.camera && S.mese - p.nato > 24 && caso(S) < 0.05) { delete S.partiti[p.id]; fatto(S, "sciolto", 3, { p: p.nome }); }
+  for (const p of vivi) if (p.id != S.io.partito && q[p.id]! < 0.55 && !p.camera && S.mese - p.nato > 24 && caso(S) < 0.05) { togli(S, p.id); fatto(S, "sciolto", 3, { p: p.nome }); }
 }
 /** Quando il voto si avvicina la legge elettorale premia chi sta insieme: i pezzi sparsi tornano verso il blocco più vicino. */
 function ricompone(S: Stato, vivi: Partito[], q: Record<string, number>) {
@@ -310,8 +310,14 @@ export function rinasce(S: Stato, x: Storico) {
   if (guida) { n.leader = guida; for (const k in S.ministri) if (S.ministri[k as Area]!.nome == guida) { const c = candidatiMinistro(S, k as Area).find((y) => y.adatto && y.nome != guida); if (c) S.ministri[k as Area] = c; } }
   fatto(S, "rinascita", 9, { nuovo: n.nome, leader: n.leader, perche: x.perche, anni: x.anni }); nota(S, `Torna un nome della storia: ${n.nome}.`); S.coda.push({ t: "avviso", titolo: "Torna un simbolo della storia", testo: `${n.nome} si ripresenta: ${x.perche}. ${x.storia}` });
 }
+/** Un partito esce di scena: con lui cadono gli emendamenti e le richieste che aveva lasciato aperti. */
+export function togli(S: Stato, id: string) {
+  delete S.partiti[id];
+  for (const it of S.iter) if (it.emendamento?.partito == id) { it.emendamento = undefined; S.coda = S.coda.filter((m) => m.t != "emendamento" || m.legge != it.legge); }
+  S.coda = S.coda.filter((m) => m.t != "crisi" || m.partito != id);
+}
 function sciogliePerLegge(S: Stato, p: Partito) {
-  const erede = Object.values(S.partiti).filter((x) => x != p).sort((a, b) => distanza(a.pos, p.pos) - distanza(b.pos, p.pos))[0]!; erede.base += p.base * 0.5; erede.camera += p.camera; erede.senato += p.senato; delete S.partiti[p.id]; S.governo.partiti = S.governo.partiti.filter((x) => x != p.id);
+  const erede = Object.values(S.partiti).filter((x) => x != p).sort((a, b) => distanza(a.pos, p.pos) - distanza(b.pos, p.pos))[0]!; erede.base += p.base * 0.5; erede.camera += p.camera; erede.senato += p.senato; togli(S, p.id); S.governo.partiti = S.governo.partiti.filter((x) => x != p.id);
   for (const a in S.ministri) if (S.ministri[a as Area]!.partito == p.id) { const c = candidatiMinistro(S, a as Area).find((x) => x.adatto && x.partito != p.id); if (c) S.ministri[a as Area] = c; }
   spingi(S, "polar", 4); spingi(S, "rabbia", 3); fatto(S, "sciolto_legge", 9, { p: p.nome, erede: erede.nome }); nota(S, `${p.nome} è sciolto: per i giudici ricostituiva il partito fascista.`); if (S.governo.partiti.length && !haMaggioranza(S)) cade(S, "Lo scioglimento di un partito toglie i numeri alla maggioranza.");
 }

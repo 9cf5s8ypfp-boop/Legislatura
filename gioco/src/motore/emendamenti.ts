@@ -36,7 +36,7 @@ export function effettiEmendamento(S: Stato, it: Iter, e: Emendamento, si: boole
 export function decidiEmendamento(S: Stato, it: Iter, si: boolean) {
   const e = it.emendamento; if (!e) return;
   for (const [p, v] of Object.entries(effettiEmendamento(S, it, e, si))) it.concessioni[p] = (it.concessioni[p] ?? 0) + v;
-  const p = S.partiti[e.partito]!; p.fiducia = tra(p.fiducia + (si ? 3 : e.tipo == "attenua" ? -4 : -2), 0, 98);
+  const p = S.partiti[e.partito]; if (p) p.fiducia = tra(p.fiducia + (si ? 3 : e.tipo == "attenua" ? -4 : -2), 0, 98);
   if (si) { if (e.tipo == "alza") it.resto = tra(it.resto + 0.18, 0.4, 1.4); if (e.tipo == "attenua") it.resto = tra(it.resto - 0.24, 0.35, 1.4); if (e.tipo == "copertura" && e.copertura) it.copertura = e.copertura; if (e.tipo == "esenta" && e.gruppo) { it.esenti.push(e.gruppo); it.resto = tra(it.resto - 0.07, 0.35, 1.4); } }
   it.emendamento = undefined;
 }
