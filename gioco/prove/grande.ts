@@ -4,7 +4,7 @@ import { LEGGI } from "../src/contenuti/leggi";
 import { PROTAGONISTI } from "../src/contenuti/partiti";
 import { nuovaPartita } from "../src/motore/partita";
 import type { Stato } from "../src/motore/tipi";
-import { dopoIlVoto, gioca, mosseFatte, ruoloDi, uso, type Stile } from "./robot";
+import { dopoIlVoto, gioca, mosseFatte, ruoloDi, segna, uso, type Stile } from "./robot";
 const [b = "0", dir = "."] = process.argv.slice(2), B = +b;
 /* su 20 blocchi: 8 medio, 7 attento, poi una volta ciascuno gli altri; due su dieci partono già dopo il voto */
 const STILI: Stile[] = ["attento", "medio", "medio", "attento", "nulla", "medio", "attento", "medio", "caso", "attento", "medio", "attento", "svolta", "medio", "attento", "medio", "avventato", "attento", "medio", "svolta"];
@@ -30,6 +30,7 @@ for (let i = 0; i < 100; i++) {
     });
     const C = S.conti; piu(`partite|${st}|${avvio}`); piu(`regime|${st}|${p}|${minimo}`); piu(`debito|${st}|${fascia((C.debito / C.pil) * 100, [110, 125, 140, 155, 175, 200])}`); piu(`spread|${st}|${fascia(C.spread, [80, 120, 180, 250, 400])}`); piu(`lavoro|${st}|${fascia(C.disoccupazione, [4, 5, 6, 7, 8, 10])}`); piu(`polar|${st}|${fascia(S.correnti.polar, [40, 50, 60, 70, 80])}`);
     piu(`bocciate|${st}`, S.statistiche.bocciate); piu(`approvate|${st}`, S.statistiche.approvate); if (S.vigore.some((v) => LEGGI[v.legge]!.svolta)) piu(`svolta|${st}|${p}`);
+    for (const v of S.vigore) if (v.autore == "io") segna("approvate", v.legge); for (const x of S.bocciate) segna("bocciate", x.legge);
     if (/NaN/.test(String(C.debito) + C.spread + C.disoccupazione + S.correnti.polar) || !isFinite(C.debito)) throw new Error("numeri non validi");
   } catch (e) { piu(`errori|${passo}`); if (errori.length < 20) errori.push({ p, seme, st, avvio, mese: S?.mese, e: String((e as Error).stack).slice(0, 400) }); }
 }
