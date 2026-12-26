@@ -2,14 +2,15 @@
 import { LEGGI } from "../contenuti/leggi";
 import { campana, logistica, oltre, somma, tra } from "./caso";
 import { FORZE } from "./paese";
-import { gradimento, mancanti } from "./leggi";
+import { conto, gradimento, mancanti } from "./leggi";
+import { libero, margine } from "./margine";
 import { affanno } from "./fatica";
 import { clima } from "./ordine";
 import { compattezza } from "./coalizione";
 import { crepa } from "./contro";
-import { GRUPPI } from "../contenuti/paese";
+import { GRUPPI, POTERI } from "../contenuti/paese";
 import { VERSI } from "../contenuti/idee";
-import type { Asse, Assi, Iter, Legge, Partito, Posizione, Stato, Voce, Voto } from "./tipi";
+import type { Asse, Assi, Iter, Legge, Partito, Posizione, Potere, Stato, Voce, Voto } from "./tipi";
 
 export const SENATORI_VITA = 5;
 /** Vicinanza tra un partito e una proposta: positivo d'accordo, negativo contrario. */
@@ -41,7 +42,7 @@ export function accordo(p: Partito, L: Legge, it: { forza: Iter["forza"]; resto:
   return v;
 }
 /** Il favore di un partito verso una legge, voce per voce. */
-export function favore(S: Stato, p: Partito, it: Iter, mn = mancanti(S, it)): { v: number; ala: number; idea: number; motivi: Motivo[] } {
+export function favore(S: Stato, p: Partito, it: Iter, mn = mancanti(S, it), ct = conto(S, it, mn)): { v: number; ala: number; idea: number; motivi: Motivo[] } {
   const L = LEGGI[it.legge]!, m: Motivo[] = [], segno = it.abroga ? -1 : 1;
   const autore = it.autore == "io" ? S.io.partito : S.governo.partiti[0]!, dentro = S.governo.partiti.includes(p.id), suo = p.id == autore;
   const minoranza = it.autore == "io" && S.ruolo != "governo" && !S.governo.partiti.includes(S.io.partito);
@@ -60,13 +61,19 @@ export function favore(S: Stato, p: Partito, it: Iter, mn = mancanti(S, it)): { 
   const g = gradimento(L, it.forza) * segno;
   if (Math.abs(g) > 0.25) m.push({ testo: g > 0 ? "Piace agli elettori" : "Agli elettori non piace", v: tra(g * 0.4, -1.4, 0.9) });
   if (L.sistema) m.push({ testo: "Fa i conti sui propri seggi", v: seggiGuadagnati(L.sistema, S.sistema, p.base, p) });
-  if (!it.abroga && it.copertura != "deficit" && L.costo > 0.4) {
-    const c = { tagli: 5, imposte: -4, patrimoni: -8, fondi: 0 }[it.copertura], v = it.copertura == "fondi" ? p.pos.u * 0.05 : vicinanza(p.pos, { e: c }) * 0.45;
-    if (Math.abs(v) > 0.1) m.push({ testo: v > 0 ? "Approva chi la paga" : "Non vuole che paghi quella parte", v });
+  /* chi paga sposta i voti: tanto di più quanto più c'è da trovare fuori dal margine */
+  if (ct.resto >= 0.3) {
+    const c = { tagli: 5, imposte: -4, patrimoni: -8, fondi: 0, deficit: 0 }[it.copertura], peso = tra(0.35 + ct.resto * 0.14, 0.35, 0.95), v = it.copertura == "deficit" ? -(0.35 + Math.max(0, p.pos.u) * 0.09) * peso : it.copertura == "fondi" ? p.pos.u * 0.05 : vicinanza(p.pos, { e: c }) * peso * (vicinanza(p.pos, { e: c }) > 0 ? 0.4 : 1.4);
+    if (Math.abs(v) > 0.1) m.push({ testo: it.copertura == "deficit" ? "Non vuole altro debito" : v > 0 ? "Approva chi la paga" : "Non vuole che paghi quella parte", v });
   }
+  if (it.autore == "io" && dentro && !suo && ct.margine > 0.3) { const c = margine(S).chieste.find((x) => x.partito == p.id && !x.esito); if (c && libero(S, it.legge) - ct.margine < c.mld) m.push({ testo: "Quei soldi li aveva chiesti per altro", v: -0.7 }); }
+  if (dentro && ct.costo > 4) m.push({ testo: "Costa molto", v: -tra((ct.costo - 3) * 0.1, 0, 1.2) });
   /* Un alleato d'accordo con la legge non la affossa: segnala il problema, ma resta. Chi è già contrario ne approfitta. */
-  const soldi = mn.some((x) => x.chiave == "soldi");
-  if (mn.length) m.push({ testo: soldi ? "Mancano i soldi" + (mn.length > 1 ? mn.length == 2 ? " e un’altra condizione" : ` e altre ${mn.length - 1} condizioni` : "") : mn.length == 1 ? "Manca una condizione" : `Mancano ${mn.length} condizioni`, v: -(mn.length * (idea > 0.6 ? 1 : dentro ? 1.5 : 1.2) + (soldi ? 1 : 0)) });
+  const nervi = idea > 0.6 ? 0.9 : dentro ? 1.35 : 1.1, N = (k: string, testo: string, v: number) => { if (mn.some((x) => x.chiave == k)) m.push({ testo, v: -v * nervi }); };
+  N("soldi", "I soldi non ci sono", 1.3);
+  for (const x of mn) if (x.chiave.startsWith("potere:")) { const k = x.chiave.slice(7) as Potere, P = POTERI[k], vic = Object.keys(P.pos).length ? tra(0.95 + vicinanza(p.pos, P.pos) * 0.28, 0.45, 1.7) : 1; m.push({ testo: P.nome + " contro la legge", v: -vic * nervi }); } else if (x.chiave.startsWith("legge:")) m.push({ testo: "Prima serviva un’altra legge", v: -nervi });
+  N("paese", "Il Paese non è convinto", 1.1); N("clima", "Il Paese non è pronto", 1.4); N("urgenza", "Non vede l’urgenza", 1);
+  const fragile = (ct.rincaro - 1) * 2.4; if (fragile > 0.1) m.push({ testo: "Gli uffici non sono pronti", v: -fragile * nervi });
   if (L.svolta && !it.abroga) { const paura = L.svolta * tra(1 - (clima(S) - 48) / 36, 0.12, 1) * (popolo < 1 ? 0.6 : 1) * (suo ? 0.7 : p.nato > -99 && p.antisistema ? 0.5 : dentro ? 1.25 : 1.6); m.push({ testo: "Teme per le garanzie democratiche", v: -paura });
     /* ogni rottura rende più facile la successiva, ma solo in un Paese spaventato e tra chi sta già da quella parte */
     const fatte = S.vigore.filter((v) => v.autore == it.autore && LEGGI[v.legge]!.svolta && v.attuata > 0.5).length, vicino = popolo < 1 || (S.partiti[autore]!.pos.s > 4 && p.pos.s > 2);
@@ -100,7 +107,7 @@ export interface Previsione { si: number; min: number; max: number; serve: numbe
 /* in ogni gruppo qualcuno manca o vota di testa sua: una maggioranza di pochi seggi non è mai al sicuro */
 const quotaSi = (x: number) => tra(logistica(x), 0.004, 0.955);
 /** Il favore di ogni partito, calcolato una volta sola per le due Camere. */
-const umoriDi = (S: Stato, it: Iter) => { const mn = mancanti(S, it); return new Map(Object.values(S.partiti).filter((p) => (p.camera || p.senato) && !siAstiene(S, p, it)).map((p) => [p, quotaPartito(p, favore(S, p, it, mn))])); };
+const umoriDi = (S: Stato, it: Iter) => { const mn = mancanti(S, it), ct = conto(S, it, mn); return new Map(Object.values(S.partiti).filter((p) => (p.camera || p.senato) && !siAstiene(S, p, it)).map((p) => [p, quotaPartito(p, favore(S, p, it, mn, ct))])); };
 export function previsione(S: Stato, it: Iter, ramo: "camera" | "senato", Q = umoriDi(S, it)): Previsione {
   let si = 0, no = 0, va = 0;
   for (const p of Object.values(S.partiti)) {

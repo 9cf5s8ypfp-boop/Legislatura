@@ -6,20 +6,20 @@ import { spintaRete } from "./rete";
 import type { Copertura, InVigore, Stato } from "./tipi";
 
 export const COPERTURE: Record<Copertura, { nome: string; cosa: string; tetto: number }> = {
-  deficit: { nome: "In deficit", cosa: "Paga il debito: subito nessuno protesta, poi arrivano spread e Bruxelles.", tetto: 0 },
-  tagli: { nome: "Tagli ai ministeri", cosa: "Pagano uffici e servizi. Oltre 12 miliardi in tutto i tagli rendono poco.", tetto: 12 },
-  imposte: { nome: "Imposte sui redditi", cosa: "Pagano dipendenti, pensionati e autonomi. Oltre 18 miliardi rendono poco.", tetto: 18 },
-  patrimoni: { nome: "Imposte su patrimoni e profitti", cosa: "Pagano imprese e proprietari. Oltre 9 miliardi i capitali si spostano.", tetto: 9 },
-  fondi: { nome: "Fondi europei", cosa: "Paga l’Europa, ma controlla i risultati. Serve un buon rapporto con Bruxelles.", tetto: 9 },
+  deficit: { nome: "A debito", cosa: "Pagano gli anni prossimi: sale lo spread e Bruxelles si insospettisce.", tetto: 0 },
+  tagli: { nome: "Tagli ai ministeri", cosa: "Pagano uffici, ospedali e dipendenti pubblici. A sinistra votano no. Oltre 12 miliardi in tutto rendono poco.", tetto: 12 },
+  imposte: { nome: "Imposte sui redditi", cosa: "Pagano dipendenti, pensionati e autonomi, e se ne ricordano. Oltre 18 miliardi in tutto rendono poco.", tetto: 18 },
+  patrimoni: { nome: "Imposte su patrimoni e profitti", cosa: "Pagano imprese e proprietari. A destra votano no. Oltre 9 miliardi in tutto i capitali si spostano.", tetto: 9 },
+  fondi: { nome: "Fondi europei", cosa: "Paga l’Europa, ma controlla ogni passo: la legge arriva più tardi. Serve un buon rapporto con Bruxelles.", tetto: 9 },
 };
 /** Costo annuo di una legge, in miliardi di oggi. */
 export const costoLegge = (S: Stato, v: InVigore) => {
-  const L = LEGGI[v.legge]!; const c = L.costo * FORZE[v.forza].costo * v.resto * (S.conti.pil / 2330);
+  const L = LEGGI[v.legge]!; const c = L.costo * FORZE[v.forza].costo * v.resto * (S.conti.pil / 2330) * (L.costo > 0 ? (v.rincaro ?? 1) : 1);
   /* Le entrate previste arrivano solo se gli uffici le riscuotono; le spese arrivano sempre. */
   return L.costo > 0 ? c * Math.min(1, 0.25 + v.attuata) : c * v.attuata * v.resa;
 };
 /** Quanti miliardi sono già stati coperti con quel mezzo. */
-export const coperti = (S: Stato, c: Copertura) => somma(S.vigore.filter((v) => v.copertura == c && LEGGI[v.legge]!.costo > 0).map((v) => costoLegge(S, v)));
+export const coperti = (S: Stato, c: Copertura) => somma(S.vigore.filter((v) => v.copertura == c && LEGGI[v.legge]!.costo > 0).map((v) => costoLegge(S, v) * (1 - (v.quota ?? 0))));
 /** Quanto di un nuovo costo viene davvero pagato. */
 export function tenuta(S: Stato, c: Copertura, mld: number): number {
   if (c == "deficit") return 0;
@@ -34,7 +34,7 @@ export function quadro(S: Stato) {
   const per: Record<string, number> = {};
   for (const v of S.vigore) {
     const x = costoLegge(S, v); spesaLeggi += x;
-    if (x > 0 && v.copertura != "deficit") per[v.copertura] = (per[v.copertura] ?? 0) + x;
+    if (x > 0 && v.copertura != "deficit") per[v.copertura] = (per[v.copertura] ?? 0) + x * (1 - (v.quota ?? 0));
   }
   for (const c in per) {
     const t = COPERTURE[c as Copertura].tetto * (C.pil / 2330), x = per[c]!;

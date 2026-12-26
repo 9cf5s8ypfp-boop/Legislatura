@@ -6,11 +6,13 @@ import { GRUPPI } from "../contenuti/paese";
 import { campana, caso, tra } from "./caso";
 import { scegliEmendamento, decidiEmendamento } from "./emendamenti";
 import { affluenza } from "./elezioni";
-import { attivaLegge, entraInVigore, gradimento, guadagnoPrep, mancanti } from "./leggi";
+import { attivaLegge, conto, entraInVigore, gradimento, guadagnoPrep, mancanti, prezzoPolitico } from "./leggi";
 import { accordo, vota } from "./parlamento";
 import { reazioneEstera } from "./mondo";
 import { clima, ordineDi, vantaggio } from "./ordine";
 import { cade, fatto, nota, ricorda, ricordaTutti } from "./politica";
+import { costoLegge } from "./conti";
+import { allarga, restituisci } from "./margine";
 import { aiuta, deve, offeso, usa } from "./agenda";
 import { dopoAula } from "./contro";
 import { spingi } from "./rete";
@@ -25,7 +27,7 @@ export function prepara(S: Stato, it: Iter, chiave: string): boolean {
   it.prep[chiave] = (it.prep[chiave] ?? 0) + guadagnoPrep(S, chiave) * r * (chiave.startsWith("potere:") && offeso(S, chiave.slice(7)) ? 0.5 : 1); if (chiave == "clima") { spingi(S, "polar", 2.5); spingi(S, "rabbia", 1.5); spingi(S, "fiducia", -1.5); } return true;
 }
 export function inAula(S: Stato, it: Iter): string {
-  const r = usa(S, "leggi", it.legge); if (!r) return "Questo mese non hai più tempo"; if (r < 1) it.ostacoli++; it.fase = "commissione"; it.mesi = S.coalizione?.stile == "collegiale" && S.ruolo == "governo" ? -1 : 0; it.presentata = S.mese; if (!S.iter.includes(it)) S.iter.push(it);
+  const r = usa(S, "leggi", it.legge); if (!r) return "Questo mese non hai più tempo"; if (r < 1) it.ostacoli++; it.fase = "commissione"; it.mesi = S.coalizione?.stile == "collegiale" && S.ruolo == "governo" ? -1 : 0; it.presentata = S.mese; it.margine = conto(S, { ...it, fase: "cantiere" }).margine; if (!S.iter.includes(it)) S.iter.push(it);
   /* senza eletti la legge arriva in Parlamento con le firme dei cittadini, articolo 71 della Costituzione: è lenta, ma fa conoscere chi la porta */
   { const io = S.partiti[S.io.partito]!; if (S.ruolo != "governo" && !(io.camera + io.senato) && it.autore == "io") { S.usati.popolare = S.mese; it.mesi -= 2; const piace = gradimento(LEGGI[it.legge]!); if (S.contro) S.contro.voce = tra(S.contro.voce + 6 + Math.max(0, piace) * 3, 2, 96); io.spinta += tra(0.01 + piace * 0.01, 0, 0.035); fatto(S, "popolare", 7, { io: io.leader, p: io.nome, legge: LEGGI[it.legge]!.nome, n: 52 + Math.floor(caso(S) * 90) }); } }
   if (it.via == "decreto") {
@@ -43,7 +45,8 @@ export function tratta(S: Stato, it: Iter, id: string): string {
 /** Metti la fiducia: chi vota contro fa cadere il governo. Passa più facilmente, ma gli alleati si sentono ricattati. */
 export const colpoFiducia = (S: Stato, it: Iter) => S.governo.partiti.filter((p) => p != S.io.partito).map((id) => ({ p: S.partiti[id]!, v: accordo(S.partiti[id]!, LEGGI[it.legge]!, it) < 0 ? -9 : -3 }));
 export function mettiFiducia(S: Stato, it: Iter): string { if (it.fiducia) return ""; for (const x of colpoFiducia(S, it)) x.p.fiducia = tra(x.p.fiducia + x.v, 2, 98); it.fiducia = true; return "Fiducia posta: se il voto va male, il governo cade."; }
-export function ritira(S: Stato, it: Iter) { S.iter = S.iter.filter((x) => x != it); if (it.via == "decreto" && it.fase != "cantiere") S.vigore = S.vigore.filter((v) => v.legge != it.legge); if (it.fase != "cantiere") { S.io.leadership = tra(S.io.leadership - 3, 0, 100); fatto(S, "ritirata", 4, { legge: nomeIter(it) }); } S.coda = S.coda.filter((m) => !(m.t == "emendamento" && m.legge == it.legge)); }
+const togli = (S: Stato, id: string) => { for (const v of S.vigore) if (v.legge == id) restituisci(S, v); S.vigore = S.vigore.filter((v) => v.legge != id); };
+export function ritira(S: Stato, it: Iter) { S.iter = S.iter.filter((x) => x != it); if (it.via == "decreto" && it.fase != "cantiere") togli(S, it.legge); if (it.fase != "cantiere") { S.io.leadership = tra(S.io.leadership - 3, 0, 100); fatto(S, "ritirata", 4, { legge: nomeIter(it) }); } S.coda = S.coda.filter((m) => !(m.t == "emendamento" && m.legge == it.legge)); }
 
 /** Che cosa succede appena la legge vale: chi ringrazia, chi reagisce, quanto costano le precondizioni saltate. */
 function subito(S: Stato, it: Iter, man: string[]) {
@@ -63,16 +66,19 @@ function subito(S: Stato, it: Iter, man: string[]) {
     if (m == "potere:stampa" || m == "potere:piattaforme") { ricordaTutti(S, -1.2, "Una campagna contro il governo"); spingi(S, "polar", 2); }
     if (m == "potere:movimenti") spingi(S, "conflitto", 5);
     if (m == "clima") { spingi(S, "conflitto", 8); ricordaTutti(S, -2.5, `La paura per «${L.nome}»`); const o = ordineDi(S); if (o.livello < 2) o.resistenza += 6; }
+    if (m == "spread") S.conti.spread += 8;
     if (m == "uffici") ricordaTutti(S, -0.7, `«${L.nome}» promessa e non applicata`);
     if (m.startsWith("voce:") || m.startsWith("legge:")) ricordaTutti(S, -0.8, `«${L.nome}» senza le basi per funzionare`);
   }
+  /* una legge a costo zero non è gratis: la pagano i rapporti con chi non la voleva */
+  if (mio) { const c = prezzoPolitico(S, it); for (const x of c.alleati) x.p.fiducia = tra(x.p.fiducia + x.v, 2, 98); if (c.divide) spingi(S, "polar", c.divide * 0.5); }
   if (man.length && mio) fatto(S, "troppo_presto", 5 + man.length, { legge: L.nome, n: man.length, area: L.area, primo: man[0]! });
 }
 /** Quanto una tua legge va contro le idee del tuo partito: zero se è in linea o quasi. */
 export const controIdee = (S: Stato, it: Iter) => { const a = accordo(S.partiti[S.io.partito]!, LEGGI[it.legge]!, it); return a < -1 ? Math.min(3, -a) : 0; };
 export function approva(S: Stato, it: Iter) {
   const L = LEGGI[it.legge]!; S.iter = S.iter.filter((x) => x != it);
-  if (it.abroga) { S.vigore = S.vigore.filter((v) => v.legge != it.legge); if (L.regola && !S.vigore.some((v) => LEGGI[v.legge]!.regola == L.regola)) S.regole = S.regole.filter((r) => r != L.regola); for (const k in L.poteri) spingi(S, k as Nodo, -L.poteri[k as Potere]! * 0.6); fatto(S, "abrogata", 7, { legge: L.nome }); nota(S, `Cancellata «${L.nome}».`); if (it.autore == "io") S.statistiche.approvate++; return; }
+  if (it.abroga) { const c = attivaLegge(S, it.legge); if (c) allarga(S, costoLegge(S, c)); S.vigore = S.vigore.filter((v) => v.legge != it.legge); if (L.regola && !S.vigore.some((v) => LEGGI[v.legge]!.regola == L.regola)) S.regole = S.regole.filter((r) => r != L.regola); for (const k in L.poteri) spingi(S, k as Nodo, -L.poteri[k as Potere]! * 0.6); fatto(S, "abrogata", 7, { legge: L.nome }); nota(S, `Cancellata «${L.nome}».`); if (it.autore == "io") S.statistiche.approvate++; return; }
   let v = attivaLegge(S, it.legge);
   if (!v) { v = entraInVigore(S, it); subito(S, it, v.mancanti); } else v.resto = it.resto;
   if (L.sistema) { S.sistema = L.sistema; S.vigore = S.vigore.filter((x) => x == v || !LEGGI[x.legge]!.sistema); }
@@ -89,7 +95,7 @@ export function approva(S: Stato, it: Iter) {
   fatto(S, "approvata", 6 + L.taglia, { legge: L.nome, area: L.area, io: it.autore == "io" ? 1 : 0, gov: S.governo.nome, resto: Math.round(it.resto * 100) }); nota(S, `Approvata «${L.nome}».`);
 }
 function respinta(S: Stato, it: Iter, ramo: string) {
-  S.iter = S.iter.filter((x) => x != it); S.bocciate.push({ legge: it.legge, mese: S.mese }); if (it.via == "decreto") S.vigore = S.vigore.filter((v) => v.legge != it.legge);
+  S.iter = S.iter.filter((x) => x != it); S.bocciate.push({ legge: it.legge, mese: S.mese }); if (it.via == "decreto") togli(S, it.legge);
   const L = LEGGI[it.legge]!; fatto(S, "bocciata", 9, { legge: nomeIter(it), ramo, gov: S.governo.nome, area: L.area }); nota(S, `Bocciata al${ramo == "Camera" ? "la Camera" : " Senato"}: «${nomeIter(it)}».`);
   if (it.autore == "io" && socioMinore(S)) { S.statistiche.bocciate++; S.io.leadership = tra(S.io.leadership - 2.5, 0, 100); S.partiti[S.io.partito]!.spinta -= 0.006; return; }
   if (it.autore == "io" && S.ruolo != "governo") {

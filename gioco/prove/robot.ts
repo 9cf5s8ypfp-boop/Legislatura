@@ -7,6 +7,7 @@ import { chiediPosto, probPosto, rispostaMinistro, risolvi, scelteVita, vivi } f
 import { caso } from "../src/motore/caso";
 import { decidiEmendamento, effettiEmendamento } from "../src/motore/emendamenti";
 import { gradimento } from "../src/motore/leggi";
+import { concedi, libero as liberi, margine } from "../src/motore/margine";
 import { inAula, mettiFiducia, nuovoIter, prepara, tratta } from "../src/motore/iter";
 import { consigliaCopertura, impedimento, mancanti } from "../src/motore/leggi";
 import { richieste, bilancioDiOggi, presenta, prevede } from "../src/motore/manovra";
@@ -107,6 +108,7 @@ export function mossa(S: Stato, st: Stile) {
     const x = (sa && l.find((x) => x.id == ordineOpp(S))) || l[Math.floor(caso(S) * l.length)]!; if (sa && x.id == "sfiducia" && S.scadenza - S.mese > 12) return;
     giocaMossa(S, x.id, x.id == "proposta" ? io.idea.vuole.find((v) => !S.programma.includes(v)) : x.id == "firme" ? S.vigore.find((v) => v.autore == "governo")?.legge : undefined); return;
   }
+  if (S.ruolo == "governo") for (const c of margine(S).chieste) if (!c.esito && c.mld <= liberi(S)) { const p = c.partito ? S.partiti[c.partito] : undefined; if (sa ? (p ? p.fiducia < 62 : liberi(S) > c.mld * 3) : st == "medio" ? caso(S) < 0.25 : caso(S) < 0.3) concedi(S, c.id); }
   if (sa) {
     if (!S.coalizione && restano(S, "incontri") && S.governo.partiti.length > 1) scegliTemi(S, [io.temi[0]!, ...S.governo.partiti.filter((p) => p != io.id).slice(0, 2).map((p) => S.partiti[p]!.temi[0]!)].filter((x, i, l) => l.indexOf(x) == i));
     for (const p of S.governo.partiti) if (p != io.id && S.partiti[p]!.fiducia < 42) { const a = mosseAlleato(S, S.partiti[p]!).find((a) => ["vertice", "accogli", "ministero"].includes(a.id) && !a.no && a.tipo == "incontri" && restano(S, "incontri") > 0); if (a) trattaCon(S, p, a.id); }

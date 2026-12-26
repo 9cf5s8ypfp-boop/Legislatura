@@ -7,6 +7,7 @@ import { blocchi, elezioni, intenzioni, MAX_LUOGHI, votoGruppo } from "./elezion
 import { muoviGiudizi } from "./giudizio";
 import { avanzaIter } from "./iter";
 import { attua } from "./leggi";
+import { apriMargine } from "./margine";
 import { entraManovra, manovraAltrui, spinteObbligate } from "./manovra";
 import { muoviMondo } from "./mondo";
 import { contromosse, muoviOpposizione, versoLeUrne } from "./opposizione";
@@ -36,7 +37,7 @@ import type { Conta, Gruppo, Momento, Partito, Obiettivo, Quote, Risultato, Stat
 
 export function unMese(S: Stato) {
   S.mese++; nuovoMese(S); const m = ((S.mese % 12) + 12) % 12, gov = S.ruolo == "governo", prima = { ...S.voci };
-  if (m == 0) entraManovra(S);
+  if (m == 0) entraManovra(S); apriMargine(S);
   for (const n of muoviRete(S)) { const [t, c] = n.split(/:(.*)/), l = legame(c!); if (l && t != "spento" && (t == "nuovo" || caso(S) < 0.25)) fatto(S, "legame", t == "nuovo" ? 5 : 3, { t: t!, da: l.da, a: l.a, perche: l.perche, nodo: l.a }); }
   muoviConti(S); attua(S); muoviGiudizi(S); avanzaIter(S); pesoRegioni(S); muoviAlleati(S); muoviPatti(S); lavoraMinistri(S); muoviPartiti(S); muoviMovimento(S); muoviFazioni(S); muoviMondo(S); muoviOrdine(S); muoviDossier(S); muoviCoalizione(S); sbiadisci(S);
   if (gov) { S.statistiche.mesiGoverno++; if (S.mese - S.governo.dal > 1) { muoviOpposizione(S); contromosse(S); versoLeUrne(S); } } else { if (nelGoverno(S)) S.statistiche.mesiAlleato = (S.statistiche.mesiAlleato ?? 0) + 1; governoAltrui(S); attaccaTe(S); } muoviContro(S);

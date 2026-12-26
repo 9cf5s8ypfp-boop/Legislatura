@@ -224,6 +224,8 @@ export interface Iter { /** già nel conto delle leggi presentate */ contata?: b
   ostacoli: number;
   voti?: { camera?: Voto; senato?: Voto };
   abroga?: boolean;
+  /** miliardi del margine dell'anno tenuti da parte da quando è in Parlamento */
+  margine?: number;
 }
 export interface Emendamento {
   partito: string;
@@ -262,8 +264,16 @@ export interface InVigore {
   mancanti: string[];
   /** mese in cui la Corte decide */
   corte?: number;
+  /** quota pagata dal margine, da 0 a 1, e miliardi presi */
+  quota?: number;
+  daMargine?: number;
+  /** quanto costa in più e quanto ci mette in più per gli uffici impreparati: 1 è il previsto */
+  rincaro?: number;
+  lentezza?: number;
   esenti: Gruppo[];
 }
+/** I miliardi nuovi di un anno, e chi li vuole. */
+export interface Margine { anno: number; gov: string; tot: number; usati: number; chieste: { id: string; chi: string; partito?: string; voce: Voce; mld: number; esito?: "si" | "no" }[] }
 export interface Memoria {
   /** effetto che svanisce nel tempo su un gruppo */
   g: Gruppo;
@@ -473,6 +483,7 @@ export interface Stato {
   coda: Momento[];
   fatti: Fatto[];
   usati: Record<string, number>;
+  margine?: Margine;
   /** i lavori ordinari del Parlamento in questa legislatura */
   lavori?: { righe: Lavoro[]; leggi: number; decreti: number; /** tutte quelle presentate, da chiunque */ proposte: number; leg: number };
   /** ultimo livello raccontato dai giornali */

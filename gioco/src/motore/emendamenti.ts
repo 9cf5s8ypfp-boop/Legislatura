@@ -5,12 +5,12 @@ import { GRUPPI, VOCI } from "../contenuti/paese";
 import { affinita } from "./elezioni";
 import { accordo, perche, vicinanza } from "./parlamento";
 import { caso, pescaPesata, tra } from "./caso";
-import { consigliaCopertura } from "./leggi";
+import { consigliaCopertura, conto } from "./leggi";
 import type { Copertura, Emendamento, Gruppo, Iter, Partito, Stato, Voce } from "./tipi";
 
 function proposta(S: Stato, p: Partito, it: Iter): (Emendamento & { forza: number }) | null {
   const L = LEGGI[it.legge]!, a = accordo(p, L, it);
-  if (it.copertura != "deficit" && L.costo > 0.4) {
+  if (it.copertura != "deficit" && conto(S, it).resto > 0.4) {
     const c = { tagli: 5, imposte: -4, patrimoni: -8, fondi: 0 }[it.copertura]; const v = vicinanza(p.pos, { e: c });
     if (it.copertura != "fondi" && v < -0.9) { const nuova: Copertura = p.pos.e < -2 ? "patrimoni" : p.pos.e > 2 ? "tagli" : "fondi"; if (nuova != it.copertura) return { partito: p.id, tipo: "copertura", copertura: nuova, forza: 1.6, testo: nuova == "patrimoni" ? "La paghino patrimoni e grandi profitti, non i servizi." : nuova == "tagli" ? "Niente tasse nuove: si taglino i ministeri." : "Si usino i fondi europei.", perche: perche(p, { e: c }, true) }; }
   }
