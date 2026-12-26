@@ -137,7 +137,7 @@ export const DESTRA = [
   L("aumentiliberi", "lavoro", 1, "Aumenti di stipendio quasi senza tasse", {
     cosa: "Imposta del cinque per cento sugli aumenti decisi dai rinnovi dei contratti, per tutti.",
     spiega: "La legge di bilancio per il 2026 ha introdotto un’imposta ridotta sugli aumenti, ma solo sotto una soglia di reddito. Allargarla mette soldi in busta paga subito e spinge a rinnovare i contratti scaduti. Non aiuta però chi ha un contratto fermo da anni, e due persone con lo stesso stipendio possono pagare tasse diverse.",
-    rischio: "Premia chi ha già un contratto forte.", assi: { e: 4, s: 1 }, costo: 3, mesi: 4, effetti: { salari: 6, industria: 1, giustizia: -1 }, gruppi: { ope: 5, imp: 5, ipr: 1, pre: -2, pen: -1 }, poteri: { sindacati: 2, imprese: 4 }, pre: [spread(150)] }),
+    rischio: "Premia chi ha già un contratto forte.", assi: { e: 4, s: 1 }, costo: 3.6, mesi: 6, effetti: { salari: 5, industria: 1, giustizia: -2 }, gruppi: { ope: 4, imp: 4, ipr: 1, pre: -3, pen: -2 }, poteri: { sindacati: 2, imprese: 4 }, pre: [spread(150)] }),
   L("aziendali", "lavoro", 2, "Lo stipendio si decide anche in azienda", {
     cosa: "I contratti aziendali possono cambiare orari e paga rispetto a quello nazionale.",
     spiega: "Nel 2011 un articolo scritto dal ministro Sacconi permise agli accordi aziendali di derogare a leggi e contratti nazionali. In Germania le aziende possono farlo dagli anni Novanta, con il consenso dei sindacati. Dove l’impresa va bene si guadagna di più; dove il sindacato è debole la deroga può andare verso il basso.",
