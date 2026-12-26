@@ -42,6 +42,10 @@ export const PROTAGONISTI: Protagonista[] = [
   { nome: "Matteo Salvini", partito: "le", profilo: "Autonomia, confini e pensioni. In rotta con Bruxelles." },
   { nome: "Roberto Vannacci", partito: "fn", profilo: "Fuori dai due poli, contro tutti. Per governare serve prima un alleato." },
   { nome: "Carlo Calenda", partito: "az", profilo: "Industria, energia e difesa europea. Il centro come ago della bilancia." },
+  { nome: "Maurizio Lupi", partito: "nm", profilo: "Famiglia, impresa e corpi intermedi. Il più piccolo di un Centrodestra affollato." },
+  { nome: "Cateno De Luca", partito: "sn", profilo: "Sindaci e Mezzogiorno, senza padroni a Roma. Quasi tutti i voti sono in Sicilia." },
+  { nome: "Giuliano Granato", partito: "pp", profilo: "Case del popolo, salari e pace. Fuori dal Parlamento, con tutto da costruire." },
+  { nome: "Marco Rizzo", partito: "dp", profilo: "Contro Nato e Unione europea. Nessun seggio, pochi alleati possibili." },
 ];
 
 /** Le Camere uscenti, com'erano a dicembre 2026. I pochi seggi delle liste locali non sono contati. */

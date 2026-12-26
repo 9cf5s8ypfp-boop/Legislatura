@@ -1,4 +1,5 @@
 /* La partita: come comincia, come si salva, che cosa si fa in un turno. Lo stato è un solo oggetto, senza niente di nascosto. */
+import { FONDABILI, GUIDE_FINTE } from "../contenuti/fondabili";
 import { PARTITI, USCENTI } from "../contenuti/partiti";
 import { IDEE } from "../contenuti/idee";
 import { CORRENTI, ENTRATE, GRUPPI, POTERI, SPESE, TENSIONI, VOCI } from "../contenuti/paese";
@@ -9,6 +10,7 @@ import { intenzioni } from "./elezioni";
 import { metaGruppo } from "./giudizio";
 import { iniziali } from "./mondo";
 import { consenso, distanza } from "./parlamento";
+import { pulisciNome } from "./movimento";
 import { camereSciolte, formaSquadra, media } from "./politica";
 import { iniziaFazioni } from "./fazioni";
 import { esteroIniziale } from "./estere";
@@ -29,10 +31,17 @@ const mappa = <K extends string, V>(o: Record<K, unknown>, f: (k: K) => V) => Ob
 export const INIZIO = -8;
 /** Che cosa è cambiato nella vita delle persone sotto il governo uscente: è la materia della campagna. Stime di gioco. */
 const EREDITA: Partial<Record<Voce, number>> = { sanita: -4, salari: -3, casa: -3, fiducia: -2, industria: -3, giovani: -2, sicurezza: -1, migranti: 2, difesa: 3, energia: 2, sud: 2 };
-export interface Avvio { partito: string; seme?: number; obiettivi: Obiettivo["voce"][] }
+/** Il partito inventato da chi gioca: nome, guida e colore suoi, idee scelte tra le famiglie politiche. */
+export interface Fondazione { idee: string; nome: string; leader: string; colore: string }
+export const TUO = "tuo";
+export const PARTENZA_TUO = 1.2;
+export interface Avvio { partito: string; fonda?: Fondazione; seme?: number; obiettivi: Obiettivo["voce"][] }
 /** Si comincia dalle elezioni anticipate: Camere sciolte, il governo uscente ancora in carica, tutto da decidere. */
 export function nuovaPartita(a: Avvio): Stato {
   const partiti = Object.fromEntries(PARTITI.map((p): [string, Partito] => { const { radici: _, ...idea } = IDEE[p.id]!; return [p.id, { id: p.id, nome: p.nome, sigla: p.sigla, colore: p.colore, pos: { ...p.pos }, polo: p.polo, antisistema: !!p.antisistema, temi: p.temi, aree: p.aree, idea: structuredClone(idea), leader: EREDI[p.id]?.[0] ?? p.nome, spinta: 0, unita: p.id == "pd" || p.id == "le" ? 58 : 68, fiducia: 50, camera: USCENTI.camera[p.id] ?? 0, senato: USCENTI.senato[p.id] ?? 0, base: p.sondaggio, nato: -99 }]; }));
+  const f = a.fonda && FONDABILI.find((x) => x.id == a.fonda!.idee);
+  if (a.fonda && f) { const nome = pulisciNome(a.fonda.nome) || f.nome, usate = new Set(PARTITI.map((p) => p.sigla)); let sigla = nome.split(" ").filter((w) => w.length > 2).map((w) => w[0]!.toUpperCase()).join("").slice(0, 3); if (sigla.length < 2 || usate.has(sigla)) sigla = nome.replace(/ /g, "").slice(0, 4);
+    partiti[TUO] = { id: TUO, nome, sigla, colore: a.fonda.colore || f.colore, pos: { ...f.pos }, polo: null, antisistema: f.anti, temi: [...f.temi], aree: f.id == "civico" ? [0.6, 0.7, 1.7] : [1, 1, 1], idea: structuredClone({ corrente: f.corrente, vuole: f.vuole, mai: f.mai, maiCon: f.maiCon, ala: f.ala, vive: f.vive }), leader: pulisciNome(a.fonda.leader) || GUIDE_FINTE[0]!, spinta: 0, unita: 74, fiducia: 50, camera: 0, senato: 0, base: PARTENZA_TUO, nato: INIZIO }; a = { ...a, partito: TUO }; }
   const io = partiti[a.partito]!, ps = ["fdi", "le", "fi", "nm"];
   for (const p of Object.values(partiti)) if (p != io) p.fiducia = tra(68 - distanza(p.pos, io.pos) * 5 + (p.polo && p.polo == io.polo ? 10 : -8), 8, 76);
   const S: Stato = {
@@ -49,7 +58,7 @@ export function nuovaPartita(a: Avvio): Stato {
   for (const g in GRUPPI) S.giudizio[g as Gruppo] = metaGruppo(S, g as Gruppo);
   const scarto = 44 - consenso(S); for (const g in GRUPPI) S.giudizio[g as Gruppo] += scarto;
   /* i pesi di partenza si regolano finché i sondaggi calcolati coincidono con quelli veri di dicembre 2026 */
-  for (let i = 0; i < 40; i++) { const q = intenzioni(S); for (const p of PARTITI) partiti[p.id]!.base *= (p.sondaggio / q[p.id]!) ** 0.8; }
+  for (let i = 0; i < 40; i++) { const q = intenzioni(S); for (const p of [...PARTITI, ...(partiti[TUO] ? [{ id: TUO, sondaggio: PARTENZA_TUO }] : [])]) partiti[p.id]!.base *= (p.sondaggio / q[p.id]!) ** 0.8; }
   S.estero = esteroIniziale(S); S.ordine = ordineIniziale(S); iniziaFazioni(S); formaSquadra(S); S.obiettivi = a.obiettivi.slice(0, 6).map((voce) => ({ voce, da: valoreObiettivo(S, voce) })); media(S, ps); caso(S);
   return S;
 }

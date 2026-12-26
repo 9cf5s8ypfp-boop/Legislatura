@@ -24,7 +24,7 @@ export function causeGruppo(S: Stato, g: Gruppo): Causa[] {
   metti("Spesa e tasse", tra(sb * 1.3, -15, 9), sb > 0 ? "riceve più di prima" : "riceve meno o paga di più");
   for (const x of legamiVerso(S, g)) metti(NODI[x.da].nome, scarto(S, x.da) * x.forza * vivo(S, x), x.perche, x.da);
   if (!S.governo.tecnico) metti("Idee del governo", tra(4.6 + affinita(media(S, S.governo.partiti), G.pos) * 8.5, -7, 5), "quanto si riconosce in chi governa");
-  metti("Usura del potere", -Math.min(16, (S.mese - S.potere) * 0.084 + Math.max(0, S.mese - S.potere - 62) * 0.025), S.mese - S.potere > 62 ? "dopo un mandato intero cresce la voglia di cambiare" : "ogni governo delude una parte di chi l’ha votato");
+  metti("Usura del potere", -Math.min(16, (S.mese - S.potere) * 0.096 + Math.max(0, S.mese - S.potere - 62) * 0.025), S.mese - S.potere > 62 ? "dopo un mandato intero cresce la voglia di cambiare" : "ogni governo delude una parte di chi l’ha votato");
   for (const x of giudizioLinee(S, g)) metti(x.nome, x.v, x.perche);
   if (eta < 9) metti("Luna di miele", (9 - eta) * 0.8, "i governi nuovi hanno credito");
   /* da chi parte da un partito piccolo ci si aspettava poco: per un po' il giudizio è più paziente */
@@ -34,7 +34,8 @@ export function causeGruppo(S: Stato, g: Gruppo): Causa[] {
   return l.sort((a, b) => Math.abs(b.v) - Math.abs(a.v));
 }
 /** Più il giudizio è già alto, più è difficile salire ancora. */
-export const metaGruppo = (S: Stato, g: Gruppo) => { const t = causeGruppo(S, g).reduce((a, x) => a + x.v, 0); return tra(46 + (t > 0 ? 24 * Math.tanh(t / 24) : 36 * Math.tanh(t / 36)), 6, 86); };
+/* chi si aspettava il peggio nota i miglioramenti: sotto quota 43 i meriti di chi governa pesano di più */
+export const metaGruppo = (S: Stato, g: Gruppo) => { const q = causeGruppo(S, g), amp = S.ruolo == "governo" ? 1 + Math.min(0.5, Math.max(0, 43 - S.giudizio[g]) * 0.035) : 1, t = q.reduce((a, x) => a + x.v * (x.v > 0 && !/^(Partivi|Idee|Luna|La tua guida)/.test(x.nome) ? amp : 1), 0); return tra(46 + (t > 0 ? 24 * Math.tanh(t / 24) : 36 * Math.tanh(t / 36)), 6, 86); };
 export function muoviGiudizi(S: Stato) {
   const m = {} as Record<Gruppo, number>; for (const g in GRUPPI) m[g as Gruppo] = metaGruppo(S, g as Gruppo);
   for (const g in m) { const k = g as Gruppo; S.giudizio[k] = tra(S.giudizio[k] + (m[k] - S.giudizio[k]) * (m[k] < S.giudizio[k] ? 0.17 : 0.11) + campana(S) * 0.7, 4, 90); }

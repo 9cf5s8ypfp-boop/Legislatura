@@ -32,6 +32,8 @@ import type { Iter, Obiettivo, Stato, Voce } from "../src/motore/tipi";
 
 export type Stile = "nulla" | "caso" | "avventato" | "medio" | "attento" | "svolta";
 export const diario: Record<string, number> = {};
+/** Chi vuole crescere fuori dalle coalizioni dei grandi. */
+export const opzioni = { solitario: false };
 /** Quante volte ogni mossa dall'opposizione è stata giocata. */
 export const mosseFatte: Record<string, number> = {};
 /** Contatori delle grandi serie: categoria, voce, quante volte. */
@@ -80,7 +82,9 @@ export function mossa(S: Stato, st: Stile) {
     const cant = S.iter.find((i) => i.autore == "io" && i.fase == "cantiere"); if (cant && libero(S, st, cant.legge)) inAula(S, cant);
     if (sa && caso(S) < 0.08 && S.scadenza - S.mese > 10) { const L = Object.values(LEGGI).filter((x) => !x.sistema && !x.costituzionale && !x.svolta && !impedimento(S, x.id) && accordo(io, x, { forza: "piena", resto: 1 }) > 0.8).sort((a, b) => gradimento(b) - gradimento(a))[0]; if (L) { const it = nuovoIter(S, L.id); if (libero(S, st, L.id)) { S.iter.push(it); inAula(S, it); } } }
     const lib = (t: "leggi" | "urgenza" | "incontri" | "libera") => t == "libera" || restano(S, t) > 0 || (t == "urgenza" && restano(S, "leggi") > 0);
-    if (sa && !io.polo && S.scadenza - S.mese > 1) for (const p of Object.values(S.partiti)) { const a = azioniAlleato(S, p).find((x) => x.id == "aderisci"); if (!a || a.no?.startsWith("Le idee") || !restano(S, "incontri")) continue; agisciAlleato(S, p.id, a.no ? "vertice" : "aderisci"); break; }
+    /* chi se ne va da un altro partito trova la porta aperta; i piccoli vicini si uniscono */
+    if (sa && restano(S, "incontri") && caso(S) < 0.35) { const x = Object.values(S.partiti).flatMap((p) => mosseAlleato(S, p).filter((a) => !a.no && (a.id == "accolti" || a.id == "fondi" || (a.id == "coalizione" && !p.antisistema))).map((a) => ({ p, a }))).sort((a, b) => b.p.base - a.p.base)[0]; if (x) { trattaCon(S, x.p.id, x.a.id); mosseFatte[x.a.id] = (mosseFatte[x.a.id] ?? 0) + 1; } }
+    if (sa && !opzioni.solitario && !io.polo && S.scadenza - S.mese > 1) for (const p of Object.values(S.partiti)) { const a = azioniAlleato(S, p).find((x) => x.id == "aderisci"); if (!a || a.no?.startsWith("Le idee") || !restano(S, "incontri")) continue; agisciAlleato(S, p.id, a.no ? "vertice" : "aderisci"); break; }
     if (allOpposizione(S)) {
       const C = contro(S); if (sa || st == "caso") for (const [a] of MINISTERI) if (Object.keys(C.ombra).length < POSTI_OMBRA && !C.ombra[a]) { const c = candidatiOmbra(S, a); const x = sa ? c.filter((x) => x.adatto).sort((p, q) => bravura(q) - bravura(p))[0] : c[Math.floor(caso(S) * c.length)]; if (x) nominaOmbra(S, a, x.nome); }
       for (let giro = 0; giro < 4; giro++) {

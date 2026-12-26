@@ -9,6 +9,7 @@ import { campana, caso, somma, tra } from "./caso";
 import { accordo, distanza, vicinanza } from "./parlamento";
 import { agisciAlleato, azioniAlleato, cambiaLeader, candidatiMinistro, cediMinistero, fatto, nota, ricorda, type Azione } from "./politica";
 import { spingi } from "./rete";
+import { giocaMovimento, lasciaCoalizione, mosseMovimento } from "./movimento";
 import type { Asse, Assi, Coalizione, Gruppo, Partito, Stato, Voce } from "./tipi";
 
 const piena = { forza: "piena", resto: 1 } as const;
@@ -20,7 +21,12 @@ export function membri(S: Stato): Partito[] {
 }
 const alleati = (S: Stato) => membri(S).filter((p) => p.id != S.io.partito);
 /** Campo largo e Centrodestra sono i nomi di partenza; quello scelto da chi gioca li sostituisce ovunque. */
-export const nomeDelPolo = (S: Stato, polo?: string | null): string | undefined => (polo && polo == S.partiti[S.io.partito]?.polo && S.coalizione?.nome ? S.coalizione.nome : polo == "cl" ? "Campo largo" : polo == "cd" ? "Centrodestra" : undefined);
+export const nomeDelPolo = (S: Stato, polo?: string | null): string | undefined => (polo && polo == S.partiti[S.io.partito]?.polo && S.coalizione?.nome ? S.coalizione.nome : polo == "cl" ? "Campo largo" : polo == "cd" ? "Centrodestra" : poloNuovo(S, polo));
+/** Un polo nato durante la partita prende il nome dalle idee di chi lo forma, non da chi lo ha aperto. */
+const poloNuovo = (S: Stato, polo?: string | null): string | undefined => {
+  const l = polo && /^(polo|fronte):/.test(polo) ? Object.values(S.partiti).filter((p) => p.polo == polo) : []; if (l.length < 2) return; const t = somma(l.map((p) => p.base)), m = (k: Asse) => somma(l.map((p) => p.pos[k] * p.base)) / t, x = m("e") * 0.5 + m("s") * 0.5;
+  return x < -6 ? "Fronte della sinistra" : x < -2.5 ? "Alleanza progressista" : m("u") < -4 ? (x > 3 ? "Polo sovranista" : "Fronte popolare") : x > 4.5 ? "Polo conservatore" : "Polo di centro";
+};
 export const nomeCoalizione = (S: Stato) => S.coalizione?.nome || (alleati(S).length ? (nomeDelPolo(S, S.partiti[S.io.partito]!.polo) ?? "La tua coalizione") : S.partiti[S.io.partito]!.nome);
 
 /* ---------- Il nome ---------- */
@@ -95,7 +101,7 @@ export const eredeVicino = (S: Stato, p: Partito) => { const via = new Set(Objec
 const riesceLeader = (p: Partito) => tra(0.08 + (70 - p.unita) * 0.012 + (p.fiducia - 50) * 0.004 - Math.max(0, p.spinta) * 0.8, 0.04, 0.7);
 /** Tutto ciò che puoi fare con un alleato, con il prezzo davanti. */
 export function mosseAlleato(S: Stato, p: Partito): Azione[] {
-  const io = S.partiti[S.io.partito]!, gov = S.ruolo == "governo" && S.governo.partiti.includes(p.id), polo = !!io.polo && io.polo == p.polo, l = azioniAlleato(S, p), da = (k: string, n: number) => { const x = S.usati[k + ":" + p.id]; return x !== undefined && S.mese - x < n ? `Già fatto: serve aspettare ${n - (S.mese - x)} mesi` : undefined; };
+  const io = S.partiti[S.io.partito]!, gov = S.ruolo == "governo" && S.governo.partiti.includes(p.id), polo = !!io.polo && io.polo == p.polo, l = [...azioniAlleato(S, p), ...mosseMovimento(S, p)], da = (k: string, n: number) => { const x = S.usati[k + ":" + p.id]; return x !== undefined && S.mese - x < n ? `Già fatto: serve aspettare ${n - (S.mese - x)} mesi` : undefined; };
   if (gov) {
     const chi = Object.keys(S.ministri).length > 0 && Object.keys(S.ministri).some((a) => S.ministri[a as never] && (S.ministri[a as never] as { partito: string }).partito != p.id && candidatiMinistro(S, a as never).some((x) => x.partito == p.id));
     l.push({ id: "ministero", nome: "Offri un ministero", cosa: `Fiducia +15 e ${debiti(S, p.id).length ? "siete pari" : "ti deve un favore"}. Chi cede il posto se la prende con te.`, tipo: "incontri", no: da("ministero", 12) ?? (chi ? undefined : "Non ha nessuno da indicare") });
@@ -112,6 +118,7 @@ export function mosseAlleato(S: Stato, p: Partito): Azione[] {
 }
 export function trattaCon(S: Stato, id: string, az: string): string {
   const p = S.partiti[id]!, a = mosseAlleato(S, p).find((x) => x.id == az), io = S.partiti[S.io.partito]!; if (!a || a.no) return "";
+  if (["accolti", "soffia", "fondi"].includes(az)) return giocaMovimento(S, id, az); if (az == "lascia") return lasciaCoalizione(S);
   if (!["ministero", "compatto", "accogli", "avvicina", "leader"].includes(az)) return agisciAlleato(S, id, az);
   const itc = S.iter.find((i) => i.autore == "io" && i.fase != "cantiere"); if (a.tipo != "libera" && !usa(S, a.tipo, itc?.legge)) return ""; S.usati[az + ":" + id] = S.mese;
   if (az == "ministero") { aiuta(S, id, "un ministero in più"); return cediMinistero(S, id); }

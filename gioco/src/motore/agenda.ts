@@ -46,7 +46,7 @@ export function usa(S: Stato, t: Mossa, legge?: string): number {
   S.agenda.stanchi = tra(S.agenda.stanchi + 1, 0, 8); const io = S.partiti[S.io.partito]!; io.unita = tra(io.unita - 1.5, 20, 96); S.io.leadership = tra(S.io.leadership - 1, 3, 97);
   for (const p of soci(S)) p.fiducia = tra(p.fiducia - 2, 2, 98); if (t == "leggi") spingi(S, "uffici", -1.2); return 0.55;
 }
-export function nuovoMese(S: Stato) { const s = S.agenda.stanchi; S.agenda = { ...nuovaAgenda(), stanchi: s > 0.4 ? s - 0.4 : 0 }; }
+export function nuovoMese(S: Stato) { const s = S.agenda.stanchi, cala = S.agenda.extra ? 0.4 : 0.8; S.agenda = { ...nuovaAgenda(), stanchi: s > cala ? s - cala : 0 }; }
 /** Chi divide con te il governo o la coalizione. */
 export const soci = (S: Stato): Partito[] => { const io = S.partiti[S.io.partito]!; return Object.values(S.partiti).filter((p) => p != io && (S.ruolo == "governo" ? S.governo.partiti.includes(p.id) : (!!p.polo && p.polo == io.polo) || (socioMinore(S) && S.governo.partiti.includes(p.id)))); };
 

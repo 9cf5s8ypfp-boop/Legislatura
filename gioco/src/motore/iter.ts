@@ -26,6 +26,8 @@ export function prepara(S: Stato, it: Iter, chiave: string): boolean {
 }
 export function inAula(S: Stato, it: Iter): string {
   const r = usa(S, "leggi", it.legge); if (!r) return "Questo mese non hai più tempo"; if (r < 1) it.ostacoli++; it.fase = "commissione"; it.mesi = S.coalizione?.stile == "collegiale" && S.ruolo == "governo" ? -1 : 0; it.presentata = S.mese; if (!S.iter.includes(it)) S.iter.push(it);
+  /* senza eletti la legge arriva in Parlamento con le firme dei cittadini, articolo 71 della Costituzione: è lenta, ma fa conoscere chi la porta */
+  { const io = S.partiti[S.io.partito]!; if (S.ruolo != "governo" && !(io.camera + io.senato) && it.autore == "io") { S.usati.popolare = S.mese; it.mesi -= 2; const piace = gradimento(LEGGI[it.legge]!); if (S.contro) S.contro.voce = tra(S.contro.voce + 6 + Math.max(0, piace) * 3, 2, 96); io.spinta += tra(0.01 + piace * 0.01, 0, 0.035); fatto(S, "popolare", 7, { io: io.leader, p: io.nome, legge: LEGGI[it.legge]!.nome, n: 52 + Math.floor(caso(S) * 90) }); } }
   if (it.via == "decreto") {
     if (mancanti(S, it).some((m) => m.chiave == "urgenza")) { S.poteri.quirinale = tra(S.poteri.quirinale - 4, 3, 97); if (caso(S) < 0.6) { it.via = "ordinaria"; nota(S, `Il Quirinale rifiuta il decreto «${nomeIter(it)}».`); fatto(S, "decreto_no", 7, { legge: nomeIter(it), leader: S.presidente.nome, nodo: "quirinale" }); return "Il Presidente non firma: l’urgenza non c’è. La legge prosegue come disegno ordinario."; } }
     const v = entraInVigore(S, it, 0.35); subito(S, it, v.mancanti); it.fase = "camera"; it.mesi = -1; return "Il decreto è in vigore. Il Parlamento ha due mesi per convertirlo.";

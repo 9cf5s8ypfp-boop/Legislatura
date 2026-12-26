@@ -8,6 +8,7 @@ import { nuovoIter } from "./iter";
 import { consigliaCopertura, impedimento } from "./leggi";
 import { accordo } from "./parlamento";
 import { candidatiMinistro, cediMinistero, fatto, nota } from "./politica";
+import { personeDi } from "./volti";
 import type { Area, Partito, Patto, Stato } from "./tipi";
 
 export type Punto = "area" | "programma" | "rossa";
@@ -24,7 +25,7 @@ export function tavoli(S: Stato, partiti: string[]): Tavolo[] {
   return altri.map((p) => {
     const t: Tavolo = { p: p.id }, grande = p.camera >= 12;
     if (grande) {
-      const sue = MINISTERI.filter(([a]) => !prese.has(a) && (PERSONE[p.id] ?? []).some((x) => x.aree.includes(a)));
+      const sue = MINISTERI.filter(([a]) => !prese.has(a) && personeDi(p.id).some((x) => x.aree.includes(a)));
       t.area = (sue.find(([, , l]) => p.temi.some((k) => l.includes(VOCI[k].area))) ?? sue[0])?.[0]; if (t.area) prese.add(t.area);
     }
     /* la battaglia che gli sta a cuore, senza chiederti ciò che per te è impossibile se può farne a meno */

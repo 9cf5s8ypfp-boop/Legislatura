@@ -9,13 +9,15 @@ import { intenzioni } from "./elezioni";
 import { impedimento } from "./leggi";
 import { accordo } from "./parlamento";
 import { fatto, nota, scinde } from "./politica";
+import { personeDi } from "./volti";
 import type { Asse, Assi, Fazione, Legge, Momento, Partito, Posizione, Stato } from "./tipi";
 
 const piena = { forza: "piena", resto: 1 } as const;
 /** Chi guida una corrente: prima i nomi reali legati a quelle idee, poi altri del partito, alla fine nomi di fantasia. */
 export const nomeCapo = (S: Stato, corrente = "") => {
   const via = new Set([...(S.fazioni ?? []).map((f) => f.capo), ...Object.values(S.partiti).map((p) => p.leader)]), oggi = 2028 + S.mese / 12, buono = (n: string) => !via.has(n) && !S.usati["ex:" + n] && oggi - (NATI[n] ?? 1968) < 76;
-  const l = (GUIDE[corrente] ?? []).filter(buono); if (l[0]) return l[0]; const altri = (PERSONE[S.io.partito] ?? []).map((x) => x.nome).filter(buono); if (altri.length) return pesca(S, altri);
+  /* i nomi veri delle correnti valgono solo nei partiti veri */
+  const l = PERSONE[S.io.partito] ? (GUIDE[corrente] ?? []).filter(buono) : []; if (l[0]) return l[0]; const altri = personeDi(S.io.partito).map((x) => x.nome).filter(buono); if (altri.length) return pesca(S, altri);
   let n = ""; for (let i = 0; i < 20 && (!n || via.has(n)); i++) n = pesca(S, CAPI[0]) + " " + pesca(S, CAPI[1]); return n;
 };
 const nata = (S: Stato, [nome, peso, assi, cosa]: Seme): Fazione => ({ nome, capo: nomeCapo(S, nome), peso, base: peso, assi, cosa, umore: 48 + campana(S) * 6, posti: 0 });

@@ -7,7 +7,7 @@
   const G2 = $derived(([["alleati", "Alleati"], ["poteri", "Chi conta"], ["paesi", "Viaggi"], ["piazza", "Piazza"]] as const).filter(([k]) => k == "alleati" || l.some((x) => x.gruppo == k)));
 </script>
 <Foglio tema={COLORE_AGENDA} sopra={data(S.mese)} titolo={v == "incontri" ? "Chi vedi questo mese?" : v == "conti" ? "Con chi sei in debito?" : "Che cosa affidi ai ministri?"} {chiudi}>
-  {#snippet scena()}{#if v == "ministri"}<Quadro tipo="tavolo" />{:else}<Emiciclo {S} evidenzia={S.governo.partiti} />{/if}{#if S.agenda.stanchi > 0.4}<p class="poco stanchi"><b>Stai strafacendo.</b> Uffici in affanno per {num(Math.ceil(S.agenda.stanchi / 0.4))} mesi, se non aggiungi altro.</p>{/if}{/snippet}
+  {#snippet scena()}{#if v == "ministri"}<Quadro tipo="tavolo" />{:else}<Emiciclo {S} evidenzia={S.governo.partiti} />{/if}{#if S.agenda.stanchi > 0.4}<p class="poco stanchi"><b>Stai strafacendo.</b> Uffici in affanno per {num(Math.ceil(S.agenda.stanchi / 0.8))} mesi, se non aggiungi altro.</p>{/if}{/snippet}
   <div class="seg"><button aria-pressed={v == "incontri"} onclick={() => (v = "incontri")}>Incontri</button><button aria-pressed={v == "conti"} onclick={() => (v = "conti")}>Favori{D.length + C.length ? ` ${D.length + C.length}` : ""}</button>{#if gov}<button aria-pressed={v == "ministri"} onclick={() => (v = "ministri")}>Ministri</button>{/if}</div>
   {#if v == "incontri"}
     {#if fuori}<p class="scheda avviso poco"><b class="att">L’incontro del mese l’hai già usato.</b> Puoi farne un altro, ma riesce a metà, gli alleati perdono 2 di fiducia e gli uffici si stancano.</p>{:else if !quale(S, "incontri")}<p class="scheda avviso poco"><b class="att">Agenda piena.</b> Hai già fatto {TROPPE} cose in più del previsto: il resto al mese prossimo.</p>{/if}
