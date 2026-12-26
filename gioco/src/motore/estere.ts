@@ -163,7 +163,8 @@ export function muoviEstere(S: Stato) {
     if (U.mezzo && S.mese >= U.mezzo[0] && (S.mese - U.mezzo[0]) % U.ogni == 0 && come != "finto") {
       const g = E.gov[0]!, v = E.v[g]! + campana(S) * 1.5; E.pieno = id == "usa" ? v > 51.5 : v + (S.mese - L.dal < 6 ? 5 : 0) > 33; fatto(S, E.pieno ? "urne_mezzo_si" : "urne_mezzo_no", id == "usa" ? 7 : 6, { paese: PAESI[id]!.nome, leader: L.nome, camera: U.mezzo[1], nodo: id == "usa" ? "usa" : "vicini" });
     }
-    if (S.mese - L.dal < 6 || E.eletto) continue;
+    /* chi ha appena vinto, anche se era già al governo, ha un po' di tempo davanti */
+    if (S.mese - L.dal < 12 || S.mese - (E.ultimo?.mese ?? -99) < 12 || E.eletto) continue;
     if (["proporzionale", "collegi"].includes(U.sistema) && come != "finto" && manca > 6) {
       const largo = Math.max(...E.gov.map((s) => U.forze[s]!.or)) - Math.min(...E.gov.map((s) => U.forze[s]!.or)), g = E.gov[0]!, avanti = E.v[g]! - Math.max(...Object.keys(E.v).filter((s) => s != g).map((s) => E.v[s]!)), p = (U.fragile ?? 0.001) * (E.pieno ? 1 : 2) * (1 + largo / 9);
       if (caso(S) < p) { E.crisi = true; E.prossimo = S.mese + 3; fatto(S, "urne_crisi", IN_DIRETTA.includes(id) ? 6 : 4, { paese: PAESI[id]!.nome, leader: L.nome, nodo: "vicini" }); continue; }

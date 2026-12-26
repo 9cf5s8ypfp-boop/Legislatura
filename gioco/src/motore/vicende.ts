@@ -64,7 +64,7 @@ export function applica(S: Stato, e: Effetto, perche: string) {
 export function rispondi(S: Stato, id: string, i: number): { ok: boolean; esito: string } {
   const V = vicendaDi(S, id), c = V.scelte[i]!, ok = !c.prova || vera(S, c.prova), r = ok ? c : c.male!;
   applica(S, r.eff, V.titolo); if (V.storia) (S.scelte ??= {})[id] = { nome: c.nome, mese: S.mese, seme: semeDi(S, V) }; if (V.dopo && S.scelte?.[V.dopo]) S.scelte[id]!.seme = S.scelte[V.dopo]!.seme; S.viste[id] = S.mese; if (ok && c.poi) S.arrivi.push({ id: c.poi[0], mese: S.mese + c.poi[1] });
-  if (c.speciale) speciale(S, c.speciale, ok, i, r.esito); nota(S, `${V.titolo}: ${c.nome.toLowerCase()}.`); return { ok, esito: r.esito };
+  if (c.speciale) speciale(S, c.speciale, ok, i, r.esito); nota(S, `${V.titolo}: ${c.nome[0]!.toLowerCase() + c.nome.slice(1)}.`); return { ok, esito: r.esito };
 }
 function speciale(S: Stato, k: string, ok: boolean, i: number, esito: string) {
   if (k.startsWith("ordine:")) { const [, g, n] = k.split(":"); for (const x of g == "tutto" ? Object.keys(GARANZIE) : [g!]) spingiOrdine(S, x as keyof typeof GARANZIE, +n!); return; }
