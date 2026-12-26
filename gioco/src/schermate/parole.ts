@@ -10,7 +10,7 @@ export const cento = (p: number) => Math.round(Math.max(0.01, Math.min(0.99, p))
 export function ostacolo(S: Stato, it: Iter): string {
   const m = mancanti(S, it)[0]; if (!m) return ""; const k = m.chiave;
   if (k == "soldi") return `mancano ${(m.serve - m.vale).toFixed(1).replace(".", ",")} miliardi`;
-  if (k.startsWith("potere:")) return `${POTERI[k.slice(7) as Potere].nome.toLowerCase()} contro`;
+  if (k.startsWith("potere:")) return k == "potere:bruxelles" ? "Bruxelles contro" : `${POTERI[k.slice(7) as Potere].nome.toLowerCase()} contro`;
   if (k.startsWith("voce:")) return `basi deboli: ${VOCI[k.slice(5) as Voce].nome.toLowerCase()}`;
   if (k.startsWith("legge:")) return `prima serve «${LEGGI[k.slice(6)]?.nome ?? "un’altra legge"}»`;
   return ({ uffici: "uffici impreparati", paese: "il Paese non è convinto", spread: "mercati nervosi", clima: "il Paese non è pronto", urgenza: "l’urgenza non si vede" } as Record<string, string>)[k] ?? "";

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { nomeQuesito } from "../../motore/quesito";
   /* Tutto ciò che riguarda il mese e non sta nelle tre schede: agenda, favori, obiettivi, rivali, diario. */
   import { VOCI } from "../../contenuti/paese"; import { LEGGI } from "../../contenuti/leggi"; import { capo, puntoDebole } from "../../motore/opposizione"; import { camereSciolte, giocaMossa, mosse } from "../../motore/politica"; import { affanno, leggiAnno, RITMO } from "../../motore/fatica"; import { progresso } from "../../motore/tempo"; import { crediti, debiti, nomeChi, nomiMosse, quale, restano } from "../../motore/agenda"; import { data } from "../../motore/partita"; import { nelGoverno } from "../../motore/ruolo";
   import { apri, chiudi, comincia, fai, num, stato, vai } from "../gioco.svelte"; import { coperto, daDecidere, doveMuoversi } from "../scelte"; import { conCosa } from "../parole"; import Foglio from "../parti/Foglio.svelte"; import Guida from "../parti/Guida.svelte";
@@ -19,7 +20,7 @@
   {#if S.legislatura > 19 && !urne}<div class="spazio"><Guida /></div>{/if}
   {#if S.obiettivi.length && !(urne && S.legislatura <= 19)}<h2>I tuoi obiettivi</h2><div class="scheda pila">{#each S.obiettivi as o}{@const p = progresso(S, o)}<div><div class="riga poco"><span class="cresce">{o.voce in VOCI ? VOCI[o.voce as keyof typeof VOCI].nome : o.voce == "debito" ? "Debito pubblico" : o.voce == "lavoro" ? "Disoccupazione" : "Crescita"}</span><b class="num {p < 0 ? 'no' : p > 50 ? 'si' : ''}">{p < 0 ? "peggiora" : p + "%"}</b></div><div class="barra"><i style:width="{Math.max(0, p)}%"></i></div></div>{/each}</div>{/if}
   {#if rivale && !urne}<h2>Chi ti sta di fronte</h2><button class="scheda" onclick={() => apri({ t: "partito", id: rivale.id })}><span class="riga"><b class="cresce">{rivale.leader}</b><span class="lato">compatti {num(S.fronte)}</span></span><p class="poco muto">Colpiranno dove sei più debole: {VOCI[puntoDebole(S)].nome.toLowerCase()}.</p></button>{/if}
-  {#if S.firme}<p class="poco att spazio">Firme contro «{LEGGI[S.firme.legge]!.nome}»: {num(S.firme.punti)}%</p>{/if}
+  {#if S.firme}<button class="testo-b spazio" onclick={() => apri({ t: "quesito" })}>Referendum su «{nomeQuesito(S.firme)}»</button>{/if}
   {#if S.diario.length && !coperto(S)}<h2>Diario</h2><ul class="poco">{#each S.diario.slice(0, 8) as d}<li><span class="muto">{data(d.m)}.</span> {d.t}</li>{/each}</ul>{/if}
 </Foglio>
 <style> small { display: block; font-size: 15.5px; line-height: 1.22; } b { line-height: 1.2; font-size: 17px; } .lato { font-weight: 650; font-size: 15px; white-space: nowrap; } h2 { margin: 18px 0 8px; } h2:first-child { margin-top: 0; } .spazio { margin-top: 10px; } ul { list-style: none; padding: 0; display: grid; gap: 6px; } </style>

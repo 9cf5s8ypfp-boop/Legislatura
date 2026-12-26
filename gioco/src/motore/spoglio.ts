@@ -94,7 +94,7 @@ export function spiega(S: Stato, r: Risultato): Spiegazione {
 export interface PassoRef { ora: string; scrutinate: number; affluenza: number; si: number; regioni: Record<string, { f: number; si: number; aff: number }>; notizie: string[] }
 type Ref = Extract<Momento, { t: "referendum" }>;
 export function nottataReferendum(S: Stato, m: Ref): PassoRef[] {
-  const D = dado(S, 3), L = LEGGI[m.legge]!, verso = tra(((L.assi.e ?? 0) + (L.assi.s ?? 0)) / 8, -1, 1) * (m.tipo == "costituzionale" ? 1 : -1), tot = somma(REGIONI.map((r) => r.elettori)), soglia = m.tipo == "abrogativo" ? (m.soglia ?? 50) : 0, out: PassoRef[] = [];
+  const D = dado(S, 3), L = LEGGI[m.legge]!, verso = tra(((L.assi.e ?? 0) + (L.assi.s ?? 0)) / 8, -1, 1) * (m.tipo == "costituzionale" || m.reale ? 1 : -1), tot = somma(REGIONI.map((r) => r.elettori)), soglia = m.tipo == "abrogativo" ? (m.soglia ?? 50) : 0, out: PassoRef[] = [];
   const aff0 = REGIONI.map((r) => [1.09, 1.05, 0.88][r.area]! * Math.exp(campana(D) * 0.03)), ka = m.affluenza / (somma(aff0.map((a, i) => a * REGIONI[i]!.elettori)) / tot), aff = aff0.map((a) => a * ka), peso = REGIONI.map((r, i) => r.elettori * aff[i]!), tp = somma(peso);
   const grezzi = REGIONI.map((r) => r.destra * verso * 1.6 + campana(D) * 0.06), sig = (x: number) => 100 / (1 + Math.exp(-x)); let lo = -8, hi = 8; for (let i = 0; i < 50; i++) { const c = (lo + hi) / 2; if (somma(grezzi.map((g, j) => sig(g + c) * peso[j]!)) / tp < m.si) lo = c; else hi = c; }
   const si = grezzi.map((g) => sig(g + lo)), notte = campana(D) * 3, devia = REGIONI.map(() => campana(D) * 3 + notte);

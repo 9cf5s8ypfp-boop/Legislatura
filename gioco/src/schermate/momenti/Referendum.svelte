@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { Momento } from "../../motore/tipi"; import { LEGGI } from "../../contenuti/leggi"; import { REGIONI } from "../../contenuti/regioni"; import { nottataReferendum } from "../../motore/spoglio"; import { num, stato } from "../gioco.svelte";
-  import { COLORI } from "../temi"; import Foglio from "../parti/Foglio.svelte"; import Mappa from "../parti/Mappa.svelte"; import Comandi from "../parti/Comandi.svelte"; import { regia } from "../parti/regia.svelte"; import { untrack } from "svelte";
+  import type { Momento } from "../../motore/tipi"; import { REGIONI } from "../../contenuti/regioni"; import { nottataReferendum } from "../../motore/spoglio"; import { num, stato } from "../gioco.svelte";
+  import { COLORI } from "../temi"; import { nomeQuesito } from "../../motore/quesito"; import Foglio from "../parti/Foglio.svelte"; import Mappa from "../parti/Mappa.svelte"; import Comandi from "../parti/Comandi.svelte"; import { regia } from "../parti/regia.svelte"; import { untrack } from "svelte";
   let { m }: { m: Extract<Momento, { t: "referendum" }> } = $props(); const S = untrack(stato), M = untrack(() => m), passi = nottataReferendum(S, M), R = regia(passi.length, 800), soglia = M.tipo == "abrogativo" ? (M.soglia ?? 50) : 0; let scelta = $state("");
   const p = $derived(passi[R.i]!), conta = $derived(p.scrutinate > 0), colori = $derived(Object.fromEntries(Object.entries(p.regioni).map(([k, x]) => [k, conta ? { c: x.si > 50 ? "var(--bene)" : "var(--male)", o: Math.abs(x.si - 50) < 1.5 ? 0.35 : x.f < 0.6 ? 0.55 : 0.9 } : { c: "var(--forse)", o: Math.max(0.12, Math.min(1, x.aff / 75)) }])));
   const notizie = $derived(passi.slice(0, R.i + 1).flatMap((x) => x.notizie.map((t) => ({ ora: x.ora, t }))).reverse()), reg = $derived(REGIONI.find((x) => x.id == scelta)), inR = $derived(scelta ? p.regioni[scelta] : undefined);
@@ -8,7 +8,7 @@
 </script>
 <Foglio tema={COLORI.voto} sopra="Referendum" solo titolo={M.tipo == "costituzionale" ? "Referendum costituzionale" : "Referendum per cancellare una legge"}>
   {#snippet scena()}<Mappa {colori} bind:scelta />{/snippet}
-  <p class="muto">{LEGGI[M.legge]!.nome}</p><div class="riga capo"><b class="ora num">{p.ora}</b><span class="cresce poco">{conta ? (R.fine ? "Scrutinio finito" : `Sezioni scrutinate ${num(p.scrutinate)}%`) : "Si vota ancora"}</span></div>
+  <p class="muto">{nomeQuesito(M)}</p><div class="riga capo"><b class="ora num">{p.ora}</b><span class="cresce poco">{conta ? (R.fine ? "Scrutinio finito" : `Sezioni scrutinate ${num(p.scrutinate)}%`) : "Si vota ancora"}</span></div>
   <div class="riga poco"><span class="cresce">Affluenza{soglia ? `, serve più del ${soglia}%` : ", qui il quorum non serve"}</span><b class="num">{num(p.affluenza, 1)}%</b></div><div class="pista"><i style:width="{p.affluenza}%" style:background="var(--forse)"></i>{#if soglia}<s style:left="{soglia}%"></s>{/if}</div>
   {#if conta}<div class="riga siono"><b class="si num">Sì {num(p.si, 1)}%</b><span class="cresce"></span><b class="no num">{num(100 - p.si, 1)}% No</b></div><div class="pista"><i style:width="{p.si}%" style:background="var(--bene)"></i><i class="de" style:width="{100 - p.si}%"></i><s style:left="50%"></s></div>{/if}
   {#if R.fine}<p class="frase">{esito}</p>{/if}

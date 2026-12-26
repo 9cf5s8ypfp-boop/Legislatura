@@ -397,6 +397,11 @@ export interface Favore { chi: string; verso: 1 | -1; dal: number; per: string; 
 /** Come ti muovi in aula su una legge del governo. */
 export type Linea = "ostruzionismo" | "emendamento" | "contrario" | "astensione" | "accordo";
 /** Il lavoro dall'opposizione: quanto ti sentono, quanto ti credono, la squadra ombra, le crepe di chi governa. */
+export type TonoQuesito = "merito" | "governo" | "porta" | "si" | "no" | "casa" | "libero";
+/** Un referendum per cancellare una legge, dalle prime firme al voto. */
+export interface Quesito { legge: string; /** una legge vera trovata in vigore: `legge` è la scheda che la cancella */ reale?: boolean; /** 100 sono le 500 mila firme */ punti: number; di: string; aiuti?: string[]; dal?: number; /** firme di un mese */ passo?: number; fase?: "firme" | "corte" | "campagna"; corte?: number; voto?: number; tono?: TonoQuesito }
+/** Quanto conta chi sta fuori dal governo, e quanto è rimasto fedele a sé stesso. */
+export interface Peso { /** 0 ha ceduto su tutto, 100 non ha ceduto su niente */ puro: number; /** partito con cui divide il gruppo parlamentare */ gruppo?: string; /** vota la fiducia senza ministri */ appoggio?: { dal: number; /** ultima richiesta ottenuta */ ultima: number } }
 export interface Contro { voce: number; credito: number; ombra: Partial<Record<Area, Ministro>>; crepe: Record<string, number>; linee: Record<string, { l: Linea; dal: number; mio?: boolean; patto?: boolean }>; ragioni: { titolo: string; cosa: string; nodo: Nodo; v: number; mese: number }[]; vetrina?: { reg: string; k: Voce; dal: number; fino: number; p: number }; inchiesta?: { k: Voce; fino: number }; primarie?: { leg: number; vinte: boolean; chi: string }; comune?: number }
 
 export type Momento =
@@ -429,7 +434,8 @@ export type Momento =
   | { t: "racconto"; c: Capitolo }
   | { t: "spoglio"; conte: Conta[]; esito: string }
   | { t: "urne"; r: EsitoEstero }
-  | { t: "referendum"; legge: string; tipo: "costituzionale" | "abrogativo"; si: number; affluenza: number; passa: boolean; soglia?: number };
+  | { t: "quesito"; legge: string; reale?: boolean; di: string }
+  | { t: "referendum"; legge: string; reale?: boolean; tipo: "costituzionale" | "abrogativo"; si: number; affluenza: number; passa: boolean; soglia?: number };
 
 /** Una riga dei lavori ordinari: un decreto, un trattato, la proposta di un partito. */
 export interface Lavoro { m: number; t: string; tipo: "decreto" | "ratifica" | "proposta"; si: boolean; k?: Voce; p?: string }
@@ -495,7 +501,8 @@ export interface Stato {
   campagna: { tema?: Voce; tono?: string; alleati: string[]; punti: number; luoghi?: string[] } | null;
   /** promesse fatte dall'opposizione */
   programma: string[];
-  firme: { legge: string; punti: number; di: string } | null;
+  firme: Quesito | null;
+  peso?: Peso;
   /** Compattezza di chi sta di fronte a te, 0-100: cresce quando sbagli. */
   fronte: number;
   /** Da quando governa la stessa area politica: rivincere le elezioni non cancella la stanchezza degli elettori. */

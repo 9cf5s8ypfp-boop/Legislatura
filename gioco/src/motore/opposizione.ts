@@ -53,7 +53,7 @@ export function muoviOpposizione(S: Stato) {
       accoda(S, contaFiducia(S, c.id, no));
       if (no < 200) { S.io.leadership -= 14; cade(S, `La mozione di sfiducia di ${c.nome} è passata: ${rib} deputati della maggioranza hanno votato contro di te.`); }
       else { S.fronte -= 8; for (const g in GRUPPI) ricorda(S, g as Gruppo, rib > 6 ? -1 : 0.8, "Il voto di sfiducia"); fatto(S, "sfiducia_opp", 7, { p: c.nome, leader: c.leader, no, rib }); } break; }
-    case "firme": S.firme = { legge: impop!.v.legge, punti: 20, di: c.id }; fatto(S, "firme_opp", 7, { p: c.nome, legge: LEGGI[impop!.v.legge]!.nome }); nota(S, `${c.nome} raccoglie firme contro «${LEGGI[impop!.v.legge]!.nome}».`); break;
+    case "firme": S.firme = { legge: impop!.v.legge, punti: 30, di: c.id, dal: S.mese }; fatto(S, "firme_opp", 7, { p: c.nome, legge: LEGGI[impop!.v.legge]!.nome }); nota(S, `${c.nome} raccoglie firme contro «${LEGGI[impop!.v.legge]!.nome}».`); break;
     case "asse": { const x = poteri[Math.floor(caso(S) * poteri.length)]!; cresce(c, 0.016 * (x.forza / 60)); S.poteri[x.k] = tra(S.poteri[x.k] - 3, 3, 97); fatto(S, "asse", 6, { p: c.nome, leader: c.leader, potere: POTERI[x.k].nome.toLowerCase() }); break; }
     case "controproposta": { const l = c.idea.vuole.map((i) => LEGGI[i]).filter((L) => L && !S.vigore.some((v) => v.legge == L.id)); const L = l[Math.floor(caso(S) * l.length)]; if (L) { cresce(c, 0.01 * f); fatto(S, "controproposta", 4, { p: c.nome, leader: c.leader, legge: L.nome }); } break; }
   }

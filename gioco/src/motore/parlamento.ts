@@ -52,6 +52,7 @@ export function favore(S: Stato, p: Partito, it: Iter, mn = mancanti(S, it), ct 
   else if (it.autore == "governo" && p.id == S.io.partito && S.contro?.linee[it.legge]) { const l = S.contro.linee[it.legge]!.l; m.push({ testo: l == "accordo" ? "Hai scelto di votarla" : l == "astensione" ? "Hai scelto l’astensione" : "Hai scelto di votare contro", v: l == "accordo" ? 8 : -8 }); }
   else if (dentro && it.autore == "governo" && S.ruolo != "governo") m.push({ testo: crepa(S, p.id) > 45 ? "È nella maggioranza, ma controvoglia" : "È nella maggioranza", v: 1.15 - (crepa(S, p.id) - 25) * 0.035 });
   else if (dentro) m.push({ testo: "È nella maggioranza", v: 0.55 + (p.fiducia - 50) * 0.04 });
+  else if (it.autore == "governo" && p.id == S.io.partito && S.peso?.appoggio) m.push({ testo: "Sostiene il governo da fuori", v: 0.9 });
   else m.push({ testo: "È all’opposizione", v: -3.3 - (S.correnti.polar - 57) * 0.03 - (S.fronte - 50) * 0.012 });
   /* a sinistra le stesse rotture si presentano in nome del popolo: chi crede nell'uguaglianza ci mette più tempo a riconoscerle */
   const popolo = !!L.svolta && !it.abroga && S.partiti[autore]!.pos.e < -6 && p.pos.e < -2 ? 0.25 : 1, idea = accordo(p, L, it) * popolo, mai = p.idea.mai.includes(L.id) && !it.abroga;
@@ -140,4 +141,6 @@ export function vota(S: Stato, it: Iter, ramo: "camera" | "senato"): Voto {
 }
 /** Seggi della maggioranza. */
 export const seggi = (S: Stato, ps: string[], ramo: "camera" | "senato") => somma(ps.map((p) => S.partiti[p]?.[ramo] ?? 0));
-export const haMaggioranza = (S: Stato, ps = S.governo.partiti) => seggi(S, ps, "camera") >= 201 && seggi(S, ps, "senato") >= 101;
+/** Chi vota la fiducia: i partiti di governo, più chi li sostiene da fuori. */
+export const sostengono = (S: Stato) => (S.peso?.appoggio && !S.governo.partiti.includes(S.io.partito) ? [...S.governo.partiti, S.io.partito] : S.governo.partiti);
+export const haMaggioranza = (S: Stato, ps = sostengono(S)) => seggi(S, ps, "camera") >= 201 && seggi(S, ps, "senato") >= 101;
