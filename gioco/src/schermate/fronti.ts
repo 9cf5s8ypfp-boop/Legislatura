@@ -1,5 +1,5 @@
 /* I fronti dell'opposizione: come si chiamano, di che colore sono, che cosa dicono in una riga. */
-import type { Linea, Stato } from "../motore/tipi"; import { VOCI } from "../contenuti/paese"; import { REGIONI } from "../contenuti/regioni"; import { alleatiLoro, contro, crepa, leggiLoro, lineaSu, punto, regioniMie, votiSfiducia, type Fronte } from "../motore/contro"; import { COLORI } from "./temi";
+import type { Linea, Stato } from "../motore/tipi"; import { VOCI } from "../contenuti/paese"; import { REGIONI } from "../contenuti/regioni"; import { alleatiLoro, contro, crepa, motivoCrepa, umoreAlleato, leggiLoro, lineaSu, punto, regioniMie, votiSfiducia, type Fronte } from "../motore/contro"; import { COLORI } from "./temi";
 export const LINEE: Record<Linea, string> = { ostruzionismo: "ostruzionismo", emendamento: "cambiarla", contrario: "voto contrario", astensione: "astensione", accordo: "voto a favore" };
 export const FRONTI: Record<Fronte, { nome: string; domanda: string; cosa: string; tema: string }> = {
   aula: { nome: "In aula", domanda: "Come combatti in Parlamento?", cosa: "Su ogni legge del governo scegli una linea. Bloccarla fa rumore, cambiarla fa credibilità.", tema: COLORI.aula },
@@ -13,7 +13,7 @@ export const FRONTI: Record<Fronte, { nome: string; domanda: string; cosa: strin
 export function rigaFronte(S: Stato, f: Fronte): string {
   const C = contro(structuredClone(S)); switch (f) {
     case "aula": { const l = leggiLoro(S), n = l.filter((i) => !lineaSu(S, i.legge)).length; return !l.length ? "Nessuna legge del governo in Parlamento" : n ? `${n == 1 ? "Una legge aspetta" : `${n} leggi aspettano`} la tua linea` : `${l.length == 1 ? "Una legge" : `${l.length} leggi`} del governo in corso`; }
-    case "crepe": { const p = alleatiLoro(S).sort((a, b) => crepa(S, b.id) - crepa(S, a.id))[0]; return p ? `${p.nome} a ${Math.round(crepa(S, p.id))}, sfiducia a ${votiSfiducia(S)} voti` : "Nessuno su cui lavorare"; }
+    case "crepe": { const p = alleatiLoro(S).sort((a, b) => crepa(S, b.id) - crepa(S, a.id))[0]; return p ? `${p.nome} è ${umoreAlleato(crepa(S, p.id))}: ${motivoCrepa(S, p)}. Sfiducia a ${votiSfiducia(S)} voti` : "Nessuno su cui lavorare"; }
     case "ombra": { const n = Object.keys(C.ombra).length; return n ? `${n} ${n == 1 ? "nome" : "nomi"} su 6` : "Ancora nessun nome"; }
     case "alternativa": return `${S.programma.length} ${S.programma.length == 1 ? "proposta" : "proposte"}${C.primarie?.leg == S.legislatura ? C.primarie.vinte ? ", primarie vinte" : ", primarie perse" : ""}`;
     case "regioni": return C.vetrina ? `${REGIONI.find((r) => r.id == C.vetrina!.reg)!.nome}, ancora ${C.vetrina.fino - S.mese} mesi` : `Ne guidate ${regioniMie(S).length}`;

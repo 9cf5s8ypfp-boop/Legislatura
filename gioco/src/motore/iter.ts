@@ -66,6 +66,8 @@ function subito(S: Stato, it: Iter, man: string[]) {
   }
   if (man.length && mio) fatto(S, "troppo_presto", 5 + man.length, { legge: L.nome, n: man.length, area: L.area, primo: man[0]! });
 }
+/** Quanto una tua legge va contro le idee del tuo partito: zero se è in linea o quasi. */
+export const controIdee = (S: Stato, it: Iter) => { const a = accordo(S.partiti[S.io.partito]!, LEGGI[it.legge]!, it); return a < -1 ? Math.min(3, -a) : 0; };
 export function approva(S: Stato, it: Iter) {
   const L = LEGGI[it.legge]!; S.iter = S.iter.filter((x) => x != it);
   if (it.abroga) { S.vigore = S.vigore.filter((v) => v.legge != it.legge); if (L.regola && !S.vigore.some((v) => LEGGI[v.legge]!.regola == L.regola)) S.regole = S.regole.filter((r) => r != L.regola); for (const k in L.poteri) spingi(S, k as Nodo, -L.poteri[k as Potere]! * 0.6); fatto(S, "abrogata", 7, { legge: L.nome }); nota(S, `Cancellata «${L.nome}».`); if (it.autore == "io") S.statistiche.approvate++; return; }
@@ -76,6 +78,9 @@ export function approva(S: Stato, it: Iter) {
   if (L.regola == "rinvio") { S.scadenza += 24; S.regole = S.regole.filter((r) => r != "rinvio"); nota(S, "Le elezioni sono rinviate di due anni."); }
   if (L.corte && !L.costituzionale) { const p = L.corte * tra((ordineDi(S).g.giudici - 15) / 55, 0, 1.3) * (it.forza == "radicale" ? 1.4 : it.forza == "prudente" ? 0.6 : 1) * (it.via == "decreto" ? 1.2 : 1); if (caso(S) < p) v.corte = S.mese + 7 + Math.floor(caso(S) * 12); }
   if (it.autore == "io" && S.ruolo != "governo") { /* dalla minoranza è un colpo; per un alleato di governo è lavoro ben fatto, e il merito si divide */ const [g, v] = socioMinore(S) ? [2, 0.008] : [7, 0.05]; S.io.leadership = tra(S.io.leadership + g!, 0, 100); S.partiti[S.io.partito]!.spinta += v!; }
+  /* una legge lontana dalle idee del partito: passa, ma chi ti vota per quelle idee se ne accorge */
+  const mio = S.partiti[S.io.partito]!, strappo = it.autore == "io" ? controIdee(S, it) : 0;
+  if (strappo) { mio.spinta -= strappo * 0.03; mio.unita = tra(mio.unita - strappo * 2.5, 20, 96); fatto(S, "delusi", 6, { io: mio.leader, p: mio.nome, legge: L.nome, idea: mio.idea.corrente.toLowerCase() }); nota(S, `«${L.nome}» divide i tuoi elettori.`); }
   if (it.autore == "io") { S.statistiche.approvate++; if (v.mancanti.length) S.statistiche.forzate++; S.io.leadership = tra(S.io.leadership + (L.taglia == 3 ? 3 : 1), 0, 100); if (S.programma.includes(L.id)) { S.programma = S.programma.filter((x) => x != L.id); ricordaTutti(S, 1.5, "Una promessa mantenuta"); } }
   for (const p of Object.values(S.partiti)) if (p.richiesta && it.autore == "io" && (L.effetti[p.richiesta.voce] ?? 0) > 2) { p.richiesta = undefined; p.fiducia = tra(p.fiducia + 8, 0, 98); aiuta(S, p.id, `«${L.nome}», che aspettava`); nota(S, `${p.nome} ottiene la risposta che chiedeva.`); }
   contaApprovata(S); reazioneEstera(S, L.id);

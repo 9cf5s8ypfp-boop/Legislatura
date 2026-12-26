@@ -2,7 +2,7 @@
 import { aiuta } from "./agenda";
 import { AUTONOMISTI, COGNOMI_CANDIDATI, NOMI_CANDIDATI, PRESIDENTI, TORNATE } from "../contenuti/regionali";
 import { REGIONI } from "../contenuti/regioni";
-import { CANDIDATI, FINE_GENERAZIONE } from "../contenuti/candidati";
+import { CANDIDATI, DI_CASA, FINE_GENERAZIONE } from "../contenuti/candidati";
 import { NATI, PERSONE } from "../contenuti/persone";
 import { campana, caso, pesca, somma, tra } from "./caso";
 import { blocchi, intenzioni } from "./elezioni";
@@ -26,9 +26,15 @@ export function regioniAmiche(S: Stato): number { const g = S.governo.partiti; r
 export function pesoRegioni(S: Stato) { if (S.regioni) spingi(S, "regioni", (regioniAmiche(S) - 0.5) * 0.9); }
 
 /** Un nome vero, finché ce ne sono: prima chi fa politica in quella Regione, poi i politici nazionali del partito, infine la fantasia. */
-function nomeNuovo(S: Stato, id: string, p: string): string {
+const liberi = (S: Stato) => {
   const via = new Set([...Object.values(S.regioni!).map((x) => x.nome), ...Object.values(S.partiti).map((x) => x.leader), ...Object.values(S.ministri).map((m) => m!.nome), ...Object.values(S.tornata?.candidati ?? {}).flat().map((x) => x.nome)]), oggi = 2028 + S.mese / 12, libero = (n: string) => !via.has(n) && !S.usati["reg:" + n] && oggi - (NATI[n] ?? 1968) < 74;
-  const vicini = S.mese < FINE_GENERAZIONE ? (CANDIDATI[id] ?? []).filter((x) => x.p == p && libero(x.nome)) : [], n = vicini[0]?.nome ?? (p != "aut" ? pescaVero(S, p, libero) : undefined) ?? inventa(S); S.usati["reg:" + n] = S.mese; return n;
+  return libero;
+};
+/** Chi fa politica in quella Regione per quel partito: prima i nomi locali, poi i nazionali che vengono da lì. */
+const delPosto = (S: Stato, id: string, p: string, libero = liberi(S)) => S.mese < FINE_GENERAZIONE ? [...(CANDIDATI[id] ?? []).filter((x) => x.p == p), ...(PERSONE[p] ?? []).filter((x) => DI_CASA[x.nome] == id)].map((x) => x.nome).filter(libero) : [];
+const ALTROVE = new Set([...Object.values(CANDIDATI).flat().map((x) => x.nome), ...Object.keys(DI_CASA)]);
+function nomeNuovo(S: Stato, id: string, p: string): string {
+  const libero = liberi(S), n = delPosto(S, id, p, libero)[0] ?? (p != "aut" ? pescaVero(S, p, (x) => libero(x) && !ALTROVE.has(x)) : undefined) ?? inventa(S); S.usati["reg:" + n] = S.mese; return n;
 }
 const pescaVero = (S: Stato, p: string, libero: (n: string) => boolean) => { const l = (PERSONE[p] ?? []).filter((x) => libero(x.nome)); return l.length ? pesca(S, l).nome : undefined; };
 const inventa = (S: Stato) => { for (let i = 0; i < 20; i++) { const n = pesca(S, NOMI_CANDIDATI) + " " + pesca(S, COGNOMI_CANDIDATI); if (!Object.values(S.regioni!).some((p) => p.nome == n)) return n; } return "Lista civica"; };
@@ -38,9 +44,11 @@ export function preparaTornata(S: Stato, mese: number, ids: string[]) {
   const { V } = forze(S), T: Tornata = { mese, regioni: ids, candidati: {} }, presi: Record<string, number> = {};
   for (const id of ids) {
     const u = S.regioni![id]!, l: Candidato[] = [];
+    /* nella coalizione pesa chi ha più voti lì, chi ha già avuto altre Regioni aspetta, e serve un nome del posto */
+    const titolo = (x: string) => ((V[id]![x] ?? 0) / (1 + (presi[x] ?? 0) * 1.4)) * (delPosto(S, id, x).length ? 1 : 0.4);
     for (const b of blocchi(S, V[id]!).filter((b) => b.voti > 5)) {
       if (u.polo == b.id && u.mandati < 2 && S.partiti[u.p] && caso(S) < 0.82) { l.push({ nome: u.nome, p: u.p, polo: b.id, uscente: true }); presi[u.p] = (presi[u.p] ?? 0) + 1; continue; }
-      const p = b.partiti.filter((x) => V[id]![x]! > 1.5 || b.partiti.length == 1).reduce((x, y) => ((V[id]![x] ?? 0) / (1 + (presi[x] ?? 0) * 1.4) >= (V[id]![y] ?? 0) / (1 + (presi[y] ?? 0) * 1.4) ? x : y), b.partiti[0]!); presi[p] = (presi[p] ?? 0) + 1;
+      const p = b.partiti.filter((x) => V[id]![x]! > 1.5 || b.partiti.length == 1).reduce((x, y) => (titolo(x) >= titolo(y) ? x : y), b.partiti[0]!); presi[p] = (presi[p] ?? 0) + 1;
       l.push({ nome: nomeNuovo(S, id, p), p, polo: b.id, uscente: false });
     }
     if (AUTONOMISTI[id]! > 3) { const suo = u.polo == "aut" && u.mandati < 2; l.push({ nome: suo ? u.nome : nomeNuovo(S, id, "aut"), p: "aut", polo: "aut", uscente: suo }); }

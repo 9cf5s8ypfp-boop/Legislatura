@@ -41,10 +41,16 @@ export function motiviCrepa(S: Stato, p: Partito): { t: string; v: number }[] {
   for (const i of l) o.push({ t: `Non vuole «${LEGGI[i.legge]!.nome}»`, v: 10 }); if (t < -3) o.push({ t: "I suoi temi peggiorano", v: Math.min(12, -t * 0.8) }); if (p.unita < 60) o.push({ t: "È diviso al suo interno", v: (60 - p.unita) * 0.4 });
   if (c > 48) o.push({ t: "Il governo è popolare: conviene restare", v: -(c - 48) * 1.6 }); return o.sort((a, b) => Math.abs(b.v) - Math.abs(a.v));
 }
+/** Il motivo che pesa di più, in minuscolo. */
+export const motivoCrepa = (S: Stato, p: Partito) => { const m = motiviCrepa(S, p).find((x) => x.v > 1)?.t; return m ? m[0]!.toLowerCase() + m.slice(1) : "i rapporti si sono logorati"; };
+/** Quanto è vicino a rompere, a parole. */
+export const umoreAlleato = (c: number) => (c > 65 ? "pronto a rompere" : c > 48 ? "a un passo dal rompere" : c > 30 ? "inquieto" : "tranquillo");
 function muoviCrepe(S: Stato) {
   const C = contro(S), via = new Set(Object.keys(C.crepe)); const eta = S.mese - S.governo.dal;
   for (const p of alleatiLoro(S)) {
     via.delete(p.id); const meta = tra(10 + somma(motiviCrepa(S, p).map((x) => x.v)), 4, 74) * tra(0.55 + eta * 0.04, 0.55, 1); C.crepe[p.id] = lim((C.crepe[p.id] ?? 12) + (meta - (C.crepe[p.id] ?? 12)) * 0.055 + campana(S) * 1.4);
+    /* quando un alleato comincia a guardare la porta, i giornali se ne accorgono prima del governo */
+    if (C.crepe[p.id]! > 48 && S.governo.partiti.length > 1 && allOpposizione(S) && S.mese - (S.usati["inquieto:" + p.id] ?? -99) > 11) { S.usati["inquieto:" + p.id] = S.mese; const perche = motivoCrepa(S, p); fatto(S, "inquieto", 7, { p: p.nome, leader: p.leader, gov: S.governo.nome, perche }); nota(S, `${p.nome} è a un passo dal rompere con il governo: ${perche}.`); }
     const x = C.crepe[p.id]!; if (x > 70 && !S.coda.some((m) => m.t == "formazione") && S.scadenza - S.mese > 4 && caso(S) < (x - 70) * 0.011) {
       if (S.governo.partiti.length < 2) { scinde(S, p); C.crepe[p.id] = 30; } else { fatto(S, "strappo", 9, { p: p.nome, leader: p.leader, gov: S.governo.nome }); p.fiducia = lim(p.fiducia + 8); esce(S, p.id); delete C.crepe[p.id]; if (allOpposizione(S)) muovi(S, 4, 5); } return;
     }
