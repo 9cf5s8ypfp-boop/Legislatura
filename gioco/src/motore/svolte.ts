@@ -4,7 +4,7 @@ import { tra } from "./caso";
 import { intenzioni } from "./elezioni";
 import { iniziaFazioni } from "./fazioni";
 import { cade, cambiaLeader, camereSciolte, crea, fatto, nota } from "./politica";
-import type { Asse, Assi, Gruppo, Partito, Stato } from "./tipi";
+import type { Asse, Assi, Gruppo, Momento, Partito, Stato } from "./tipi";
 
 export const DATE = { m5: 27, pd: 39 } as const;
 type Quale = keyof typeof DATE;
@@ -18,14 +18,16 @@ export const fatta = (S: Stato, k: Quale) => S.usati["svolta:" + k] !== undefine
 export const attesa = (S: Stato, id: string) => (id == "m5" || id == "pd") && !fatta(S, id);
 
 const sposta = (p: Partito, assi: Assi) => { for (const a in assi) p.pos[a as Asse] = tra(p.pos[a as Asse] + assi[a as Asse]!, -10, 10); };
-/** Ridistribuisce i voti: chi arriva ne prende soprattutto a chi gli è vicino e all'astensione, poco agli avversari. */
+/** Il campo di centrodestra: chi è conservatore o liberale in economia. */
+const aDestra = (p: Partito) => p.pos.s > 2 && p.pos.e > 0;
+/** Ridistribuisce i voti: chi arriva ne prende soprattutto agli alleati, un po' a chi sta fuori dalle coalizioni, poco agli avversari. */
 function porta(S: Stato, p: Partito, quota: number, nuovo: Partito | undefined, prima: Record<string, number>) {
-  const altri = Object.values(S.partiti).filter((x) => x != p && x != nuovo), lontano = (x: Partito) => x.polo != p.polo && x.pos.s - p.pos.s > 6, T: Record<string, number> = {}, vicini: Partito[] = [];
-  const destra = altri.filter(lontano).reduce((t, x) => t + prima[x.id]!, 0) || 1; let resto = 100;
-  for (const x of altri) { if (lontano(x)) T[x.id] = prima[x.id]! * (1 - Math.min(0.1, 2.5 / destra)); else if (x.id == S.io.partito) T[x.id] = prima[x.id]! * 0.95; else if (x.id == "m5" && fatta(S, "m5")) T[x.id] = prima[x.id]! * 0.92; else { vicini.push(x); continue; } resto -= T[x.id]!; }
-  const loro = vicini.reduce((t, x) => t + prima[x.id]!, 0), s = nuovo ? 4 : 0, minimo = loro * 0.58; T[p.id] = Math.max(prima[p.id]! - s, Math.min(quota, resto - s - minimo)); if (nuovo) T[nuovo.id] = s;
-  const k = Math.max(0.3, (resto - s - T[p.id]!) / (loro || 1)); for (const x of vicini) T[x.id] = prima[x.id]! * k;
-  imposta(S, T);
+  const altri = Object.values(S.partiti).filter((x) => x != p && x != nuovo), T = { ...prima }, s = nuovo ? 4 : 0, serve = Math.max(0, quota + s - prima[p.id]!);
+  /* quanto può perdere ognuno, al massimo */
+  const lontano = (x: Partito) => x.polo != p.polo && x.pos.s - p.pos.s > 6, somma = (l: Partito[]) => l.reduce((t, x) => t + prima[x.id]!, 0) || 1, destra = somma(altri.filter(lontano)), fuori = somma(altri.filter((x) => !lontano(x) && (!x.polo || x.polo != p.polo)));
+  const cede = (x: Partito) => prima[x.id]! * (lontano(x) ? Math.min(0.08, (p.id == "m5" ? 0.6 : 1.5) / destra) : x.id == S.io.partito ? 0.05 : !x.polo || x.polo != p.polo ? Math.min(0.35, 3.5 / fuori) : x.id == "m5" ? 0.24 : x.id == "pd" ? 0.2 : 0.38);
+  const tot = altri.reduce((t, x) => t + cede(x), 0), k = Math.min(1, serve / (tot || 1)); let presi = 0; for (const x of altri) { const v = cede(x) * k; T[x.id] = prima[x.id]! - v; presi += v; if (aDestra(x)) S.usati.daRiprendere = (S.usati.daRiprendere ?? 0) + v; }
+  T[p.id] = prima[p.id]! + presi - s; if (nuovo) T[nuovo.id] = s; imposta(S, T);
 }
 /** Sposta i consensi finché le intenzioni di voto sono quelle volute. */
 function imposta(S: Stato, T: Record<string, number>) { for (let i = 0; i < 20; i++) { const q = intenzioni(S); for (const x of Object.values(S.partiti)) x.base *= tra(T[x.id]! / Math.max(0.05, q[x.id]!), 0.5, 2) ** 0.8; } }
@@ -59,26 +61,32 @@ const entusiasmo = (S: Stato, v: number) => { for (const g in GRUPPI) S.giudizio
 /** Il consenso personale di Silvia Salis: vale quando arriva a Palazzo Chigi, e con gli anni si consuma. */
 export function lunaDiMiele(S: Stato) { if (S.governo.premier == SFIDA.pd.capo && S.usati["svolta:pd"] !== undefined && S.partiti.pd?.leader == SFIDA.pd.capo) entusiasmo(S, Math.max(0, 7 - (S.mese - S.usati["svolta:pd"]!) * 0.08)); }
 
+/** Se un governo Schlein cade prima dell'aprile 2031, il partito non aspetta: arrivano subito Salis e la fine dell'alleanza rossoverde. */
+const caduta = (S: Stato) => S.mese <= DATE.pd + 1 && S.diario.some((d) => d.m <= S.mese && d.t.startsWith("Cade il governo Schlein"));
+/** Gli annunci si leggono in ordine, prima di tutto il resto. */
+const annuncia = (S: Stato, m: Extract<Momento, { t: "avviso" }>) => { let i = 0; while (S.coda[i]?.t == "avviso") i++; S.coda.splice(i, 0, m); };
+
 /** In aprile, ogni partita. Se la data è passata da tempo il fatto entra come storia già avvenuta. */
 export function muoviSvolte(S: Stato, storia = false) {
-  if (!storia) dividiAvs(S);
+  if (!storia) rimonta(S); const ora = caduta(S);
   /* le partite che avevano già visto un'altra guida dopo quel congresso */
   const m = S.partiti.m5; if (storia && m && fatta(S, "m5") && m.leader == "Virginia Raggi" && libero(S, SFIDA.m5.capo, m)) { m.leader = SFIDA.m5.capo; if (S.io.partito == "m5") S.io.nome = m.leader; if (S.governo.premier == "Virginia Raggi") S.governo.premier = m.leader; sposta(m, { u: -2, e: -1.5, d: -0.5 }); const q = intenzioni(S); porta(S, m, tra(q.m5! + 5, 14, Math.max(q.m5!, 21)), undefined, q); nota(S, `${m.leader} guida ora ${m.nome}.`); }
   for (const k of ["m5", "pd"] as const) {
-    const p = S.partiti[k]; if (fatta(S, k) || S.mese < DATE[k] || !p) continue; const tardi = S.mese > DATE[k] + 1;
+    const p = S.partiti[k]; const subito = k == "pd" && ora; if (fatta(S, k) || (S.mese < DATE[k] && !subito) || !p) continue; const tardi = S.mese > DATE[k] + 1;
     if (S.io.partito == k) { if (!storia && !camereSciolte(S) && !S.coda.some((m) => m.t == "congresso" || m.t == "formazione")) sfida(S, k); continue; }
     const premier = !S.governo.tecnico && S.governo.premier == p.leader, x = SFIDA[k];
-    if (storia ? !tardi || premier : S.coda.some((m) => m.t == "formazione") || (k == "pd" && camereSciolte(S))) continue;
-    S.usati["svolta:" + k] = storia ? DATE[k] : S.mese; const vecchio = p.leader, gia = vecchio == x.capo;
+    if (subito ? camereSciolte(S) : storia ? !tardi || premier : S.coda.some((m) => m.t == "formazione") || (k == "pd" && camereSciolte(S))) continue; const passato = storia && !subito;
+    S.usati["svolta:" + k] = passato ? DATE[k] : S.mese; const vecchio = p.leader, gia = vecchio == x.capo;
     const u = p.unita; if (!gia) cambiaLeader(S, p, k == "m5" ? "ha vinto la corrente delle origini" : "l’hanno deciso le primarie", libero(S, x.capo, p) ? x.capo : undefined); p.unita = u;
-    if (storia) { const d = S.diario.find((y) => y.t.startsWith(p.leader + " guida ora")); if (d) d.m = DATE[k]; }
+    if (passato) { const d = S.diario.find((y) => y.t.startsWith(p.leader + " guida ora")); if (d) d.m = DATE[k]; }
     const testo = gia && k == "pd" ? vira(S, k, "Elly Schlein") : vira(S, k, vecchio); delete S.tavolo;
-    if (storia) S.diario.sort((a, b) => b.m - a.m);
-    const m = { t: "avviso" as const, titolo: k == "m5" ? (vecchio == "Giuseppe Conte" ? "Conte perde il Movimento" : "Il Movimento torna alle origini") : `${p.leader} alla guida del Pd`, testo: (storia ? `È successo nell’aprile del ${k == "m5" ? 2030 : 2031}. ` : "") + testo };
-    S.coda.unshift(m);
+    if (passato) S.diario.sort((a, b) => b.m - a.m);
+    const m = { t: "avviso" as const, titolo: k == "m5" ? (vecchio == "Giuseppe Conte" ? "Conte perde il Movimento" : "Il Movimento torna alle origini") : `${p.leader} alla guida del Pd`, testo: (passato ? `È successo nell’aprile del ${k == "m5" ? 2030 : 2031}. ` : "") + testo };
+    annuncia(S, m);
     /* chi perde il partito perde anche Palazzo Chigi */
     if (premier && !gia && !camereSciolte(S)) cade(S, `${vecchio} non guida più ${p.nome} e lascia Palazzo Chigi.`);
   }
+  if (!storia || ora) dividiAvs(S, ora);
 }
 /** Se il partito lo guida chi gioca, la sfida passa dal congresso e si può vincere. */
 function sfida(S: Stato, k: Quale) {
@@ -94,8 +102,8 @@ export function dopoCongresso(S: Stato, corrente: string | undefined, vecchio: s
 const QUOTE = { av: 6, verdi: 5 } as const;
 const VERDI = ["alberi", "plastica", "suolo", "treni", "dentista", "bodycam", "ultraricchi", "disarmo", "palestina", "cittadinanza", "accoglienza", "educaz", "consenso", "casepop", "no_atomo", "no_sicurezza25", "no_albania"], SINISTRA = ["patrimoniale", "scalamobile", "rendita", "quattrogiorni", "casepop", "contratti", "libreprof", "dentista", "ultraricchi", "disarmo", "palestina", "stopfondi", "cittadinanza", "accoglienza", "no_jobsact", "no_sicurezza25", "no_sicurezza26", "no_bossifini", "no_albania", "no_atomo"];
 /** Alle prime politiche dopo l'aprile 2030 la lista comune finisce: Sinistra Italiana e Verdi Italiani corrono ognuno col suo simbolo. */
-function dividiAvs(S: Stato) {
-  const p = S.partiti.av, manca = S.scadenza - S.mese; if (!p || S.usati["svolta:av"] !== undefined || S.mese <= DATE.m5 || manca < 1 || manca > 4) return;
+function dividiAvs(S: Stato, ora: boolean) {
+  const p = S.partiti.av, manca = S.scadenza - S.mese; if (!p || S.usati["svolta:av"] !== undefined || (!ora && S.mese <= DATE.m5) || manca < 1 || (!ora && manca > 4)) return;
   S.usati["svolta:av"] = S.mese; const prima = intenzioni(S), k = QUOTE.verdi / (QUOTE.av + QUOTE.verdi), vecchio = p.nome, m5 = S.partiti.m5?.pos ?? { e: -6.5, u: -3, s: -5, a: 4, d: -9 }, pp = S.partiti.pp?.pos ?? { e: -10, u: -5, s: -8, a: 6, d: -10 };
   const v = crea(S, "Verdi Italiani", { ...p.pos }, p.base * k, { id: "verdi", sigla: "VI", colore: p.colore, polo: p.polo, temi: ["territorio", "energia", "casa"], aree: [...p.aree], camera: Math.round(p.camera * k), senato: Math.round(p.senato * k), fiducia: p.fiducia, unita: 74, spinta: 0,
     idea: { ...structuredClone(p.idea), corrente: "Ecosocialismo", vuole: VERDI, ala: ["Verdi europei", 0.35, { u: 3, e: 2 }], vive: { ecologia: 0.4, pace: 0.2, diritti: 0.15 } } });
@@ -105,10 +113,15 @@ function dividiAvs(S: Stato) {
   if (S.governo.partiti.includes("av")) S.governo.partiti.push("verdi"); if (S.lista?.con.includes("av")) S.lista.con.push("verdi");
   if (S.ultime?.voti.av !== undefined) { S.ultime.voti.verdi = S.ultime.voti.av * k; S.ultime.voti.av *= 1 - k; }
   /* i punti che mancano li perde solo Fratelli d'Italia: tutti gli altri restano dove sono */
-  const T = { ...prima }, tot = prima.av!, voglio = QUOTE.av + QUOTE.verdi, tolti = tra(voglio - tot, 0, (prima.fdi ?? 0) * 0.4), nuovo = tot + tolti; if (tolti) T.fdi! -= tolti; T.av = nuovo * (1 - k); T.verdi = nuovo * k; imposta(S, T);
+  const T = { ...prima }, tot = prima.av!, voglio = QUOTE.av + QUOTE.verdi, tolti = tra(voglio - tot, 0, (prima.fdi ?? 0) * 0.4), nuovo = tot + tolti; if (tolti) T.fdi! -= tolti; S.usati.daRiprendere = (S.usati.daRiprendere ?? 0) + tolti; T.av = nuovo * (1 - k); T.verdi = nuovo * k; imposta(S, T);
   fatto(S, "svolta_av", 10, { vecchio, uno: p.nome, due: v.nome, leader: p.leader, altro: v.leader }); nota(S, `${vecchio} si divide: nascono ${p.nome} e ${v.nome}.`); delete S.tavolo;
   const mio = S.io.partito == "av"; if (mio) correnti(S);
-  S.coda.unshift({ t: "avviso", titolo: `${vecchio} si divide`, bivio: mio, testo: `Alle elezioni ognuno va col suo simbolo. ${p.nome}, con ${p.leader}, si mette tra il Movimento 5 Stelle e Potere al Popolo: parte dal ${Math.round(T.av)}%. ${v.nome}, con ${v.leader}, sceglie l’ecosocialismo e parte dal ${Math.round(T.verdi)}%.${mio ? " Tu da che parte stai?" : ""}` });
+  annuncia(S, { t: "avviso", titolo: `${vecchio} si divide`, bivio: mio, testo: `Alle elezioni ognuno va col suo simbolo. ${p.nome}, con ${p.leader}, si mette tra il Movimento 5 Stelle e Potere al Popolo: parte dal ${Math.round(T.av)}%. ${v.nome}, con ${v.leader}, sceglie l’ecosocialismo e parte dal ${Math.round(T.verdi)}%.${mio ? " Tu da che parte stai?" : ""}` });
+}
+/** Chi vota a destra si mobilita: nei mesi di campagna quel campo recupera quasi tutto quello che ha perso. */
+function rimonta(S: Stato) {
+  const manca = S.scadenza - S.mese; if (!S.usati.daRiprendere || manca < 1 || manca > 3) return; const q = intenzioni(S), l = Object.values(S.partiti).filter(aDestra), tot = l.reduce((t, p) => t + q[p.id]!, 0), torna = Math.min((S.usati.daRiprendere ?? 0) * 0.25, 3); if (!tot || tot > 60) return;
+  const T: Record<string, number> = {}; for (const k in q) T[k] = q[k]! * (aDestra(S.partiti[k]!) ? 1 + torna / tot : 1 - torna / (100 - tot)); imposta(S, T); if (manca == 1) delete S.usati.daRiprendere;
 }
 /** Le correnti di prima non hanno più senso nel partito nuovo. */
 function correnti(S: Stato) { delete S.fazioni; iniziaFazioni(S); if (S.io.partito == "av") S.fazioni = S.fazioni!.filter((f) => f.nome != "Verdi europei"); }

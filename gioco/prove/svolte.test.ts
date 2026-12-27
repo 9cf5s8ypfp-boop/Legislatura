@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { intenzioni } from "../src/motore/elezioni";
 import { carica, nuovaPartita } from "../src/motore/partita";
-import { insedia } from "../src/motore/politica";
+import { cade, insedia } from "../src/motore/politica";
 import { DATE, dopoCongresso, muoviSvolte, ORIGINI, scegliMeta } from "../src/motore/svolte";
 import { congresso } from "../src/motore/tempo";
 import type { Stato } from "../src/motore/tipi";
@@ -41,4 +41,16 @@ describe("Alleanza Verdi e Sinistra si divide prima delle politiche", () => {
     const P = a(-2, "av"); P.scadenza = 1; muoviSvolte(P); expect(P.partiti.verdi).toBeUndefined();
     const S = a(49, "av"); muoviSvolte(S); const m = S.coda.find((x) => x.t == "avviso" && x.bivio)!; expect(m).toBeTruthy(); S.coda = [m]; scegliMeta(S, "verdi"); expect(S.io.partito).toBe("verdi"); expect(S.fazioni!.length).toBeGreaterThan(1); S.coda = []; gioca(S, "attento", 80); expect(S.mese).toBe(80);
   });
+});
+describe("se il governo Schlein cade prima", () => {
+  const caduto = (io = "tuo2") => { const S = a(37, io == "tuo2" ? "av" : io, ["pd", "m5", "av"]); S.usati["svolta:m5"] = 27; cade(S, "prova"); return S; };
+  it("Salis e la divisione di Avs arrivano nello stesso mese, prima di formare il governo", () => {
+    const S = caduto("fi"); muoviSvolte(S); expect(S.partiti.pd!.leader).toBe("Silvia Salis"); expect(S.partiti.verdi).toBeTruthy(); expect(S.partiti.schlein).toBeTruthy(); expect(S.coda.map((m) => m.t)).toEqual(["avviso", "avviso", "formazione"]);
+    expect(S.coda.filter((m) => m.t == "formazione")).toHaveLength(1); S.mese = 39; muoviSvolte(S); expect(S.coda).toHaveLength(3);
+  });
+  it("succede anche riaprendo una partita con la caduta già avvenuta, pure con un governo nuovo", () => {
+    const X = carica(JSON.stringify(caduto("fi")))!; expect(X.partiti.pd!.leader).toBe("Silvia Salis"); expect(X.partiti.verdi).toBeTruthy(); const S = caduto("fi"); S.coda = []; insedia(S, ["pd", "m5"], "Stefano Bonaccini"); S.coda = []; S.mese++; const Y = carica(JSON.stringify(S))!; expect(Y.partiti.pd!.leader).toBe("Silvia Salis"); expect(Y.governo.premier).toBe("Stefano Bonaccini"); gioca(Y, "medio", 60);
+  });
+  it("chi guida Avs sceglie la metà e poi forma il governo", () => { const X = carica(JSON.stringify(caduto()))!; const m = X.coda.find((x) => x.t == "avviso" && x.bivio); expect(m).toBeTruthy(); gioca(X, "attento", 60); });
+  it("se cade un altro governo non cambia niente", () => { const S = a(37, "fi", ["fdi", "le", "fi"]); S.usati["svolta:m5"] = 27; cade(S, "prova"); muoviSvolte(S); expect(S.partiti.pd!.leader).toBe("Elly Schlein"); expect(S.partiti.verdi).toBeUndefined(); });
 });
