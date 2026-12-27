@@ -23,6 +23,7 @@ import { clima, inventato, ordineDi, prossimaSvolta, spingiOrdine } from "./ordi
 import { nuovoIter } from "./iter";
 import { entraInVigore, progettoAltrui } from "./leggi";
 import { daTogliere, nomeTaglio, promette, radicata, toglie } from "./pulizia";
+import { attesa, lunaDiMiele } from "./svolte";
 import { umoreLinee } from "./dossier";
 import { STORICI, type Storico } from "../contenuti/storici";
 import { personeDi } from "./volti";
@@ -190,7 +191,7 @@ export function insedia(S: Stato, partiti: string[], premier: string, tecnico = 
   fatto(S, "nuovo_governo", 10, { gov: g.nome, premier, n: seggi(S, ord, "camera"), ps: ord.map((p) => S.partiti[p]!.sigla).join(", ") }); nota(S, `Giura il governo ${g.nome}.`);
   if (S.ruolo != "governo") S.favori = S.favori.filter((f) => f.verso < 0); for (const i of S.iter) i.delega = false;
   for (const k in GRUPPI) S.giudizio[k as Gruppo] = tra(S.giudizio[k as Gruppo] * 0.35 + 47 * 0.65 + vicinanza(GRUPPI[k as Gruppo].pos, media(S, ord)) * 1.2, 25, 68);
-  S.memorie = S.memorie.filter((m) => m.v < -4); nuovoGoverno(S); delete S.tavolo; delete S.riserve; scadeLista(S);
+  S.memorie = S.memorie.filter((m) => m.v < -4); nuovoGoverno(S); delete S.tavolo; delete S.riserve; scadeLista(S); lunaDiMiele(S);
 }
 export function media(S: Stato, ps: string[]) {
   const o = { e: 0, u: 0, s: 0, a: 0, d: 0 }, t = seggi(S, ps, "camera") || 1;
@@ -285,7 +286,7 @@ export function muoviPartiti(S: Stato) {
   const quote = intenzioni(S); for (const p of Object.values(S.partiti)) { const oltre = (quote[p.id] ?? 0) - 26; if (oltre > 0) p.spinta -= oltre * 0.0029; }
   const q = intenzioni(S);
   for (const p of Object.values(S.partiti)) {
-    if (p.id == S.io.partito) continue;
+    if (p.id == S.io.partito || attesa(S, p.id)) continue;
     const eta = anno(S) - (NATI[p.leader] ?? 1974);
     if (S.mese - p.nato > 18 && p.leader != S.governo.premier && S.mese > 6 && caso(S) < 0.0015 + (eta > 72 ? 0.03 : 0) + (q[p.id]! < p.base * 0.7 ? 0.018 : 0)) cambiaLeader(S, p, eta > 72 ? "passaggio di generazione" : "sondaggi in calo");
   }

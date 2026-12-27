@@ -36,6 +36,7 @@ import { muoviLinee } from "./ministri";
 import { muoviSquadra } from "./squadra";
 import { nelGoverno, socioMinore } from "./ruolo";
 import { muoviPeso } from "./peso";
+import { dopoCongresso, eSfida, muoviSvolte } from "./svolte";
 import { pesoRegioni, preparaTornata, votaRegioni, votanoIn } from "./regionali";
 import type { Conta, Gruppo, Momento, Partito, Obiettivo, Quote, Risultato, Stato, Voce } from "./tipi";
 
@@ -48,7 +49,7 @@ export function unMese(S: Stato) {
   const io = S.partiti[S.io.partito]!;
   S.io.leadership = tra(S.io.leadership + (versoGuida(S) - S.io.leadership) * 0.025 + campana(S) * 0.3, 3, 97); smorza(S);
   if (S.io.leadership < 20 && !S.coda.length && S.mese - (S.usati.congresso ?? -99) > 24 && caso(S) < 0.25) { S.usati.congresso = S.mese; S.coda.push({ t: "congresso" }); }
-  calendario(S, m, gov);
+  calendario(S, m, gov); muoviSvolte(S);
   if (S.mese % 3 == 0 || caso(S) < 0.34) for (const k in prima) { const d = S.voci[k as Voce] - (S.storiaVoci?.[k as Voce] ?? S.voci[k as Voce]); if (Math.abs(d) > 3.2) { fatto(S, d > 0 ? "voce_su" : "voce_giu", 5, { tema: VOCI[k as Voce].nome, cosa: VOCI[k as Voce].cosa.toLowerCase(), nodo: k, area: VOCI[k as Voce].area }); (S.storiaVoci ??= {})[k as Voce] = S.voci[k as Voce]; } }
   if (!S.storiaVoci) S.storiaVoci = { ...S.voci };
   if (!S.coda.some((x) => x.t == "formazione" || x.t == "elezioni" || x.t == "vicenda" || x.t == "fazione" || x.t == "patto" || x.t == "spoglio") && S.coda.length < 2 && S.scadenza - S.mese > 1 && caso(S) < (S.mese - (S.usati.vicenda ?? -9) > 1 ? (gov ? (S.mese - S.governo.dal == 1 ? 1 : 0.72) : 0.5) : gov ? 0.3 : 0.18)) { const f = socioMinore(S) || (allOpposizione(S) && caso(S) < 0.72) ? pescaFuori(S) : undefined, v = f ? undefined : pescaVicenda(S); if (f) { S.usati.vicenda = S.mese; S.coda.push({ t: "fuori", ...f }); } if (v) { S.usati.vicenda = S.mese; S.coda.push({ t: "vicenda", id: v }); } }
@@ -196,7 +197,8 @@ export function congresso(S: Stato, resto: boolean, sfidante?: string): string {
   const io = S.partiti[S.io.partito]!; if (resto) { io.unita = tra(io.unita - 4, 20, 96); const vince = caso(S) < 0.45 + (io.unita - 50) * 0.01 - (f ? (f.peso - 20) * 0.008 : 0), scarto = 0.6 + caso(S) * 7, si = vince ? 50 + scarto : 50 - scarto, erede = f ? f.capo : vince ? "Lista degli sfidanti" : "Chi ti sfida";
     const conta: Conta = { titolo: "Il congresso: " + io.nome, turno: "Voto degli iscritti, in percentuale", soglia: 50, voci: [{ nome: io.leader, n: +si.toFixed(1), colore: io.colore }, { nome: erede, n: +(100 - si).toFixed(1) }], esito: vince ? "Resti alla guida." : "Il partito cambia guida." };
     accoda(S, { t: "spoglio", conte: [conta], esito: "" }); if (vince) { if (f) { f.peso = tra(f.peso - 7, 4, 42); f.umore = tra(f.umore + 6, 2, 98); } S.io.leadership = 44; io.unita = tra(io.unita - 6, 20, 96); return "Hai vinto il congresso di misura. Gli sconfitti non se ne vanno, aspettano."; } }
-  const v = S.governo.premier == io.leader; cambiaLeader(S, io, "congresso", resto && f ? f.capo : undefined); for (const x of S.fazioni ?? []) x.umore = tra(x.umore * 0.5 + (x == f ? 45 : 26), 5, 95); if (f && io.leader == f.capo) f.capo = nomeCapo(S); S.io.nome = io.leader; S.io.leadership = 54; io.unita = tra(io.unita + 8, 20, 96); if (v) { S.governo.premier = io.leader; }
+  const v = S.governo.premier == io.leader, vecchio = io.leader; cambiaLeader(S, io, "congresso", f && (resto || eSfida(S, sfidante)) ? f.capo : undefined); for (const x of S.fazioni ?? []) x.umore = tra(x.umore * 0.5 + (x == f ? 45 : 26), 5, 95); if (f && io.leader == f.capo) f.capo = nomeCapo(S); S.io.nome = io.leader; S.io.leadership = 54; io.unita = tra(io.unita + 8, 20, 96); if (v) { S.governo.premier = io.leader; }
+  const svolta = dopoCongresso(S, sfidante, vecchio); if (svolta) return svolta;
   return `${io.leader} guida ora il partito. Tocca a chi viene dopo guadagnarsi la fiducia degli elettori.`;
 }
 
