@@ -7,7 +7,7 @@ import { campana, caso, tra } from "./caso";
 import { alleatiLoro, allOpposizione, contro, crepa, leggeChiesta, leggiLoro, lim, muovi, punto, type MossaContro } from "./contro";
 import { dire } from "./dire";
 import { nomeCapo } from "./fazioni";
-import { nuovoIter } from "./iter";
+import { nomeIter, nuovoIter } from "./iter";
 import { accordo, consenso, distanza, previsione, seggi } from "./parlamento";
 import { cade, camereSciolte, fatto, media, nota, scinde } from "./politica";
 import { socioMinore } from "./ruolo";
@@ -41,7 +41,7 @@ const da = (S: Stato, k: string, n: number) => { const x = S.usati[k], r = x ===
 const capo_ = (S: Stato) => S.partiti[S.governo.partiti[0]!]!;
 const coe = (S: Stato, v: number) => (radicale(io_(S)) ? ` Coerenza ${v > 0 ? "+" : "−"}${Math.abs(v)}.` : "");
 /** La legge del governo più lontana da te: quella su cui si pianta la bandiera. */
-const bandiera = (S: Stato) => leggiLoro(S).filter((i) => S.usati["simbolo:" + i.legge] === undefined).sort((a, b) => accordo(io_(S), LEGGI[a.legge]!, a) - accordo(io_(S), LEGGI[b.legge]!, b))[0];
+const bandiera = (S: Stato) => leggiLoro(S).filter((i) => !i.abroga && S.usati["simbolo:" + i.legge] === undefined).sort((a, b) => accordo(io_(S), LEGGI[a.legge]!, a) - accordo(io_(S), LEGGI[b.legge]!, b))[0];
 export const vicinoDiGruppo = (S: Stato) => { const io = io_(S); return Object.values(S.partiti).filter((p) => p != io && p.camera > 0 && p.camera < 40 && !S.governo.partiti.includes(p.id) && p.camera + io.camera >= GRUPPO && !p.idea.maiCon.includes(io.id) && !io.idea.maiCon.includes(p.id) && distanza(p.pos, io.pos) < 7.5).sort((a, b) => distanza(a.pos, io.pos) - distanza(b.pos, io.pos))[0]; };
 export const probScambio = (S: Stato, chiesta: string) => { const c = capo_(S); return tra(0.42 + (c.fiducia - 40) * 0.006 + accordo(c, LEGGI[chiesta]!, piena) * 0.1 + (scartoLoro(S) < 0 ? 0.25 : scartoLoro(S) < 9 ? 0.12 : 0), 0.05, 0.92); };
 /** Perché l'appoggio esterno non è possibile. */
@@ -57,7 +57,7 @@ export function mossePeso(S: Stato): MossaContro[] {
   const b = bandiera(S); l.push({ id: "simbolo", dove: "peso", nome: "Un emendamento di bandiera", cosa: b ? `Su «${LEGGI[b.legge]!.nome}». Non passerà, ma gli altri dovranno votare no davanti a tutti. Voce +4.${coe(S, 4)}` : "Un testo scritto per far votare gli altri davanti a tutti.", tipo: "leggi", no: chiuse ?? (!b ? "Nessuna legge del governo in Parlamento" : da(S, "simbolo", 3)) });
   if (!haGruppo(S)) { const p = vicinoDiGruppo(S); l.push({ id: "gruppo", dove: "peso", nome: p ? `Un gruppo insieme a ${p.nome}` : "Un gruppo tutto vostro", cosa: p ? `Voi ${io.camera} deputati, loro ${p.camera}: insieme superate i ${GRUPPO} che servono. Tempi veri in aula e un posto nelle commissioni. Credibilità +5.${coe(S, -7)}` : "Tempi veri in aula e un posto nelle commissioni.", tipo: "incontri", no: chiuse ?? (!p ? `Servono ${GRUPPO} deputati, ne avete ${io.camera}, e nessuno vicino a voi può dividere un gruppo` : p.fiducia < 38 ? `Serve un rapporto di 38 con ${p.nome}, ora è ${Math.round(p.fiducia)}` : da(S, "gruppo", 6)) }); }
   const ago = inBilico(S).filter((i) => !contro(structuredClone(S)).linee[i.legge]?.patto).sort((a, y) => accordo(io, LEGGI[y.legge]!, y) - accordo(io, LEGGI[a.legge]!, a))[0];
-  l.push({ id: "scambio", dove: "peso", nome: "I nostri voti, a un prezzo", cosa: ago && x ? `Votate «${LEGGI[ago.legge]!.nome}», e il governo porta in aula «${LEGGI[x]!.nome}». Un sì è ${dire(probScambio(S, x))}. Credibilità +5.${coe(S, accordo(io, LEGGI[ago.legge]!, ago) < -1 ? -12 : -7)}` : "Votate una legge del governo, il governo porta in aula una vostra.", tipo: "leggi", no: chiuse ?? (!ago ? "Nessuna legge del governo dipende dai vostri voti" : !x ? "Non hai leggi da chiedere" : da(S, "scambio", 4)) });
+  l.push({ id: "scambio", dove: "peso", nome: "I nostri voti, a un prezzo", cosa: ago && x ? `Votate «${nomeIter(ago)}», e il governo porta in aula «${LEGGI[x]!.nome}». Un sì è ${dire(probScambio(S, x))}. Credibilità +5.${coe(S, accordo(io, LEGGI[ago.legge]!, ago) < -1 ? -12 : -7)}` : "Votate una legge del governo, il governo porta in aula una vostra.", tipo: "leggi", no: chiuse ?? (!ago ? "Nessuna legge del governo dipende dai vostri voti" : !x ? "Non hai leggi da chiedere" : da(S, "scambio", 4)) });
   l.push({ id: "appoggio", dove: "peso", nome: "Sostenere il governo da fuori", cosa: `Votate la fiducia senza ministri. In cambio una vostra legge subito, e altre da chiedere. Credibilità +8, e ciò che il governo sbaglia peserà anche su di voi.${coe(S, -15)}`, tipo: "leggi", no: chiuse ?? noAppoggio(S) ?? (!x ? "Non hai leggi da chiedere" : da(S, "appoggio", 10)) });
   return l;
 }
@@ -71,7 +71,7 @@ export function giocaPeso(S: Stato, id: string): string {
   if (id == "scambio") {
     const ago = inBilico(S).filter((i) => !C.linee[i.legge]?.patto).sort((a, y) => accordo(io, LEGGI[y.legge]!, y) - accordo(io, LEGGI[a.legge]!, a))[0]!, a = accordo(io, LEGGI[ago.legge]!, ago);
     if (caso(S) >= probScambio(S, x!) * (0.5 + r * 0.5)) { sporca(S, -2); muovi(S, 2, -1); return `${c.leader} fa i conti e risponde che i voti li troverà altrove.`; }
-    C.linee[ago.legge] = { l: "accordo", dal: S.mese, patto: true }; portano(S, x!); muovi(S, -1, 5); sporca(S, a < -1 ? -12 : -7); io.unita = tra(io.unita - (a < -1 ? 5 : 2), 20, 96); io.spinta += 0.008; fatto(S, "scambio", 7, { io: io.leader, capo: c.leader, legge: LEGGI[ago.legge]!.nome, mia: LEGGI[x!]!.nome }); return `«${LEGGI[x!]!.nome}» arriva in Parlamento con la firma del governo.`;
+    C.linee[ago.legge] = { l: "accordo", dal: S.mese, patto: true }; portano(S, x!); muovi(S, -1, 5); sporca(S, a < -1 ? -12 : -7); io.unita = tra(io.unita - (a < -1 ? 5 : 2), 20, 96); io.spinta += 0.008; fatto(S, "scambio", 7, { io: io.leader, capo: c.leader, legge: nomeIter(ago), mia: LEGGI[x!]!.nome }); return `«${LEGGI[x!]!.nome}» arriva in Parlamento con la firma del governo.`;
   }
   if (id == "appoggio") { peso(S).appoggio = { dal: S.mese, ultima: S.mese }; portano(S, x!); S.usati.chiedi = S.mese; muovi(S, -2, 8); sporca(S, -15); io.unita = tra(io.unita - 4, 20, 96); c.fiducia = lim(c.fiducia + 10); C.linee = Object.fromEntries(Object.entries(C.linee).filter(([, v]) => v.l == "accordo")); fatto(S, "appoggio", 9, { io: io.leader, p: io.nome, gov: S.governo.nome, legge: LEGGI[x!]!.nome }); nota(S, `Sostenete da fuori il governo ${S.governo.nome}.`); return `Votate la fiducia senza ministri. «${LEGGI[x!]!.nome}» è il primo prezzo.`; }
   if (id == "chiedi") { c.fiducia = lim(c.fiducia - 3); if (caso(S) < tra(probScambio(S, x!) + 0.12, 0.05, 0.95) * r) { portano(S, x!); peso(S).appoggio!.ultima = S.mese; sporca(S, 4); muovi(S, 3, 3); io.spinta += 0.012; fatto(S, "prezzo", 6, { io: io.leader, legge: LEGGI[x!]!.nome, capo: c.leader }); return `«${LEGGI[x!]!.nome}» entra in Parlamento. I vostri possono dire che contate.`; } sporca(S, -3); io.unita = tra(io.unita - 2, 20, 96); return `${c.leader} rimanda. I vostri chiedono che cosa ci fate lì.`; }

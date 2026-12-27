@@ -327,6 +327,8 @@ export interface Governo {
   tecnico: boolean;
   /** consenso all'insediamento, per le pagelle */
   avvio: number;
+  /** le leggi che ha promesso di togliere; col segno meno quelle approvate durante la partita */
+  toglie?: string[];
 }
 export interface Ministro { /** la linea politica, se gliel’ha data chi guida il governo */ linea?: string; /** posto tenuto da chi guida il governo: qui il partito che lo aveva */ interim?: string;
   nome: string;
@@ -416,7 +418,7 @@ export type Momento =
   | { t: "tappa"; d: IdDossier; id: string }
   | { t: "giornale"; numero: Articolo[]; mese: number }
   | { t: "vicenda"; id: string }
-  | { t: "voto"; voto: Voto; legge: string; esito: string }
+  | { t: "voto"; voto: Voto; legge: string; abroga?: boolean; esito: string }
   | { t: "manovra" }
   | { t: "campagna" }
   | { t: "candidature" }

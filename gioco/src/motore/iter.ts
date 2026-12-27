@@ -2,6 +2,7 @@
 import { contaApprovata } from "./lavori";
 import { socioMinore } from "./ruolo";
 import { LEGGI } from "../contenuti/leggi";
+import { EREDITA_ID } from "../contenuti/leggi/ereditate";
 import { GRUPPI } from "../contenuti/paese";
 import { campana, caso, tra } from "./caso";
 import { scegliEmendamento, decidiEmendamento } from "./emendamenti";
@@ -22,7 +23,9 @@ import { contraccolpo } from "./scenari";
 import type { Copertura, Forza, Gruppo, Iter, Nodo, Potere, Stato, Via } from "./tipi";
 
 export const nuovoIter = (S: Stato, legge: string, x: { forza?: Forza; via?: Via; copertura?: Copertura; abroga?: boolean } = {}): Iter => ({ legge, forza: x.forza ?? "piena", via: x.via ?? (LEGGI[legge]!.costituzionale ? "costituzionale" : "ordinaria"), copertura: x.copertura ?? "deficit", fase: "cantiere", mesi: 0, prep: {}, concessioni: {}, esenti: [], ostacoli: 0, resto: 1, fiducia: false, autore: "io", presentata: S.mese, abroga: x.abroga });
-export const nomeIter = (it: Iter) => (it.abroga ? "Cancellare: " : "") + LEGGI[it.legge]!.nome;
+/** Togliere una legge che ne aveva tolta un'altra vuol dire rimettere quella di prima. */
+const vecchia = (id: string) => (/^(no|mod)_/.test(id) ? EREDITA_ID[id.replace(/^(no|mod)_/, "")] : undefined);
+export const nomeIter = (it: Pick<Iter, "legge" | "abroga">) => { const e = it.abroga ? vecchia(it.legge) : undefined; return e ? (it.legge.startsWith("no_") ? "Rimettere in vigore: " : "Tornare al testo di prima: ") + e.nome : (it.abroga ? "Cancellare: " : "") + LEGGI[it.legge]!.nome; };
 /** Prepara una precondizione. Una volta al mese per ognuna. */
 export function prepara(S: Stato, it: Iter, chiave: string): boolean {
   const k = `prep:${it.legge}:${chiave}`; if (S.usati[k] == S.mese) return false; const r = usa(S, "leggi", it.legge); if (!r) return false;
@@ -42,7 +45,7 @@ export function inAula(S: Stato, it: Iter): string {
 /** Tratti i voti di un partito: più è lontano dalla legge, meno serve. In cambio gli devi un favore, o scali quello che ti doveva. */
 export function tratta(S: Stato, it: Iter, id: string): string {
   const p = S.partiti[id]!, n = S.usati[`tratta:${it.legge}:${id}`] ?? 0, mai = p.idea.mai.includes(it.legge); if (n >= 2) return ""; const r = usa(S, "leggi", it.legge); if (!r) return ""; S.usati[`tratta:${it.legge}:${id}`] = n + 1;
-  const a = accordo(p, LEGGI[it.legge]!, it), v = (mai ? 0.5 : a < -2 ? 1 : 1.6) * r * (offeso(S, id) ? 0.4 : 1) * (S.governo.partiti.includes(id) ? 1 : 0.6); it.concessioni[id] = (it.concessioni[id] ?? 0) + v; const c = deve(S, id, `i voti su «${LEGGI[it.legge]!.nome}»`) == "pari" ? "Siete pari." : "Gli devi un favore.";
+  const a = accordo(p, LEGGI[it.legge]!, it), v = (mai ? 0.5 : a < -2 ? 1 : 1.6) * r * (offeso(S, id) ? 0.4 : 1) * (S.governo.partiti.includes(id) ? 1 : 0.6); it.concessioni[id] = (it.concessioni[id] ?? 0) + v; const c = deve(S, id, `i voti su «${nomeIter(it)}»`) == "pari" ? "Siete pari." : "Gli devi un favore.";
   if (mai) return `${p.leader} ascolta, ma per ${p.nome} resta una linea rossa. ${c}`; return v > 1 ? `${p.nome} si avvicina. ${c}` : `${p.nome} concede poco. ${c}`;
 }
 /** Metti la fiducia: chi vota contro fa cadere il governo. Passa più facilmente, ma gli alleati si sentono ricattati. */
@@ -81,7 +84,7 @@ function subito(S: Stato, it: Iter, man: string[]) {
 export const controIdee = (S: Stato, it: Iter) => { const a = accordo(S.partiti[S.io.partito]!, LEGGI[it.legge]!, it); return a < -1 ? Math.min(3, -a) : 0; };
 export function approva(S: Stato, it: Iter) {
   const L = LEGGI[it.legge]!; S.iter = S.iter.filter((x) => x != it);
-  if (it.abroga) { const c = attivaLegge(S, it.legge); if (c) allarga(S, costoLegge(S, c)); S.vigore = S.vigore.filter((v) => v.legge != it.legge); if (L.regola && !S.vigore.some((v) => LEGGI[v.legge]!.regola == L.regola)) S.regole = S.regole.filter((r) => r != L.regola); for (const k in L.poteri) spingi(S, k as Nodo, -L.poteri[k as Potere]! * 0.6); fatto(S, "abrogata", 7, { legge: L.nome }); nota(S, `Cancellata «${L.nome}».`); if (it.autore == "io") S.statistiche.approvate++; return; }
+  if (it.abroga) { const c = attivaLegge(S, it.legge); if (c) allarga(S, costoLegge(S, c)); S.vigore = S.vigore.filter((v) => v.legge != it.legge); if (L.regola && !S.vigore.some((v) => LEGGI[v.legge]!.regola == L.regola)) S.regole = S.regole.filter((r) => r != L.regola); for (const k in L.poteri) spingi(S, k as Nodo, -L.poteri[k as Potere]! * 0.6); const e = vecchia(it.legge); fatto(S, e ? "ripristinata" : it.autore == "io" ? "abrogata" : "cancellata", 8, { legge: e?.nome ?? L.nome, gov: S.governo.nome }); nota(S, e ? `Torna in vigore «${e.nome}».` : `Cancellata «${L.nome}».`); if (it.autore == "io") S.statistiche.approvate++; else contaApprovata(S); return; }
   let v = attivaLegge(S, it.legge);
   if (!v) { v = entraInVigore(S, it); subito(S, it, v.mancanti); } else v.resto = it.resto;
   if (L.sistema) { const era = S.sistema; S.sistema = L.sistema; contraccolpo(S, era, L.sistema, it.autore); S.vigore = S.vigore.filter((x) => x == v || !LEGGI[x.legge]!.sistema); }
@@ -124,16 +127,16 @@ export function avanzaIter(S: Stato) {
     const v = vota(S, it, ramo); (it.voti ??= {})[ramo] = v; const cost = it.via == "costituzionale", ultimo = it.fase == "senato2" || (!cost && (ramo == "senato" || S.regole.includes("monocamerale")));
     /* il primo sì, se è largo, basta leggerlo nel diario: si ferma il gioco per i voti stretti, le bocciature e l'approvazione definitiva */
     const largo = v.passa && !ultimo && !it.fiducia && v.si - (ramo == "camera" ? 200 : 100) > (ramo == "camera" ? 12 : 6);
-    if (mio && largo) nota(S, `«${LEGGI[it.legge]!.nome}» passa ${ramo == "camera" ? "alla Camera" : "al Senato"} con ${v.si} sì.`);
-    else if (mio) S.coda.push({ t: "voto", voto: v, legge: it.legge, esito: !v.passa ? "respinta" : ultimo ? "finale" : "avanti" });
-    if (!mio && (!v.passa || ultimo)) { if (S.contro?.linee[it.legge]) S.coda.push({ t: "voto", voto: v, legge: it.legge, esito: v.passa ? "finale" : "respinta" }); const seguita = !!S.contro?.linee[it.legge]; dopoAula(S, it, v.passa); if (!v.passa && seguita) { respinta(S, it, ramo == "camera" ? "Camera" : "Senato"); continue; } }
+    if (mio && largo) nota(S, `«${nomeIter(it)}» passa ${ramo == "camera" ? "alla Camera" : "al Senato"} con ${v.si} sì.`);
+    else if (mio) S.coda.push({ t: "voto", voto: v, legge: it.legge, abroga: it.abroga, esito: !v.passa ? "respinta" : ultimo ? "finale" : "avanti" });
+    if (!mio && (!v.passa || ultimo)) { if (S.contro?.linee[it.legge]) S.coda.push({ t: "voto", voto: v, legge: it.legge, abroga: it.abroga, esito: v.passa ? "finale" : "respinta" }); const seguita = !!S.contro?.linee[it.legge]; dopoAula(S, it, v.passa); if (!v.passa && seguita) { respinta(S, it, ramo == "camera" ? "Camera" : "Senato"); continue; } }
     if (!v.passa) { if (it.autore == "governo" && caso(S) < 0.5) { S.iter = S.iter.filter((x) => x != it); continue; } respinta(S, it, ramo == "camera" ? "Camera" : "Senato"); continue; }
     it.mesi = 0;
     if (!ultimo) { it.fase = it.fase == "camera" ? "senato" : it.fase == "senato" ? "camera2" : "senato2"; continue; }
     if (cost) { const due = (it.voti.camera?.si ?? 0) >= 267 && v.si >= 134; if (due) approva(S, it); else { it.fase = "referendum"; fatto(S, "ref_indetto", 7, { legge: LEGGI[it.legge]!.nome }); } continue; }
     /* la firma del Presidente non è scontata */
     const soldi = mancanti(S, it).some((m) => m.chiave == "soldi"), risc = (soldi ? 0.32 : 0) + Math.max(0, 38 - S.poteri.quirinale) * 0.008 + (LEGGI[it.legge]!.svolta && ordineDi(S).livello > 1 ? 0.35 : 0);
-    if (mio && !S.usati["rinvio:" + it.legge] && caso(S) < risc) { S.usati["rinvio:" + it.legge] = S.mese; it.fase = "camera"; it.mesi = -1; it.concessioni = Object.fromEntries(Object.entries(it.concessioni).map(([k, x]) => [k, x * 0.6])); fatto(S, "rinvio", 8, { legge: LEGGI[it.legge]!.nome, leader: S.presidente.nome, motivo: LEGGI[it.legge]!.svolta ? "tocca le garanzie della Costituzione" : soldi ? "mancano le coperture" : "ci sono dubbi di legittimità", nodo: soldi ? "deficit" : "quirinale" }); nota(S, `Il Quirinale rinvia «${LEGGI[it.legge]!.nome}» alle Camere.`); continue; }
+    if (mio && !S.usati["rinvio:" + it.legge] && caso(S) < risc) { S.usati["rinvio:" + it.legge] = S.mese; it.fase = "camera"; it.mesi = -1; it.concessioni = Object.fromEntries(Object.entries(it.concessioni).map(([k, x]) => [k, x * 0.6])); fatto(S, "rinvio", 8, { legge: nomeIter(it), leader: S.presidente.nome, motivo: LEGGI[it.legge]!.svolta ? "tocca le garanzie della Costituzione" : soldi ? "mancano le coperture" : "ci sono dubbi di legittimità", nodo: soldi ? "deficit" : "quirinale" }); nota(S, `Il Quirinale rinvia «${nomeIter(it)}» alle Camere.`); continue; }
     approva(S, it);
   }
   for (const v of [...S.vigore]) if (v.corte && S.mese >= v.corte) { v.corte = undefined; const L = LEGGI[v.legge]!; if (caso(S) < 0.45) { S.vigore = S.vigore.filter((x) => x != v); fatto(S, "corte", 8, { legge: L.nome, come: "la cancella", area: L.area, nodo: "magistratura" }); } else { v.resto *= 0.6; fatto(S, "corte", 7, { legge: L.nome, come: "ne cancella una parte", area: L.area, nodo: "magistratura" }); } if (v.autore == "io") { S.io.leadership = tra(S.io.leadership - 4, 0, 100); ricordaTutti(S, -1.4, "Una legge cancellata dalla Corte"); } nota(S, `La Corte costituzionale interviene su «${L.nome}».`); }

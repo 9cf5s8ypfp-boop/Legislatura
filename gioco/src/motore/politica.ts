@@ -22,6 +22,7 @@ import { spinta } from "./natura";
 import { clima, inventato, ordineDi, prossimaSvolta, spingiOrdine } from "./ordine";
 import { nuovoIter } from "./iter";
 import { entraInVigore, progettoAltrui } from "./leggi";
+import { daTogliere, nomeTaglio, promette, radicata, toglie } from "./pulizia";
 import { umoreLinee } from "./dossier";
 import { STORICI, type Storico } from "../contenuti/storici";
 import { personeDi } from "./volti";
@@ -236,7 +237,7 @@ export function scioglie(S: Stato, fra = 3) { S.scadenza = S.mese + fra; fatto(S
 export function governoAltrui(S: Stato) {
   const g = S.governo, pos = media(S, g.partiti), eta = S.mese - g.dal;
   const loro = S.iter.filter((i) => i.autore == "governo").length; if (caso(S) < (g.tecnico ? [0.36, 0.12, 0] : [0.85, 0.5, 0.25])[Math.min(loro, 2)]! && loro < 3 && S.scadenza - S.mese > 4) {
-    const l = Object.values(LEGGI).filter((L) => !L.svolta && !S.riserve?.includes(L.id) && L.sistema != S.sistema && !(L.sistema && (eta < 12 || S.usati.sistemaloro !== undefined && S.mese - S.usati.sistemaloro < 72)) && !S.vigore.some((v) => v.legge == L.id) && !S.iter.some((i) => i.legge == L.id) && !S.bocciate.some((b) => b.legge == L.id && S.mese - b.mese < 20)).map((L) => {
+    const l = Object.values(LEGGI).filter((L) => !L.svolta && !S.riserve?.includes(L.id) && !radicata(S, L.id) && L.sistema != S.sistema && !(L.sistema && (eta < 12 || S.usati.sistemaloro !== undefined && S.mese - S.usati.sistemaloro < 72)) && !S.vigore.some((v) => v.legge == L.id) && !S.iter.some((i) => i.legge == L.id) && !S.bocciate.some((b) => b.legge == L.id && S.mese - b.mese < 20)).map((L) => {
       const v = vicinanza(pos, L.assi); let u = 0; for (const k in L.effetti) u += Math.max(0, (52 - S.voci[k as Voce]) * L.effetti[k as Voce]!) * 0.01;
       /* le grandi riforme sono rare; quelle tecniche, senza bandiera, le fa chiunque quando servono */
       const tecnica = !L.costituzionale && v > -0.2 && somma(Object.values(L.assi).map((x) => Math.abs(x!))) <= 3;
@@ -249,10 +250,14 @@ export function governoAltrui(S: Stato) {
   }
   /* un partito nato dalla rabbia, se arriva al governo in un Paese spaventato, prova a cambiare le regole */
   const primo = S.partiti[g.partiti[0] ?? ""]; if (primo && !g.tecnico && inventato(primo) && primo.antisistema && eta > 3 && clima(S) > 46 && caso(S) < 0.06) { const l = prossimaSvolta(S, primo); if (l) { S.iter.push({ ...nuovoIter(S, l), fase: "commissione", autore: "governo", prep: { clima: 6, paese: 8, uffici: 8 } }); entraLegge(S, l); fatto(S, "svolta_proposta", 9, { p: primo.nome, leader: primo.leader, legge: LEGGI[l]!.nome }); } }
-  /* ogni tanto il governo cancella una legge di chi c'era prima */
-  if (eta > 4 && !nelGoverno(S) && caso(S) < 0.035) {
-    const c = S.vigore.filter((v) => v.autore == "io" && !LEGGI[v.legge]!.costituzionale && !LEGGI[v.legge]!.sistema && vicinanza(pos, LEGGI[v.legge]!.assi) < -1.2);
-    if (c.length) { const v = pesca(S, c); S.vigore = S.vigore.filter((x) => x != v); fatto(S, "cancellata", 8, { legge: LEGGI[v.legge]!.nome, gov: g.nome }); nota(S, `Il governo ${g.nome} cancella «${LEGGI[v.legge]!.nome}».`); }
+  /* chi governa non fa solo leggi nuove: toglie anche quelle contrarie alle sue idee, una alla volta e con il voto delle Camere */
+  if (!g.tecnico && !g.toglie && eta >= 1) {
+    const x = promette(S); g.toglie = x.map((t) => (t.abroga ? "-" : "") + t.legge);
+    if (x.length > 1) { const lista = x.map((t) => `«${nomeTaglio(t)}»`).join(", "); fatto(S, "pulizia", 8, { gov: g.nome, lista }); nota(S, `Il governo ${g.nome} promette: ${x.map((t) => nomeTaglio(t)).join("; ")}.`); }
+  }
+  if (!g.tecnico && eta >= 2 && S.scadenza - S.mese > 4 && !S.iter.some((i) => i.autore == "governo" && toglie(i)) && caso(S) < (eta < 26 ? 0.4 : 0.18)) {
+    const c = daTogliere(S).map((t) => [t.peso ** 1.5, t] as const);
+    for (let k = 0; k < 4; k++) { const t = pescaPesata(S, c); if (!t) break; const it = t.abroga ? { ...nuovoIter(S, t.legge, { abroga: true }), fase: "commissione" as const, autore: "governo" as const } : progettoAltrui(S, t.legge, pos); if (passera(S, it) < 0.4) continue; S.iter.push(it); entraLegge(S, t.legge); break; }
   }
   /* due Parlamenti di fila senza maggioranza: i partiti cambiano le regole per tornare a vincere */
   if (g.tecnico && eta > 5 && (S.usati.stalli ?? 0) >= 2 && caso(S) < 0.09 && !S.regole.length) {

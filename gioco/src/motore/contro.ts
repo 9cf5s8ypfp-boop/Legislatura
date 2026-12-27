@@ -9,7 +9,7 @@ import { aiuta, bravura, soci, usa } from "./agenda";
 import { campana, caso, pescaPesata, somma, tra } from "./caso";
 import { contaFiducia } from "./conte";
 import { blocchi, intenzioni } from "./elezioni";
-import { nuovoIter } from "./iter";
+import { nomeIter, nuovoIter } from "./iter";
 import { gradimento, impedimento } from "./leggi";
 import { accordo, consenso, distanza, haMaggioranza, seggi, sostengono, vicinanza } from "./parlamento";
 import { accoda, anno, cade, camereSciolte, esce, fatto, giocaMossa, media, mosse, nota, ricorda, ricordaTutti, scinde, type Azione } from "./politica";
@@ -81,15 +81,17 @@ export interface Tattica { id: Linea; nome: string; cosa: string; tipo: "urgenza
 export const leggiLoro = (S: Stato) => S.iter.filter((i) => i.autore == "governo" && i.fase != "referendum" && i.fase != "cantiere");
 /** Chi perde di più con quella legge: è il gruppo che un tuo emendamento può difendere. */
 export const daDifendere = (legge: string): Gruppo | undefined => { const g = Object.entries(LEGGI[legge]!.gruppi).sort((a, b) => a[1]! - b[1]!)[0]; return g && g[1]! < -0.8 ? (g[0] as Gruppo) : undefined; };
-export const probEmendamento = (S: Stato, it: Iter) => tra((socioMinore(S) || haGruppo(S) ? 0 : -0.14) + 0.12 + crepaMassima(S) * 0.0055 + (S.io.leadership - 50) * 0.004 + (socioMinore(S) ? 0.25 : 0) - (it.fiducia ? 0.12 : 0) - Math.max(0, gradimento(LEGGI[it.legge]!)) * 0.05, 0.06, 0.8);
+/** Quanto piace agli elettori: togliere una legge piace a chi quella legge la subiva. */
+const piaceA = (it: Iter) => gradimento(LEGGI[it.legge]!) * (it.abroga ? -1 : 1);
+export const probEmendamento = (S: Stato, it: Iter) => tra((socioMinore(S) || haGruppo(S) ? 0 : -0.14) + 0.12 + crepaMassima(S) * 0.0055 + (S.io.leadership - 50) * 0.004 + (socioMinore(S) ? 0.25 : 0) - (it.fiducia ? 0.12 : 0) - Math.max(0, piaceA(it)) * 0.05, 0.06, 0.8);
 export const lineaSu = (S: Stato, legge: string): Linea | undefined => S.contro?.linee[legge]?.l;
 /** Fuori dal Parlamento restano le piazze, le firme, i territori: in aula servono eletti. */
 const senzaEletti = (S: Stato) => (io_(S).camera + io_(S).senato ? undefined : "Non hai eletti in Parlamento");
 export function tattiche(S: Stato, it: Iter): Tattica[] {
-  const L = LEGGI[it.legge]!, g = daDifendere(it.legge), capo = S.partiti[S.governo.partiti[0]!]!, ora = lineaSu(S, it.legge), socio = socioMinore(S), p = dire(probEmendamento(S, it)), piace = gradimento(L), soli0 = senzaEletti(S), solo = !socio && !haGruppo(S);
+  const L = LEGGI[it.legge]!, g = daDifendere(it.legge), capo = S.partiti[S.governo.partiti[0]!]!, ora = lineaSu(S, it.legge), socio = socioMinore(S), p = dire(probEmendamento(S, it)), piace = piaceA(it), soli0 = senzaEletti(S), solo = !socio && !haGruppo(S);
   const l: Tattica[] = [
     { id: "ostruzionismo", nome: "Ostruzionismo", cosa: `${solo ? "Dal gruppo misto avete pochi minuti: rumore sì, ma la legge non rallenta. Voce +4" : "Un mese in più, e il governo può ritirarla o mettere la fiducia. Voce +7"}, credibilità −4${piace > 0.4 ? ", e la legge piace agli elettori: te lo faranno pesare" : ""}.`, tipo: "urgenza", no: soli0 ?? (it.ostacoli > 3 ? "Avete già usato ogni regolamento" : undefined) },
-    { id: "emendamento", nome: "Fai passare un tuo emendamento", cosa: `Il via libera è ${p}. ${g ? `Esenta ${GRUPPI[g].nome.toLowerCase()}` : "Toglie un quinto degli effetti"}, e puoi dire che è merito tuo. Credibilità +6.`, tipo: "urgenza", no: soli0 ?? (S.usati["emenda:" + it.legge] !== undefined ? "Ci hai già provato" : undefined) },
+    { id: "emendamento", nome: "Fai passare un tuo emendamento", cosa: `Il via libera è ${p}. ${g ? `Esenta ${GRUPPI[g].nome.toLowerCase()}` : "Toglie un quinto degli effetti"}, e puoi dire che è merito tuo. Credibilità +6.`, tipo: "urgenza", no: soli0 ?? (it.abroga ? "Una legge si toglie o resta: non c’è niente da emendare" : S.usati["emenda:" + it.legge] !== undefined ? "Ci hai già provato" : undefined) },
     { id: "contrario", nome: socio ? "Vota contro il tuo governo" : "Voto contrario", cosa: socio ? `${capo.nome}: fiducia −9. Se la legge cade, il governo trema.` : "Nessun prezzo, nessun merito. Se la legge cade in aula, la vittoria è anche tua.", tipo: "libera" },
     { id: "astensione", nome: "Astensione", cosa: `Credibilità +2, voce −2.${accordo(io_(S), L, it) < -1.5 ? " Il partito non capisce: unità −3." : ""}`, tipo: "libera" },
     { id: "accordo", nome: socio ? "Vota con la maggioranza" : `Tratta con ${capo.leader}`, cosa: socio ? `${capo.nome}: fiducia +3.` : `I tuoi voti in cambio di un favore: ti servirà per una tua legge. Credibilità +5, voce −5${soci(S).some((x) => accordo(x, L, it) < -0.5) ? ", e un alleato si arrabbia" : ""}.`, tipo: socio ? "libera" : "leggi", no: soli0 ?? (!socio && S.contro?.linee[it.legge]?.patto ? "Accordo già fatto" : undefined) },
@@ -97,21 +99,21 @@ export function tattiche(S: Stato, it: Iter): Tattica[] {
 }
 export function scegliLineaSu(S: Stato, legge: string, id: Linea): string {
   const it = leggiLoro(S).find((i) => i.legge == legge), x = it && tattiche(S, it).find((t) => t.id == id); if (!it || !x || x.no) return ""; const r = x.tipo == "libera" ? 1 : usa(S, x.tipo, legge); if (!r) return "Questo mese non hai più tempo"; const C = contro(S), L = LEGGI[legge]!, io = io_(S), capo = S.partiti[S.governo.partiti[0]!]!, socio = socioMinore(S), v = (C.linee[legge] ??= { l: id, dal: S.mese }); const prima = v.l; v.l = id;
-  if (id == "ostruzionismo") { const solo = !haGruppo(S); if (!solo) { it.ostacoli++; it.mesi -= 1; } muovi(S, (solo ? 4 : 7) * r, -4); sporca(S, 2); if (solo) { it.ostacoli += 0.5; return "Tre minuti a testa e molte proteste. La legge va avanti, il video resta."; } spingi(S, "polar", 1.5); if (gradimento(L) > 0.4) io.spinta -= 0.01; fatto(S, "ostruzionismo", 6, { p: io.nome, leader: io.leader, legge: L.nome, n: 300 + Math.floor(caso(S) * 2600), idea: io.idea.corrente.toLowerCase() }); return "Emendamenti a migliaia e turni di notte: la legge rallenta."; }
+  if (id == "ostruzionismo") { const solo = !haGruppo(S); if (!solo) { it.ostacoli++; it.mesi -= 1; } muovi(S, (solo ? 4 : 7) * r, -4); sporca(S, 2); if (solo) { it.ostacoli += 0.5; return "Tre minuti a testa e molte proteste. La legge va avanti, il video resta."; } spingi(S, "polar", 1.5); if (piaceA(it) > 0.4) io.spinta -= 0.01; fatto(S, "ostruzionismo", 6, { p: io.nome, leader: io.leader, legge: nomeIter(it), n: 300 + Math.floor(caso(S) * 2600), idea: io.idea.corrente.toLowerCase() }); return "Emendamenti a migliaia e turni di notte: la legge rallenta."; }
   if (id == "emendamento") {
-    S.usati["emenda:" + legge] = S.mese; if (caso(S) < probEmendamento(S, it) * r) { const g = daDifendere(legge); if (g) { it.esenti.push(g); it.resto = Math.max(0.3, it.resto - 0.08); } else it.resto = Math.max(0.3, it.resto - 0.2); muovi(S, 2, 6); io.spinta += 0.01; v.mio = true; for (const p of alleatiLoro(S)) if (accordo(p, L, it) < 0.3) C.crepe[p.id] = lim(crepa(S, p.id) + 5); fatto(S, "emend_mio", 7, { io: io.nome, leader: io.leader, legge: L.nome, chi: g ? GRUPPI[g].nome.toLowerCase() : "chi rischiava di più" }); return "L’emendamento passa di pochi voti. Adesso quella legge porta anche la tua firma."; }
+    S.usati["emenda:" + legge] = S.mese; if (caso(S) < probEmendamento(S, it) * r) { const g = daDifendere(legge); if (g) { it.esenti.push(g); it.resto = Math.max(0.3, it.resto - 0.08); } else it.resto = Math.max(0.3, it.resto - 0.2); muovi(S, 2, 6); io.spinta += 0.01; v.mio = true; for (const p of alleatiLoro(S)) if (accordo(p, L, it) < 0.3) C.crepe[p.id] = lim(crepa(S, p.id) + 5); fatto(S, "emend_mio", 7, { io: io.nome, leader: io.leader, legge: nomeIter(it), chi: g ? GRUPPI[g].nome.toLowerCase() : "chi rischiava di più" }); return "L’emendamento passa di pochi voti. Adesso quella legge porta anche la tua firma."; }
     muovi(S, 3, 1); return "Bocciato per pochi voti. Ma il punto l’hai sollevato tu, e resta a verbale.";
   }
   if (id == "accordo" && !socio) sporca(S, -6);
   if (id == "contrario") { if (socio && prima != "contrario") capo.fiducia = lim(capo.fiducia - 9); return socio ? "Il tuo voto contrario è già su tutti i telefoni di Palazzo Chigi." : "Voterete no."; }
   if (id == "astensione") { muovi(S, -2, 2); if (accordo(io, L, it) < -1.5) io.unita = tra(io.unita - 3, 20, 96); return "Vi asterrete, spiegando perché."; }
   if (socio) { capo.fiducia = lim(capo.fiducia + 3); return "Voterete con la maggioranza."; }
-  v.patto = true; aiuta(S, capo.id, `i voti su «${L.nome}»`); muovi(S, -5, 5); const a = accordo(io, L, it); if (a < 0) io.unita = tra(io.unita + a * 1.6, 20, 96); for (const p of soci(S)) if (accordo(p, L, it) < -0.5) p.fiducia = lim(p.fiducia - 6); spingi(S, "polar", -2); fatto(S, "accordo_opp", 6, { io: io.leader, capo: capo.leader, legge: L.nome }); return `${capo.leader} incassa i tuoi voti e ti deve un favore.`;
+  v.patto = true; aiuta(S, capo.id, `i voti su «${nomeIter(it)}»`); muovi(S, -5, 5); const a = accordo(io, L, it); if (a < 0) io.unita = tra(io.unita + a * 1.6, 20, 96); for (const p of soci(S)) if (accordo(p, L, it) < -0.5) p.fiducia = lim(p.fiducia - 6); spingi(S, "polar", -2); fatto(S, "accordo_opp", 6, { io: io.leader, capo: capo.leader, legge: nomeIter(it) }); return `${capo.leader} incassa i tuoi voti e ti deve un favore.`;
 }
 /** Una legge del governo arriva al voto finale o cade: chi l'ha combattuta ne raccoglie il risultato. */
 export function dopoAula(S: Stato, it: Iter, passa: boolean) {
-  const C = S.contro, l = C?.linee[it.legge]; if (!C || !l || S.ruolo == "governo") return; delete C.linee[it.legge]; const io = io_(S), L = LEGGI[it.legge]!, piace = gradimento(L), lotta = l.l == "ostruzionismo" || l.l == "contrario";
-  if (!passa) { for (const p of alleatiLoro(S)) C.crepe[p.id] = lim(crepa(S, p.id) + 8); if (lotta || l.l == "emendamento") { muovi(S, 6, 4); io.spinta += tra(0.009 - piace * 0.005, 0, 0.016); S.io.leadership = tra(S.io.leadership + 1.5, 3, 97); ricordaTutti(S, -1.2, "Il governo battuto in aula"); fatto(S, "gov_battuto", 8, { io: io.leader, legge: L.nome, gov: S.governo.nome }); } return; }
+  const C = S.contro, l = C?.linee[it.legge]; if (!C || !l || S.ruolo == "governo") return; delete C.linee[it.legge]; const io = io_(S), L = LEGGI[it.legge]!, piace = piaceA(it), lotta = l.l == "ostruzionismo" || l.l == "contrario";
+  if (!passa) { for (const p of alleatiLoro(S)) C.crepe[p.id] = lim(crepa(S, p.id) + 8); if (lotta || l.l == "emendamento") { muovi(S, 6, 4); io.spinta += tra(0.009 - piace * 0.005, 0, 0.016); S.io.leadership = tra(S.io.leadership + 1.5, 3, 97); ricordaTutti(S, -1.2, "Il governo battuto in aula"); fatto(S, "gov_battuto", 8, { io: io.leader, legge: nomeIter(it), gov: S.governo.nome }); } return; }
   /* chi ha detto no a una legge popolare lo spiega ai propri elettori; chi ha detto no a una legge odiata viene ascoltato */
   if (lotta) { io.spinta += tra(-piace * 0.008, -0.012, 0.014); if (piace > 0.5) muovi(S, 0, -2); } if (l.mio) { muovi(S, 1, 2); }
 }
@@ -289,4 +291,4 @@ export function nuovoGoverno(S: Stato) {
 /** Quanto il lavoro da fuori scuote chi governa: entra nel rischio che il governo cada da solo. */
 export const scossa = (S: Stato) => (allOpposizione(S) ? Math.max(0, crepaMassima(S) - 55) * 0.0007 : 0);
 /** Una legge del governo si affaccia in Parlamento: decidi da che parte stai. */
-export const entraLegge = (S: Stato, legge: string) => { /* le leggi piccole si seguono dall'Aula: la finestra si apre per quelle che contano */ if ((allOpposizione(S) || socioMinore(S)) && !camereSciolte(S) && LEGGI[legge]!.taglia > 1 && !S.coda.some((m) => m.t == "battaglia")) S.coda.push({ t: "battaglia", legge }); };
+export const entraLegge = (S: Stato, legge: string) => { /* le leggi piccole si seguono dall'Aula: la finestra si apre per quelle che contano */ if ((allOpposizione(S) || socioMinore(S)) && !camereSciolte(S) && (LEGGI[legge]!.taglia > 1 || S.governo.toglie?.some((x) => x.replace("-", "") == legge)) && !S.coda.some((m) => m.t == "battaglia")) S.coda.push({ t: "battaglia", legge }); };
