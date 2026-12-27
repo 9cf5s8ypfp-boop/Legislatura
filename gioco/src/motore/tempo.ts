@@ -27,6 +27,7 @@ import { lavoraMinistri, muoviFavori, nuovoMese } from "./agenda";
 import { muoviCoalizione } from "./coalizione";
 import { allOpposizione, muoviContro, pescaFuori } from "./contro";
 import { muoviMovimento, segnaSconfitte } from "./movimento";
+import { muoviNatura } from "./natura";
 import { europeeIn, votaEuropee } from "./europee";
 import { lavoriDelMese } from "./lavori";
 import { muoviLinee } from "./ministri";
@@ -40,7 +41,7 @@ export function unMese(S: Stato) {
   S.mese++; nuovoMese(S); const m = ((S.mese % 12) + 12) % 12, gov = S.ruolo == "governo", prima = { ...S.voci };
   if (m == 0) entraManovra(S); apriMargine(S);
   for (const n of muoviRete(S)) { const [t, c] = n.split(/:(.*)/), l = legame(c!); if (l && t != "spento" && (t == "nuovo" || caso(S) < 0.25)) fatto(S, "legame", t == "nuovo" ? 5 : 3, { t: t!, da: l.da, a: l.a, perche: l.perche, nodo: l.a }); }
-  muoviConti(S); attua(S); muoviGiudizi(S); avanzaIter(S); pesoRegioni(S); muoviAlleati(S); muoviPatti(S); lavoraMinistri(S); muoviPartiti(S); muoviMovimento(S); muoviFazioni(S); muoviMondo(S); muoviOrdine(S); muoviDossier(S); muoviCoalizione(S); sbiadisci(S);
+  muoviConti(S); attua(S); muoviGiudizi(S); avanzaIter(S); pesoRegioni(S); muoviAlleati(S); muoviPatti(S); lavoraMinistri(S); muoviPartiti(S); muoviNatura(S); muoviMovimento(S); muoviFazioni(S); muoviMondo(S); muoviOrdine(S); muoviDossier(S); muoviCoalizione(S); sbiadisci(S);
   if (gov) { S.statistiche.mesiGoverno++; if (S.mese - S.governo.dal > 1) { muoviOpposizione(S); contromosse(S); versoLeUrne(S); } } else { if (nelGoverno(S)) S.statistiche.mesiAlleato = (S.statistiche.mesiAlleato ?? 0) + 1; governoAltrui(S); attaccaTe(S); } muoviContro(S); muoviPeso(S);
   const c = consenso(S), io = S.partiti[S.io.partito]!;
   S.io.leadership = tra(S.io.leadership + ((gov ? 50 + (c - 44) * (c < 44 ? 0.8 : 1.3) : 47 + (intenzioni(S)[io.id]! - io.base) * 1.5) - S.io.leadership) * 0.025 + campana(S) * 0.6, 3, 97);
@@ -108,7 +109,7 @@ export function vota(S: Stato) {
   const mio = io.polo ?? "solo:" + io.id, b = blocchi(S, r.voti), vinto = b[0]!.id == mio && somma(b[0]!.partiti.map((p) => S.partiti[p]!.camera)) >= 201; if (vinto) S.statistiche.vittorie++; else S.statistiche.sconfitte++;
   S.io.leadership = tra(S.io.leadership + (vinto ? 14 : gov ? -18 : -7), 5, 95); if (S.governi.at(-1)?.dal != S.governo.dal) S.governi.push({ nome: S.governo.nome, dal: S.governo.dal, al: S.mese });
   segnaSconfitte(S, S.ultime?.voti, r.voti, b[0]!.partiti); S.ultime = { voti: r.voti, gruppi }; S.fatti = S.fatti.filter((f) => f.tipo != "campagna");
-  S.coda.push({ t: "elezioni", r }); if (capitolo) { capitolo.parti.push({ t: "Poi si votò", x: `${b[0]!.partiti.length > 1 ? "La coalizione formata da " + b[0]!.partiti.map((p) => S.partiti[p]!.nome).join(", ").replace(/, ([^,]*)$/, " e $1") : S.partiti[b[0]!.partiti[0]!]!.nome} arrivò in testa con il ${b[0]!.voti.toFixed(1).replace(".", ",")} per cento, e votò il ${r.affluenza.toFixed(0)} per cento degli elettori. ${vinto ? "Il Paese aveva scelto di continuare questa storia con te." : gov ? "Chi aveva governato consegnò le chiavi. Come sempre, qualcuno disse che la storia avrebbe dato ragione agli sconfitti." : "Tu restavi in campo, con un’altra occasione da costruire."}` }); (S.capitoli ??= []).push(capitolo); S.coda.push({ t: "racconto", c: capitolo }); }
+  muoviNatura(S, true); S.coda.push({ t: "elezioni", r }); if (capitolo) { capitolo.parti.push({ t: "Poi si votò", x: `${b[0]!.partiti.length > 1 ? "La coalizione formata da " + b[0]!.partiti.map((p) => S.partiti[p]!.nome).join(", ").replace(/, ([^,]*)$/, " e $1") : S.partiti[b[0]!.partiti[0]!]!.nome} arrivò in testa con il ${b[0]!.voti.toFixed(1).replace(".", ",")} per cento, e votò il ${r.affluenza.toFixed(0)} per cento degli elettori. ${vinto ? "Il Paese aveva scelto di continuare questa storia con te." : gov ? "Chi aveva governato consegnò le chiavi. Come sempre, qualcuno disse che la storia avrebbe dato ragione agli sconfitti." : "Tu restavi in campo, con un’altra occasione da costruire."}` }); (S.capitoli ??= []).push(capitolo); S.coda.push({ t: "racconto", c: capitolo }); }
    S.tentativi = []; S.coda.push({ t: "formazione", motivo: "Le nuove Camere si sono insediate." }); nota(S, `Elezioni: ${b[0]!.partiti.map((p) => S.partiti[p]!.sigla).join(", ")} in testa con il ${b[0]!.voti.toFixed(1).replace(".", ",")}%.`);
   const primi = b[0]!.partiti.filter((p) => S.partiti[p]!.camera > 0), n = somma(primi.map((p) => S.partiti[p]!.camera)), g = primi.reduce((x, y) => (S.partiti[x]!.camera > S.partiti[y]!.camera ? x : y), primi[0] ?? io.id);
   fatto(S, n >= 201 ? "voto_vinto" : "voto_stallo", 10, { p: S.partiti[g]!.nome, leader: S.partiti[g]!.leader, n, voti: b[0]!.voti.toFixed(1).replace(".", ","), aff: r.affluenza.toFixed(1).replace(".", ",") });

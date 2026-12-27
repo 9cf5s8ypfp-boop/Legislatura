@@ -18,6 +18,7 @@ import { dopoAula } from "./contro";
 import { spingi } from "./rete";
 import { muoviFirme } from "./quesito";
 import { sporca } from "./peso";
+import { contraccolpo } from "./scenari";
 import type { Copertura, Forza, Gruppo, Iter, Nodo, Potere, Stato, Via } from "./tipi";
 
 export const nuovoIter = (S: Stato, legge: string, x: { forza?: Forza; via?: Via; copertura?: Copertura; abroga?: boolean } = {}): Iter => ({ legge, forza: x.forza ?? "piena", via: x.via ?? (LEGGI[legge]!.costituzionale ? "costituzionale" : "ordinaria"), copertura: x.copertura ?? "deficit", fase: "cantiere", mesi: 0, prep: {}, concessioni: {}, esenti: [], ostacoli: 0, resto: 1, fiducia: false, autore: "io", presentata: S.mese, abroga: x.abroga });
@@ -83,7 +84,7 @@ export function approva(S: Stato, it: Iter) {
   if (it.abroga) { const c = attivaLegge(S, it.legge); if (c) allarga(S, costoLegge(S, c)); S.vigore = S.vigore.filter((v) => v.legge != it.legge); if (L.regola && !S.vigore.some((v) => LEGGI[v.legge]!.regola == L.regola)) S.regole = S.regole.filter((r) => r != L.regola); for (const k in L.poteri) spingi(S, k as Nodo, -L.poteri[k as Potere]! * 0.6); fatto(S, "abrogata", 7, { legge: L.nome }); nota(S, `Cancellata «${L.nome}».`); if (it.autore == "io") S.statistiche.approvate++; return; }
   let v = attivaLegge(S, it.legge);
   if (!v) { v = entraInVigore(S, it); subito(S, it, v.mancanti); } else v.resto = it.resto;
-  if (L.sistema) { S.sistema = L.sistema; S.vigore = S.vigore.filter((x) => x == v || !LEGGI[x.legge]!.sistema); }
+  if (L.sistema) { const era = S.sistema; S.sistema = L.sistema; contraccolpo(S, era, L.sistema, it.autore); S.vigore = S.vigore.filter((x) => x == v || !LEGGI[x.legge]!.sistema); }
   if (L.regola && !S.regole.includes(L.regola)) S.regole.push(L.regola);
   if (L.regola == "rinvio") { S.scadenza += 24; S.regole = S.regole.filter((r) => r != "rinvio"); nota(S, "Le elezioni sono rinviate di due anni."); }
   if (L.corte && !L.costituzionale) { const p = L.corte * tra((ordineDi(S).g.giudici - 15) / 55, 0, 1.3) * (it.forza == "radicale" ? 1.4 : it.forza == "prudente" ? 0.6 : 1) * (it.via == "decreto" ? 1.2 : 1); if (caso(S) < p) v.corte = S.mese + 7 + Math.floor(caso(S) * 12); }

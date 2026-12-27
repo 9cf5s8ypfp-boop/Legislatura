@@ -10,12 +10,13 @@ import { CULLE, type Culla } from "../contenuti/idee";
 import { EREDI, NATI, PERSONE } from "../contenuti/persone";
 import { campana, caso, pesca, pescaPesata, somma, tra } from "./caso";
 import { intenzioni } from "./elezioni";
-import { accordo, consenso, distanza, haMaggioranza, passera, seggi, vicinanza } from "./parlamento";
+import { accordo, consenso, distanza, haMaggioranza, passera, seggi, seggiGuadagnati, vicinanza } from "./parlamento";
 import { peso } from "./paese";
 import { scarto, spingi, valore } from "./rete";
 import { contaFiducia } from "./conte";
 import { unitaDaFazioni } from "./fazioni";
 import { lasciaRicordo } from "./fatica";
+import { spinta } from "./natura";
 import { clima, inventato, ordineDi, prossimaSvolta, spingiOrdine } from "./ordine";
 import { nuovoIter } from "./iter";
 import { entraInVigore, progettoAltrui } from "./leggi";
@@ -239,7 +240,7 @@ export function governoAltrui(S: Stato) {
       const tecnica = !L.costituzionale && v > -0.2 && somma(Object.values(L.assi).map((x) => Math.abs(x!))) <= 3;
       /* un governo di più partiti non apre i lavori con ciò che un alleato non può votare, e le leggi più grandi le prepara con calma */
       const veto = !g.tecnico && g.partiti.length > 1 && g.partiti.some((id) => accordo(S.partiti[id]!, L, { forza: "piena", resto: 1 }) < -1.2) ? 0.12 : 1, grande = L.taglia == 3 ? (eta < 10 ? 0.25 : 0.7) : 1, tema = socioMinore(S) && S.coalizione?.temi.some((k) => (L.effetti[k as Voce] ?? 0) > 2) ? 2 : 1;
-      return [(L.sistema ? 0.12 : v > 0.4 ? v * (1 + u) * (L.costituzionale ? 0.3 : 1) : tecnica ? 0.3 + u : 0) * veto * grande * tema, L] as const; });
+      return [(L.sistema ? (g.tecnico ? 0.12 : tra(0.42 * Math.exp(0.45 * somma(g.partiti.map((id) => seggiGuadagnati(L.sistema!, S.sistema, S.partiti[id]!.base, S.partiti[id]!)))), 0.05, 1.2)) : v > 0.4 ? v * (1 + u) * (L.costituzionale ? 0.3 : 1) : tecnica ? 0.3 + u : 0) * veto * grande * tema, L] as const; });
     let L: Legge | undefined, it: Iter | undefined; /* chi governa sa contare: porta in aula ciò che può passare, salvo qualche azzardo */
     for (let k = 0; k < 4 && !it; k++) { L = pescaPesata(S, l); if (!L) break; const x = progettoAltrui(S, L.id, pos); if (passera(S, x) > 0.45 || caso(S) < 0.1) it = x; }
     if (L && it) { S.iter.push(it); if (L.sistema) S.usati.sistemaloro = S.mese; } if (L && it) entraLegge(S, L.id);
@@ -286,7 +287,7 @@ export function muoviPartiti(S: Stato) {
   if (vivi.length < 17) for (const c of CULLE) {
     const v = valore(S, c.nodo), forza = scarto(S, c.nodo); if (forza < 4 || S.usati["culla:" + c.nodo] && S.mese - S.usati["culla:" + c.nodo]! < 48) continue;
     const spazio = Math.min(...vivi.map((p) => distanza(p.pos, c.pos) + (S.governo.partiti.includes(p.id) ? 1.5 : 0)));
-    if (caso(S) < (forza - 3) * 0.003 * (v > 65 ? 1.6 : 1) * tra(spazio / 2.5, 0.4, 2)) { nasceDa(S, c); break; }
+    if (caso(S) < (forza - 3) * 0.003 * (v > 65 ? 1.6 : 1) * tra(spazio / 2.5, 0.4, 2) * Math.exp(0.6 * spinta(S, "scissione"))) { nasceDa(S, c); break; }
   }
   /* di rado qualcuno rimette in piedi un partito della storia d'Italia */
   if (vivi.length < 19) for (const x of STORICI) { if (S.partiti[x.id] || S.usati["storico:" + x.id]) continue; const f = scarto(S, x.culla[0]) * x.culla[1]; if (caso(S) < 0.00003 + Math.max(0, f) * 0.000022) { rinasce(S, x); break; } }
@@ -298,11 +299,11 @@ export function muoviPartiti(S: Stato) {
 }
 /** Quando il voto si avvicina la legge elettorale premia chi sta insieme: i pezzi sparsi tornano verso il blocco più vicino. */
 function ricompone(S: Stato, vivi: Partito[], q: Record<string, number>) {
-  const manca = S.scadenza - S.mese; if (manca > 14 || manca < 1) return; const u: Record<string, Partito[]> = {}; for (const p of vivi) if (S.partiti[p.id]) (u[p.polo ?? "solo:" + p.id] ??= []).push(p);
+  const manca = S.scadenza - S.mese, unione = spinta(S, "unione"); if (manca > 14 || manca < 1) return; const u: Record<string, Partito[]> = {}; for (const p of vivi) if (S.partiti[p.id]) (u[p.polo ?? "solo:" + p.id] ??= []).push(p);
   const peso = (l: Partito[]) => somma(l.map((p) => q[p.id] ?? 0)), l = Object.values(u).filter((x) => peso(x) > 1.2).sort((a, b) => peso(b) - peso(a)), testa = (x: Partito[]) => [...x].sort((a, b) => (q[b.id] ?? 0) - (q[a.id] ?? 0))[0]!;
   /* chi sta in un piccolo fronte può anche tornare a casa da solo */
-  for (const x of [...l, ...l.filter((x) => x.length > 1 && peso(x) < 20 && !x.some((p) => p.id == S.io.partito)).flatMap((x) => x.map((p) => [p]))]) { const io = x.some((p) => p.id == S.io.partito); if (peso(x) > 34 || (io && x.length == 1) || x.some((p) => S.mese - (S.usati["addio:" + p.id] ?? -99) < 26) || caso(S) > 0.06) continue;
-    const vicini = l.filter((y) => y != x && peso(y) > 9 && !y.some((k) => x.includes(k)) && x.every((p) => y.every((k) => Math.min(q[k.id] ?? 0, q[p.id] ?? 0) < 2 || (!p.idea.maiCon.includes(k.id) && !k.idea.maiCon.includes(p.id))))).map((y) => ({ y, d: somma(y.map((k) => distanza(testa(x).pos, k.pos) * (q[k.id] ?? 0.1))) / (peso(y) || 1) + (S.partiti[testa(x).id]!.antisistema != testa(y).antisistema ? 1 : 0) })).filter((k) => k.d < 4.8).sort((a, b) => a.d - b.d)[0]; if (!vicini) continue;
+  for (const x of [...l, ...l.filter((x) => x.length > 1 && peso(x) < 20 && !x.some((p) => p.id == S.io.partito)).flatMap((x) => x.map((p) => [p]))]) { const io = x.some((p) => p.id == S.io.partito); if (peso(x) > 34 || (io && x.length == 1) || x.some((p) => S.mese - (S.usati["addio:" + p.id] ?? -99) < 26) || caso(S) > 0.06 * Math.exp(0.9 * unione)) continue;
+    const vicini = l.filter((y) => y != x && peso(y) > 9 && !y.some((k) => x.includes(k)) && x.every((p) => y.every((k) => Math.min(q[k.id] ?? 0, q[p.id] ?? 0) < 2 || (!p.idea.maiCon.includes(k.id) && !k.idea.maiCon.includes(p.id))))).map((y) => ({ y, d: somma(y.map((k) => distanza(testa(x).pos, k.pos) * (q[k.id] ?? 0.1))) / (peso(y) || 1) + (S.partiti[testa(x).id]!.antisistema != testa(y).antisistema ? 1 : 0) })).filter((k) => k.d < 4.8 + unione * 0.9).sort((a, b) => a.d - b.d)[0]; if (!vicini) continue;
     const y = vicini.y, mia = [...x, ...y].some((p) => p.id == S.io.partito), entra = io ? y : x; if (mia && testa(entra).fiducia < 34) continue;
     const polo = (io ? x[0]!.polo : y[0]!.polo) ?? (io ? y[0]!.polo : x[0]!.polo) ?? "polo:" + testa(y).id; for (const p of [...x, ...y]) p.polo = polo;
     fatto(S, "ritorno_polo", mia ? 7 : 5, { p: testa(entra).nome, altro: testa(io ? x : y).nome, leader: testa(entra).leader }); if (mia) nota(S, `${testa(entra).nome} torna in coalizione prima del voto.`); return;

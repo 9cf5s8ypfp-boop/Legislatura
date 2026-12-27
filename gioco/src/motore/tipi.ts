@@ -191,6 +191,8 @@ export interface Partito {
   ultimatum?: number;
   /** partito della storia d’Italia tornato in vita */
   storico?: string;
+  /** quanto la legge elettorale ne ha spostato i toni: sopra zero più netti, sotto zero più larghi */
+  deriva?: number;
 }
 
 export type Forza = "prudente" | "piena" | "radicale";
@@ -503,6 +505,8 @@ export interface Stato {
   programma: string[];
   firme: Quesito | null;
   peso?: Peso;
+  /** come i partiti si adattano alla legge elettorale; manca finché si vota con quella di partenza */
+  natura?: { sis: string; dal: number; da: Record<string, number>; f: number };
   /** Compattezza di chi sta di fronte a te, 0-100: cresce quando sbagli. */
   fronte: number;
   /** Da quando governa la stessa area politica: rivincere le elezioni non cancella la stanchezza degli elettori. */

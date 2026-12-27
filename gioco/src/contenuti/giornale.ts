@@ -106,6 +106,7 @@ export const TESTI: Record<string, { sez: string; testi: T[] }> = {
   richiesta_persa: { sez: "Maggioranza", testi: [["{p}: «Ci avete ignorati»", "Il tempo è scaduto e la risposta non è arrivata. {leader} annulla un incontro già fissato."]] },
   uscita: { sez: "Politica", testi: [["{p} lascia la maggioranza", "{leader} annuncia l’uscita in conferenza stampa. I conti dei seggi ricominciano da capo."]] },
   ingresso: { sez: "Politica", testi: [["{p} entra nel governo", "{leader} porta i suoi voti e la sua lista di richieste."]] },
+  regole_voto: { sez: "Politica", testi: [["Si voterà con un’altra legge: «{legge}»", "L’ha voluta {p}. Nelle sedi dei partiti si rifanno i conti: {come} Chi teme di perderci di più: {chi}."], ["«{legge}», i partiti cambiano pelle", "{leader} parla di regole per tutti. Gli altri contano i seggi. {come} I più preoccupati: {chi}."]] },
   riforma_voto: { sez: "Politica", testi: [["Nuova legge elettorale: «{legge}»", "Il governo {gov} la voleva neutrale, i partiti la volevano utile. È passata di notte, con i calcoli dei collegi ancora aperti sui tavoli."]] },
   ritorno_polo: { sez: "Politica", testi: [["{p} e {altro} di nuovo insieme", "Si erano detti di tutto. Poi qualcuno ha fatto i conti dei collegi, e {leader} ha richiamato."], ["Pace elettorale tra {p} e {altro}", "Un programma di dodici pagine, undici delle quali sulle candidature. Al voto andranno uniti."]] },
   addio_polo: { sez: "Politica", testi: [["{p} rompe l’alleanza", "La vicinanza a {altro} era diventata troppo scomoda. Alle urne andrà per conto proprio."]] },

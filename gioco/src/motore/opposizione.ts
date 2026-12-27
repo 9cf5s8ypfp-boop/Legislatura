@@ -1,4 +1,5 @@
 /* Chi sta di fronte a te. Legge la rete, cerca il tuo punto più debole e colpisce lì, secondo le proprie idee. */
+import { spinta } from "./natura";
 import { LEGGI } from "../contenuti/leggi";
 import { GRUPPI, VOCI, POTERI } from "../contenuti/paese";
 import { caso, pescaPesata, somma, tra } from "./caso";
@@ -22,7 +23,7 @@ export function muoviOpposizione(S: Stato) {
   const cons = consenso(S), eta = S.mese - S.governo.dal, margine = Math.min(seggi(S, S.governo.partiti, "camera") - 200, (seggi(S, S.governo.partiti, "senato") - 100) * 1.6), k = puntoDebole(S), calo = S.abitudine[k] - S.voci[k];
   /* più vai male, più si compattano */
   S.fronte = tra(S.fronte + (44 + (47 - cons) * 1.7 + eta * 0.22 + (S.scadenza - S.mese < 12 ? 12 : 0) - S.fronte) * 0.06, 10, 96);
-  if (S.fronte > 58 && caso(S) < 0.13) unisce(S, c);
+  if (S.fronte > 58 && caso(S) < 0.13 * Math.exp(0.9 * spinta(S, "unione"))) unisce(S, c);
   if (caso(S) > 0.34 + (S.fronte - 40) * 0.006) return;
   const mie = S.iter.filter((i) => i.autore == "io" && i.fase != "cantiere" && i.fase != "referendum" && i.via != "decreto");
   const odiata = mie.map((i) => ({ i, a: accordo(c, LEGGI[i.legge]!, i) })).sort((x, y) => x.a - y.a)[0];
@@ -71,7 +72,7 @@ export function versoLeUrne(S: Stato) {
   /* il voto utile: più il governo delude, più chi è scontento sceglie chi può davvero vincere */
   const b = blocchi(S, q).find((x) => x.partiti.includes(c.id)), sotto = 47 - (b?.voti ?? 47), noia = tra((50 - consenso(S)) / 8, 0, 1.4); if (b && sotto > 0) for (const x of b.partiti) S.partiti[x]!.spinta += sotto * 0.0034 * noia;
   const p = avversari(S).filter((p) => p.id != c.id && p.id != S.io.partito && (!p.polo || p.polo != c.polo) && q[p.id]! > 3 && desiste(S, c, p)).sort((a, b) => q[b.id]! - q[a.id]!)[0];
-  if (!p || caso(S) > 0.2 * (S.fronte / 60)) return; c.polo ??= "polo:" + c.id; p.polo = c.polo; fatto(S, "unione_opp", 9, { p: c.nome, altro: p.nome, leader: c.leader }); nota(S, `${c.nome} e ${p.nome} si presentano uniti contro il governo.`);
+  if (!p || caso(S) > 0.2 * (S.fronte / 60) * Math.exp(0.9 * spinta(S, "unione"))) return; c.polo ??= "polo:" + c.id; p.polo = c.polo; fatto(S, "unione_opp", 9, { p: c.nome, altro: p.nome, leader: c.leader }); nota(S, `${c.nome} e ${p.nome} si presentano uniti contro il governo.`);
 }
 /** I centri di potere con cui sei in guerra non restano a guardare. Più sono centrali nella rete, più fanno male. */
 export function contromosse(S: Stato) {
