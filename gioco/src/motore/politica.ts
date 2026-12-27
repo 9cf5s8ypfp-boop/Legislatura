@@ -24,6 +24,7 @@ import { nuovoIter } from "./iter";
 import { entraInVigore, progettoAltrui } from "./leggi";
 import { daTogliere, nomeTaglio, promette, radicata, toglie } from "./pulizia";
 import { attesa, lunaDiMiele } from "./svolte";
+import { ideeDi, muoviPiano } from "./piano";
 import { umoreLinee } from "./dossier";
 import { STORICI, type Storico } from "../contenuti/storici";
 import { personeDi } from "./volti";
@@ -185,7 +186,7 @@ export function insedia(S: Stato, partiti: string[], premier: string, tecnico = 
   lasciaRicordo(S, S.governo);
   S.potere = !tecnico && !S.governo.tecnico && ord.includes(S.governo.partiti[0]!) ? Math.min(S.mese, S.potere + 14) : S.mese;
   if (S.mese - S.inizioLeg < 8 || S.mese == S.inizioLeg) S.usati.stalli = tecnico ? (S.usati.stalli ?? 0) + 1 : 0;
-  S.coda = S.coda.filter((x) => x.t != "ministro" && x.t != "minore"); S.governo = g; S.ruolo = !tecnico && partiti.includes(S.io.partito) && S.partiti[S.io.partito]!.leader == premier ? "governo" : "opposizione";
+  S.coda = S.coda.filter((x) => x.t != "ministro" && x.t != "minore" && x.t != "piano"); S.governo = g; S.ruolo = !tecnico && partiti.includes(S.io.partito) && S.partiti[S.io.partito]!.leader == premier ? "governo" : "opposizione";
   for (const p of Object.values(S.partiti)) { p.ultimatum = undefined; p.richiesta = undefined; }
   formaSquadra(S); S.iter = S.iter.filter((i) => i.fase != "cantiere");
   fatto(S, "nuovo_governo", 10, { gov: g.nome, premier, n: seggi(S, ord, "camera"), ps: ord.map((p) => S.partiti[p]!.sigla).join(", ") }); nota(S, `Giura il governo ${g.nome}.`);
@@ -236,8 +237,12 @@ export function scioglie(S: Stato, fra = 3) { S.scadenza = S.mese + fra; fatto(S
 
 /* ---------- Un governo guidato da altri ---------- */
 export function governoAltrui(S: Stato) {
-  const g = S.governo, pos = media(S, g.partiti), eta = S.mese - g.dal;
-  const loro = S.iter.filter((i) => i.autore == "governo").length; if (caso(S) < (g.tecnico ? [0.36, 0.12, 0] : [0.85, 0.5, 0.25])[Math.min(loro, 2)]! && loro < 3 && S.scadenza - S.mese > 4) {
+  muoviPiano(S); const g = S.governo, P = g.piano?.fase == "riforme" ? g.piano : undefined, pos = P ? ideeDi(S) : media(S, g.partiti), eta = S.mese - g.dal; if (camereSciolte(S)) return;
+  /* le riforme del piano vengono prima di tutto il resto, una alla volta, sempre con il voto delle Camere */
+  if (P?.leggi.length && S.scadenza - S.mese > 4 && S.iter.filter((i) => i.autore == "governo").length < 3) {
+    const id = P.leggi.shift()!; if (!S.vigore.some((v) => v.legge == id) && !S.iter.some((i) => i.legge == id)) { const x = progettoAltrui(S, id, pos); if (passera(S, x) > 0.3) { S.iter.push(x); entraLegge(S, id); } }
+  }
+  const loro = S.iter.filter((i) => i.autore == "governo").length; if (caso(S) < (g.tecnico ? [P ? 0.75 : 0.5, P ? 0.4 : 0.2, 0] : [0.85, 0.5, 0.25])[Math.min(loro, 2)]! && loro < 3 && S.scadenza - S.mese > 4) {
     const l = Object.values(LEGGI).filter((L) => !L.svolta && !S.riserve?.includes(L.id) && !radicata(S, L.id) && L.sistema != S.sistema && !(L.sistema && (eta < 12 || S.usati.sistemaloro !== undefined && S.mese - S.usati.sistemaloro < 72)) && !S.vigore.some((v) => v.legge == L.id) && !S.iter.some((i) => i.legge == L.id) && !S.bocciate.some((b) => b.legge == L.id && S.mese - b.mese < 20)).map((L) => {
       const v = vicinanza(pos, L.assi); let u = 0; for (const k in L.effetti) u += Math.max(0, (52 - S.voci[k as Voce]) * L.effetti[k as Voce]!) * 0.01;
       /* le grandi riforme sono rare; quelle tecniche, senza bandiera, le fa chiunque quando servono */

@@ -329,6 +329,26 @@ export interface Governo {
   avvio: number;
   /** le leggi che ha promesso di togliere; col segno meno quelle approvate durante la partita */
   toglie?: string[];
+  /** la risposta alla crisi, se Pil o conti vanno male */
+  piano?: Piano;
+}
+/** Il piano di un governo in crisi: prima un decreto votato in Parlamento, poi le riforme. */
+export interface Piano {
+  tipo: "conti" | "crescita" | "entrambi";
+  fase: "voto" | "riforme" | "chiuso";
+  dal: number;
+  fine?: number;
+  leggi: string[];
+  /** quanto sposta il decreto, in punti di Pil */
+  mosse: { spese: Partial<Record<VoceSpesa, number>>; entrate: Partial<Record<VoceEntrata, number>>; evasione: number };
+  /** com'erano Pil e spread quando è nato */
+  crescita: number; spread: number;
+  /** tentativi già falliti */
+  prove: number;
+  riprova?: boolean;
+  /** come ha votato il partito di chi gioca */
+  tua?: "appoggia" | "contratta" | "astieniti" | "attacca";
+  voto?: { si: number; no: number; ast: number };
 }
 export interface Ministro { /** la linea politica, se gliel’ha data chi guida il governo */ linea?: string; /** posto tenuto da chi guida il governo: qui il partito che lo aveva */ interim?: string;
   nome: string;
@@ -431,6 +451,7 @@ export type Momento =
   | { t: "crisi"; partito: string; motivo: string }
   | { t: "pagella"; anno: number; fine: boolean }
   | { t: "avviso"; /** chi gioca deve scegliere con quale metà restare */ bivio?: boolean; titolo: string; testo: string }
+  | { t: "piano" }
   | { t: "congresso"; sfidante?: string }
   | { t: "patto"; p: string; legge: string }
   | { t: "conto"; chi: string; legge?: string }

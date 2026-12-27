@@ -6,6 +6,7 @@ import { quadro, spreadAtteso, tettoDeficit } from "./conti";
 import { vicinanza } from "./parlamento";
 import { fatto, media, nota, ricorda } from "./politica";
 import { bisogno } from "./paese";
+import { ideeDi } from "./piano";
 import type { Assi, Gruppo, Partito, Stato, VoceEntrata, VoceSpesa } from "./tipi";
 
 export type Bilancio = NonNullable<Stato["manovra"]>;
@@ -56,12 +57,26 @@ export function entraManovra(S: Stato) {
   C.spese = b.spese; C.entrate = b.entrate; C.spese.alt += extra * 0.5; C.una += extra * 0.5; C.impulso += tra(-prima.stretta, -2, 2) * 0.6; S.manovra = null;
   if (extra) fatto(S, "emendamenti_manovra", 5, { mld: ((extra * C.pil) / 100).toFixed(1).replace(".", ",") });
 }
-/** La manovra di un governo guidato da altri: segue le sue idee, poi i conti. */
+/** Sotto questi livelli gli uffici si fermano: nessun governo, di nessun colore, ci scende di sua volontà. */
+const MINIMI: Partial<Record<VoceSpesa, number>> = { alt: 6, san: 6.1, wel: 4.5, scu: 3.7, pen: 14.6, imp: 1.2 };
+/** La manovra di un governo guidato da altri: segue le sue idee, poi i conti. Chi deve correggere distribuisce il conto, non toglie ogni anno agli stessi. */
 export function manovraAltrui(S: Stato) {
-  const b = bilancioDiOggi(S), pos = media(S, S.governo.partiti), t = tettoDeficit(S), voto = S.scadenza - S.mese < 16;
+  const b = bilancioDiOggi(S), pos = ideeDi(S), t = tettoDeficit(S), voto = S.scadenza - S.mese < 16, giu = S.conti.crescita < 0;
   const verso = tra(-pos.e / 8, -1, 1); b.spese.san += (bisogno(S, "san") - b.spese.san) * 0.6 + verso * 0.1; b.spese.wel += verso * 0.13; b.spese.scu += verso * 0.05; b.entrate.societa -= pos.e > 2 ? 0.1 : -0.05; b.entrate.irpef -= pos.e > 2 ? 0.14 : 0; b.spese.dif += pos.d * 0.012; b.spese.sic += pos.s * 0.008;
-  for (const k in b.spese) b.spese[k as VoceSpesa] += campana(S) * 0.03;
-  let ecc = prevede(S, b).deficit - (t + (voto ? 0.4 : 0.05)); if (ecc > 0) { ecc = Math.min(ecc, 0.9); if (pos.e > 0) { b.spese.alt -= ecc * 0.35; b.spese.san -= ecc * 0.2; b.spese.wel -= ecc * 0.35; b.entrate.iva += ecc * 0.1; } else { b.entrate.patrimoni += ecc * 0.35; b.entrate.irpef += ecc * 0.25; b.spese.alt -= ecc * 0.4; } }
-  S.manovra = b; fatto(S, Math.abs(prevede(S, b).nuove) < 0.5 ? "manovra_ferma" : "manovra", 6, { def: prevede(S, b).deficit.toFixed(1).replace(".", ","), mld: Math.abs(Math.round(prevede(S, b).nuove)), verso: prevede(S, b).nuove >= 0 ? "in più" : "in meno", nodo: "deficit" });
+  /* gli uffici indeboliti si rimettono in piedi un po' alla volta: senza di loro nessuna legge funziona */
+  b.spese.alt += tra((bisogno(S, "alt") - b.spese.alt) * 0.5, 0, 0.3); for (const k in b.spese) if (k != "alt") b.spese[k as VoceSpesa] += campana(S) * 0.03;
+  let ecc = prevede(S, b).deficit - (t + (voto ? 0.4 : giu ? 0.2 : 0.05));
+  if (ecc > 0) {
+    ecc = Math.min(ecc, 0.9); const taglia = (k: VoceSpesa, q: number) => { const x = Math.min(Math.max(0, b.spese[k] - (MINIMI[k] ?? 0)), ecc * q); b.spese[k] -= x; return x; }; let fatti = 0;
+    if (pos.e > 0) { fatti += taglia("wel", 0.3) + taglia("pen", 0.2) + taglia("san", 0.12) + taglia("alt", 0.08) + taglia("imp", 0.05); b.entrate.iva += ecc * 0.1; fatti += ecc * 0.1; } else { b.entrate.patrimoni += ecc * 0.3; b.entrate.irpef += ecc * 0.2; fatti += ecc * 0.5 + taglia("alt", 0.1) + taglia("dif", 0.1) + taglia("pen", 0.05); }
+    /* il resto viene dalla lotta agli sprechi e all'evasione: rende davvero solo se gli uffici funzionano */
+    S.conti.altreEntrate += Math.min(Math.max(0, ecc - fatti), 0.22) * tra(S.voci.uffici / 46, 0.6, 1.1);
+  }
+  const p = prevede(S, b); S.manovra = b; fatto(S, Math.abs(p.nuove) < 0.5 ? "manovra_ferma" : "manovra", 6, { def: p.deficit.toFixed(1).replace(".", ","), mld: Math.abs(Math.round(p.nuove)), verso: p.nuove >= 0 ? "in più" : "in meno", nodo: "deficit" });
   for (const [g, v] of Object.entries(gruppiManovra(S, b))) if (v < -1) ricorda(S, g as Gruppo, v, "La manovra");
+}
+/** Le partite cominciate con le vecchie manovre: gli uffici tornano a un livello credibile, e i conti non cambiano. */
+export function rimettiUffici(S: Stato) {
+  if (S.usati.ufficisani !== undefined) return; S.usati.ufficisani = S.mese; if (S.ruolo == "governo") return; const C = S.conti, manca = Math.max(0, 6.1 - C.spese.alt); if (manca < 0.05) return;
+  C.spese.alt += manca; C.altreEntrate += manca; if (S.manovra) S.manovra.spese.alt = Math.max(S.manovra.spese.alt, 6.1); S.voci.uffici = Math.max(S.voci.uffici, 42); S.abitudine.uffici = Math.max(S.abitudine.uffici, Math.min(42, S.voci.uffici));
 }
