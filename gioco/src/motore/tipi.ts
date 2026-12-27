@@ -554,6 +554,8 @@ export interface Stato {
   fine?: boolean;
   patti?: Patto[];
   fazioni?: Fazione[];
+  /** i partiti che chi gioca ha guidato e poi lasciato: se ci torna li ritrova così */
+  lasciati?: Record<string, { leadership: number; fazioni?: Fazione[]; puro?: number; voce?: number; credito?: number; coalizione?: Coalizione }>;
   ritratto?: Ritratto;
   capitoli?: Capitolo[];
   ordine?: Ordine;

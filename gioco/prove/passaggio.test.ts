@@ -1,0 +1,15 @@
+/* Cambiare partito a partita in corso: ogni passaggio deve lasciare una partita che continua. */
+import { describe, expect, it } from "vitest";
+import { quadro } from "../src/motore/conti";
+import { intenzioni } from "../src/motore/elezioni";
+import { carica, nuovaPartita } from "../src/motore/partita";
+import { cambiaPartito, partitiGuidabili, postoDi } from "../src/motore/passaggio";
+import { gioca } from "./robot";
+const inizio = (partito: string, seme: number, m: number) => { const S = nuovaPartita({ partito, seme, obiettivi: ["scuola"] as never }); gioca(S, "medio", m); return S; };
+describe("cambiare partito", () => {
+  it("il mondo resta uguale: voti, seggi, conti e governo", () => { const S = inizio("pd", 11, 9), q = intenzioni(S), d = quadro(S).deficit, g = JSON.stringify([S.governo.nome, S.governo.premier, S.governo.partiti]), seggi = Object.values(S.partiti).map((p) => p.camera).join(); const id = partitiGuidabili(S)[0]!.p.id; cambiaPartito(S, id); expect(S.io.partito).toBe(id); expect(S.io.nome).toBe(S.partiti[id]!.leader); expect(quadro(S).deficit).toBeCloseTo(d, 6); expect(JSON.stringify([S.governo.nome, S.governo.premier, S.governo.partiti])).toBe(g); expect(Object.values(S.partiti).map((p) => p.camera).join()).toBe(seggi); const n = intenzioni(S); for (const k in q) expect(Math.abs(n[k]! - q[k]!)).toBeLessThan(0.8); });
+  it("il ruolo segue il partito", () => { for (const [da, seme] of [["pd", 3], ["fdi", 4], ["av", 5], ["pp", 6]] as const) { const S = inizio(da, seme, 8); for (const { p, posto } of partitiGuidabili(S)) { const X = structuredClone(S); cambiaPartito(X, p.id); expect(postoDi(X, X.partiti[p.id]!)).toBe(posto); expect(X.ruolo).toBe(posto == "guida" ? "governo" : "opposizione"); expect(X.fazioni!.length).toBeGreaterThan(1); if (X.ruolo != "governo") expect(X.iter.every((i) => i.autore == "governo")).toBe(true); } } });
+  it("chi torna ritrova il partito che aveva lasciato", () => { const S = inizio("m5", 8, 8), f = JSON.stringify(S.fazioni), l = S.io.leadership; cambiaPartito(S, "fdi"); cambiaPartito(S, "m5"); expect(JSON.stringify(S.fazioni)).toBe(f); expect(S.io.leadership).toBe(l); });
+  it("si può cambiare anche durante la campagna o a governo caduto, e il salvataggio regge", () => { for (const m of [-8, -5, 49, 50, 51, 52]) for (const id of ["fi", "av", "dp"]) { const S = nuovaPartita({ partito: "pd", seme: 40 + m, obiettivi: ["scuola"] as never }); if (m > -8) gioca(S, "nulla", m); if (!S.partiti[id]) continue; cambiaPartito(S, id); const X = carica(JSON.stringify(S))!; gioca(X, "medio", m + 14); expect(X.io.partito).toBeTruthy(); } });
+  it("cambiando di continuo la partita va avanti dieci anni", () => { for (let k = 0; k < 6; k++) { const S = nuovaPartita({ partito: ["pd", "fdi", "pp"][k % 3]!, seme: 900 + k * 31, obiettivi: ["scuola"] as never }); for (let m = -3; m < 118; m += 5) { gioca(S, k % 2 ? "attento" : "medio", m); const l = partitiGuidabili(S); cambiaPartito(S, l[(m + k + 8) % l.length]!.p.id); expect(JSON.stringify(S)).not.toContain("NaN"); } expect(S.mese).toBeGreaterThan(105); } }, 40000);
+});

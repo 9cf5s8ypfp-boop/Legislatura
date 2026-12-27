@@ -30,7 +30,7 @@ function porta(S: Stato, p: Partito, quota: number, nuovo: Partito | undefined, 
   T[p.id] = prima[p.id]! + presi - s; if (nuovo) T[nuovo.id] = s; imposta(S, T);
 }
 /** Sposta i consensi finché le intenzioni di voto sono quelle volute. */
-function imposta(S: Stato, T: Record<string, number>) { for (let i = 0; i < 20; i++) { const q = intenzioni(S); for (const x of Object.values(S.partiti)) x.base *= tra(T[x.id]! / Math.max(0.05, q[x.id]!), 0.5, 2) ** 0.8; } }
+export function imposta(S: Stato, T: Record<string, number>) { for (let i = 0; i < 20; i++) { const q = intenzioni(S); for (const x of Object.values(S.partiti)) x.base *= tra(T[x.id]! / Math.max(0.05, q[x.id]!), 0.5, 2) ** 0.8; } }
 /** Chi escludeva il partito di prima esclude anche quello che ne nasce. */
 const stessiMuri = (S: Stato, da: string, a: string) => { for (const x of Object.values(S.partiti)) if (x.idea.maiCon.includes(da) && !x.idea.maiCon.includes(a)) x.idea.maiCon.push(a); };
 const libero = (S: Stato, nome: string, p: Partito) => !Object.values(S.partiti).some((x) => x != p && x.leader == nome);
