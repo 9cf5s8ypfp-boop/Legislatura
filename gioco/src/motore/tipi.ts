@@ -460,7 +460,7 @@ export interface Stato {
   partiti: Record<string, Partito>;
   ministri: Partial<Record<Area, Ministro>>;
   governo: Governo;
-  governi: { nome: string; dal: number; al: number }[];
+  governi: { nome: string; dal: number; al: number; /** chiuso dalle elezioni, non da una crisi */ voto?: boolean }[];
   voci: Record<Voce, number>;
   /** livello a cui le persone sono abituate */
   abitudine: Record<Voce, number>;
@@ -516,6 +516,12 @@ export interface Stato {
   manovra: { spese: Record<VoceSpesa, number>; entrate: Record<VoceEntrata, number> } | null;
   /** tentativi falliti di formare un governo in questa crisi */
   tentativi: string[];
+  /** il tavolo di un governo che guiderà un altro: nomi rifiutati, richieste già spese, il nome che è passato contro di te */
+  tavolo?: { no: string[]; usate: number; passa?: string; solo?: boolean; chiesto?: boolean };
+  /** leggi che chi governa ha promesso di non fare, per averti a bordo */
+  riserve?: string[];
+  /** l'alleanza elettorale: chi sarà sulla scheda insieme a chi gioca */
+  lista?: { con: string[]; dal: number };
   statistiche: { approvate: number; bocciate: number; forzate: number; mesiGoverno: number; /** mesi nella maggioranza di un governo guidato da altri */ mesiAlleato?: number; vittorie: number; sconfitte: number };
   /** chi guida le Regioni e quando si rivota; le partite vecchie li ricevono al caricamento */
   regioni?: Record<string, Presidente>;

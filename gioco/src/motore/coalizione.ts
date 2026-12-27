@@ -8,6 +8,8 @@ import { EREDI, NATI } from "../contenuti/persone";
 import { campana, caso, somma, tra } from "./caso";
 import { accordo, distanza, vicinanza } from "./parlamento";
 import { agisciAlleato, azioniAlleato, cambiaLeader, candidatiMinistro, cediMinistero, fatto, nota, ricorda, type Azione } from "./politica";
+import { conta, type Conta } from "./alleanze";
+import { nomeLista } from "./lista";
 import { spingi } from "./rete";
 import { giocaMovimento, lasciaCoalizione, mosseMovimento } from "./movimento";
 import type { Asse, Assi, Coalizione, Gruppo, Partito, Stato, Voce } from "./tipi";
@@ -21,7 +23,7 @@ export function membri(S: Stato): Partito[] {
 }
 const alleati = (S: Stato) => membri(S).filter((p) => p.id != S.io.partito);
 /** Campo largo e Centrodestra sono i nomi di partenza; quello scelto da chi gioca li sostituisce ovunque. */
-export const nomeDelPolo = (S: Stato, polo?: string | null): string | undefined => (polo && polo == S.partiti[S.io.partito]?.polo && S.coalizione?.nome ? S.coalizione.nome : polo == "cl" ? "Campo largo" : polo == "cd" ? "Centrodestra" : poloNuovo(S, polo));
+export const nomeDelPolo = (S: Stato, polo?: string | null): string | undefined => (polo && polo == S.partiti[S.io.partito]?.polo && S.coalizione?.nome ? S.coalizione.nome : polo == "cl" ? "Campo largo" : polo == "cd" ? "Centrodestra" : polo?.startsWith("lista:") ? nomeLista(S) : poloNuovo(S, polo));
 /** Un polo nato durante la partita prende il nome dalle idee di chi lo forma, non da chi lo ha aperto. */
 const poloNuovo = (S: Stato, polo?: string | null): string | undefined => {
   const l = polo && /^(polo|fronte):/.test(polo) ? Object.values(S.partiti).filter((p) => p.polo == polo) : []; if (l.length < 2) return; const t = somma(l.map((p) => p.base)), m = (k: Asse) => somma(l.map((p) => p.pos[k] * p.base)) / t, x = m("e") * 0.5 + m("s") * 0.5;
@@ -53,7 +55,8 @@ export function leggiNome(S: Stato, t: string) {
   const vicino = S.scadenza - S.mese < 6 && S.mese < S.scadenza, confuso = c.nome ? 0.006 + (vicino ? 0.012 : 0) : 0;
   const gruppi = (Object.keys(GRUPPI) as Gruppo[]).map((g) => ({ g, v: tra(vicinanza(GRUPPI[g].pos, toni) * 0.5, -1.5, 1.5) })).filter((x) => Math.abs(x.v) > 0.35).sort((a, b) => b.v - a.v);
   const reazioni = alleati(S).map((p) => ({ p, v: tra(vicinanza(p.pos, toni) * 1.6, -7, 4) })).filter((x) => Math.abs(x.v) > 0.8);
-  return { toni, dice, gruppi, reazioni, confuso, no: !puoiRinominare(S).si ? puoiRinominare(S).perche : !pulisci(t) ? "Scrivi un nome" : pulisci(t) == nomeCoalizione(S) ? "È già questo" : "" };
+  const voto = conta(S, membri(S), (p) => tra(vicinanza(p.pos, toni) * 1.6, -7, 4) + (p.fiducia - 36) * 0.09);
+  return { toni, dice, gruppi, reazioni, confuso, voto, no: !puoiRinominare(S).si ? puoiRinominare(S).perche : !pulisci(t) ? "Scrivi un nome" : pulisci(t) == nomeCoalizione(S) ? "È già questo" : !voto.passa ? "La coalizione dice no" : "" };
 }
 export function rinomina(S: Stato, t: string): string {
   const l = leggiNome(S, t); if (l.no) return l.no; const c = coal(S), nome = pulisci(t), prima = c.nome, vecchio = nomeCoalizione(S); c.nome = nome; c.equilibri = equilibri(S); c.dal = S.mese; c.cambi = (c.cambi ?? 0) + 1; c.toni = l.toni;
@@ -64,8 +67,11 @@ export function rinomina(S: Stato, t: string): string {
 
 /* ---------- La linea comune ---------- */
 export function leggiTemi(S: Stato, temi: Voce[]) { return alleati(S).map((p) => { const n = p.temi.filter((k) => temi.includes(k)).length; return { p, n, v: n ? n * 5 : -5 }; }); }
+/** Il programma si vota: chi non ci trova niente di suo lo accetta solo se si fida molto. */
+export const votoTemi = (S: Stato, temi: Voce[]): Conta => conta(S, membri(S), (p) => (p.temi.some((k) => temi.includes(k)) ? 6 : -5) + (p.fiducia - 48) * 0.3);
+export const votoStile = (S: Stato, s: Coalizione["stile"]): Conta => conta(S, membri(S), (p) => (s == "disciplina" ? -5 : 5) + (p.fiducia - 46) * 0.3);
 export function scegliTemi(S: Stato, temi: Voce[]): string {
-  const c = coal(S); if (!temi.length || !usa(S, "incontri")) return ""; const recente = c.temiDal !== undefined && S.mese - c.temiDal < 14;
+  const c = coal(S); if (!temi.length || !votoTemi(S, temi).passa || !usa(S, "incontri")) return ""; const recente = c.temiDal !== undefined && S.mese - c.temiDal < 14;
   for (const x of leggiTemi(S, temi)) x.p.fiducia = tra(x.p.fiducia + x.v - (recente ? 4 : 0), 2, 98); c.temi = temi.slice(0, 3); c.temiDal = S.mese; c.livelli = Object.fromEntries(c.temi.map((k) => [k, S.voci[k]]));
   const n = c.temi.map((k) => VOCI[k].nome.toLowerCase()).join(", "); fatto(S, "linea_comune", 5, { nome: nomeCoalizione(S), temi: n }); nota(S, `Linea comune: ${n}.`); return "La linea comune è firmata. Tra un anno qualcuno farà i conti.";
 }
@@ -75,7 +81,7 @@ export const STILI: Record<Coalizione["stile"], { nome: string; cosa: string }> 
   collegiale: { nome: "Si decide insieme", cosa: "Vertice fisso ogni mese: più fiducia, ma ogni legge parte con un mese di ritardo." },
   disciplina: { nome: "Disciplina di coalizione", cosa: "In aula votano più compatti. La fiducia si consuma ogni mese, di più tra chi è lontano da te." },
 };
-export function scegliStile(S: Stato, s: Coalizione["stile"]): string { const c = coal(S); if (c.stile == s || (c.stileDal !== undefined && S.mese - c.stileDal < 6)) return ""; if (!usa(S, "incontri")) return ""; c.stile = s; c.stileDal = S.mese; for (const p of alleati(S)) p.fiducia = tra(p.fiducia + (s == "disciplina" ? -5 : 3), 2, 98); return STILI[s].nome + ": la regola vale da oggi."; }
+export function scegliStile(S: Stato, s: Coalizione["stile"]): string { const c = coal(S); if (c.stile == s || (c.stileDal !== undefined && S.mese - c.stileDal < 6) || !votoStile(S, s).passa) return ""; if (!usa(S, "incontri")) return ""; c.stile = s; c.stileDal = S.mese; for (const p of alleati(S)) p.fiducia = tra(p.fiducia + (s == "disciplina" ? -5 : 3), 2, 98); return STILI[s].nome + ": la regola vale da oggi."; }
 /** Quanto un alleato vota compatto in più, su una certa legge. Letto dall'aula. */
 export function compattezza(S: Stato, p: Partito, legge: string): number { if (p.id == S.io.partito || S.ruolo != "governo" || !S.governo.partiti.includes(p.id)) return 0; return (S.compatti?.some((x) => x.p == p.id && x.legge == legge) ? 1 : 0) + (S.coalizione?.stile == "disciplina" ? 0.35 : 0); }
 

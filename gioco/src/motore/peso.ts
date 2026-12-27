@@ -62,7 +62,7 @@ export function mossePeso(S: Stato): MossaContro[] {
   return l;
 }
 /** Una tua legge entra in Parlamento con la firma del governo. */
-function portano(S: Stato, legge: string) { S.iter.push({ ...nuovoIter(S, legge), fase: "commissione", autore: "governo", prep: { uffici: 10, paese: 8 } }); (contro(S).linee[legge] = { l: "accordo", dal: S.mese }); }
+export function portano(S: Stato, legge: string) { S.iter.push({ ...nuovoIter(S, legge), fase: "commissione", autore: "governo", prep: { uffici: 10, paese: 8 } }); (contro(S).linee[legge] = { l: "accordo", dal: S.mese }); }
 export function giocaPeso(S: Stato, id: string): string {
   const m = mossePeso(S).find((x) => x.id == id); if (!m || m.no) return ""; const r = m.tipo == "libera" ? 1 : usa(S, m.tipo); if (!r) return "Questo mese non hai più tempo"; S.usati[id] = S.mese; const io = io_(S), c = capo_(S), C = contro(S), x = leggeChiesta(S);
   if (id == "denuncia") { const k = punto(S), male = S.abitudine[k] - S.voci[k] > 0.6 || S.voci[k] < 40; muovi(S, (male ? 7 : 2) * r, male ? 0 : -3); sporca(S, 3); io.spinta += male ? 0.006 : 0; fatto(S, "denuncia", 6, { io: io.leader, p: io.nome, tema: VOCI[k].nome.toLowerCase() }); return male ? "Tre minuti, un milione di visualizzazioni entro sera." : "L’aula è vuota, e il tema non scalda nessuno."; }

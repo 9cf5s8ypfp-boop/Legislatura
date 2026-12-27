@@ -8,13 +8,14 @@ import { nazionale, postiPer, segnoFisso, spinge, voteTerritori, type Spinte, ty
 import { pesoAlternativa } from "./fatica";
 import { vantaggio } from "./ordine";
 import { votoUtile } from "./natura";
+import { inLista, listaMista, listeDi, poloVoto } from "./lista";
 import type { Gruppo, Nodo, Partito, Posizione, Risultato, Stato, Voce } from "./tipi";
 
 export { SISTEMI } from "../contenuti/sistemi";
 export const affinita = (p: Posizione, g: Posizione) => -((p.e - g.e) ** 2 + (p.u - g.u) ** 2 * 0.7 + (p.s - g.s) ** 2 * 0.9 + (p.a - g.a) ** 2 * 0.5 + (p.d - g.d) ** 2 * 0.4) / 170;
 /** Voti di ogni partito in un gruppo, prima di normalizzare. */
-interface Campo { alt: number; van: number; /** voglia di cambiare: dopo un mandato intero chi sta fuori diventa più attraente */ nuovo: number; estremi: Set<string>; onda: Record<string, number>; utile?: Record<string, number> }
-const campo = (S: Stato): Campo => ({ alt: pesoAlternativa(S), van: vantaggio(S), nuovo: S.governo.tecnico ? 0 : tra((S.mese - S.potere - 62) * 0.0018, 0, 0.17), estremi: new Set(Object.values(S.partiti).filter((p) => p.antisistema && p.polo && p.id != p.polo).map((p) => p.polo!)), onda: Object.fromEntries(Object.values(S.partiti).map((p) => [p.id, onda_(S, p)])), utile: votoUtile(S) });
+interface Campo { alt: number; van: number; /** voglia di cambiare: dopo un mandato intero chi sta fuori diventa più attraente */ nuovo: number; estremi: Set<string>; onda: Record<string, number>; utile?: Record<string, number>; mista: boolean }
+const campo = (S: Stato): Campo => ({ alt: pesoAlternativa(S), van: vantaggio(S), nuovo: S.governo.tecnico ? 0 : tra((S.mese - S.potere - 62) * 0.0018, 0, 0.17), estremi: new Set(Object.values(S.partiti).filter((p) => p.antisistema && p.polo && p.id != p.polo).map((p) => p.polo!)), onda: Object.fromEntries(Object.values(S.partiti).map((p) => [p.id, onda_(S, p)])), utile: votoUtile(S), mista: listaMista(S) });
 function pesoIn(S: Stato, p: Partito, g: Gruppo, C: Campo): number {
   const g0 = S.giudizio[g] - 45, j = g0 < 0 ? -6.5 * Math.tanh(-g0 / 6.5) : g0, dentro = S.governo.partiti.includes(p.id);
   let e = 0;
@@ -24,6 +25,7 @@ function pesoIn(S: Stato, p: Partito, g: Gruppo, C: Campo): number {
   else { e += C.nuovo - (S.ricordi?.[p.id]?.[g] ?? 0) * 0.011; if (C.alt) e += p.id == S.io.partito ? C.alt : p.polo && p.polo == S.partiti[S.io.partito]!.polo ? C.alt * 0.6 : 0; }
   /* allearsi con una forza antisistema porta i suoi voti, ma una parte dei moderati si allontana e i più duri si sentono traditi */
   if (p.polo && C.estremi.has(p.polo)) e -= p.antisistema ? 0.2 : 0.125;
+  if (C.mista && inLista(S, p.id)) e -= p.antisistema ? 0.1 : 0.06;
   if (C.utile) e += C.utile[p.id]!;
   const o = C.onda[p.id]!; e += dentro && o < 0 ? o * 0.4 : o; /* chi governa vive anche di ciò che fa, non solo delle correnti che lo hanno portato lì */
   return p.base * Math.exp(affinita(p.pos, GRUPPI[g].pos) + p.spinta + e);
@@ -53,7 +55,7 @@ export function votoGruppo(S: Stato, g: Gruppo): Record<string, number> {
 export interface Blocco { id: string; partiti: string[]; voti: number }
 export function blocchi(S: Stato, q: Record<string, number>): Blocco[] {
   const m: Record<string, Blocco> = {};
-  for (const p of Object.values(S.partiti)) { const k = p.polo ?? "solo:" + p.id; (m[k] ??= { id: k, partiti: [], voti: 0 }).partiti.push(p.id); m[k]!.voti += q[p.id] ?? 0; }
+  for (const p of Object.values(S.partiti)) { const k = poloVoto(S, p); (m[k] ??= { id: k, partiti: [], voti: 0 }).partiti.push(p.id); m[k]!.voti += q[p.id] ?? 0; }
   return Object.values(m).sort((a, b) => b.voti - a.voti);
 }
 /** Assegna n seggi in proporzione ai pesi, con i resti più alti. */
@@ -69,9 +71,9 @@ const somme = (...l: Record<string, number>[]) => { const o: Record<string, numb
 function ammesse(S: Stato, q: Record<string, number>, soglia: number, ripesca = false): Record<string, number> {
   const o: Record<string, number> = {};
   for (const b of blocchi(S, q)) {
-    const dentro = b.partiti.filter((p) => q[p]! >= soglia), fuori = b.partiti.filter((p) => q[p]! < soglia).sort((x, y) => q[y]! - q[x]!);
-    dentro.forEach((p) => (o[p] = q[p]!));
-    if (ripesca && b.partiti.length > 1 && b.voti >= 10 && fuori[0]) o[fuori[0]] = q[fuori[0]]!;
+    /* chi ha un patto per il voto conta come una lista sola */
+    const forza = (l: string[]) => somma(l.map((p) => q[p]!)), liste = listeDi(S, b.partiti), fuori = liste.filter((l) => forza(l) < soglia).sort((x, y) => forza(y) - forza(x)), entra = (l: string[]) => l.forEach((p) => (o[p] = q[p]!));
+    liste.filter((l) => forza(l) >= soglia).forEach(entra); if (ripesca && liste.length > 1 && b.voti >= 10 && fuori[0]) entra(fuori[0]);
   }
   return o;
 }

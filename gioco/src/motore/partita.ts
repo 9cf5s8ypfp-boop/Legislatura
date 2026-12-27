@@ -66,7 +66,14 @@ export function nuovaPartita(a: Avvio): Stato {
 export function avanti(S: Stato, max = 3): number { if (camereSciolte(S)) { vota(S); giornale(S); return 0; } let n = 0; do { unMese(S); n++; } while (!S.coda.length && n < max); primaIlVoto(S); return n; }
 /** Il giornale racconta ciò che è già successo: esce dopo i voti del mese. */
 function primaIlVoto(S: Stato) { const i = S.coda.findIndex((m) => m.t == "giornale"), u = S.coda.findLastIndex((m) => ["voto", "spoglio", "urne", "referendum", "regionali", "europee", "elezioni"].includes(m.t)); if (i >= 0 && u > i) { const [g] = S.coda.splice(i, 1); S.coda.splice(u, 0, g!); } }
-export function carica(t: string): Stato | null { try { const S = JSON.parse(t) as Stato; if (!(S && S.v == 8 && S.partiti && S.voci)) return null; S.regioni ??= presidentiIniziali(); S.europa ??= structuredClone(EUROPEE_2024); S.patti ??= []; S.agenda ??= nuovaAgenda(); S.favori ??= []; S.contro ??= controIniziale(); delete (S as { capitale?: number }).capitale; S.regimi ??= regimiIniziali(); S.estero ??= esteroIniziale(S); S.linee ??= lineeIniziali(); S.tappe ??= tappeIniziali(); S.ordine ??= ordineIniziale(S); if (!S.fazioni) iniziaFazioni(S); return S; } catch { return null; } }
+/** Le partite già cominciate seguono le idee nuove di una famiglia politica, senza che i voti di oggi cambino per questo. */
+function ritocca(S: Stato) {
+  const p = S.partiti[TUO], f = FONDABILI.find((x) => x.id == "diritti")!; if (!p || p.idea.corrente != "Femminismo e diritti") return; const q = intenzioni(S)[TUO]!;
+  p.pos = { ...f.pos }; p.idea.corrente = f.corrente; p.idea.vuole = [...new Set([...p.idea.vuole, ...f.vuole])]; p.idea.mai = [...new Set([...p.idea.mai, ...f.mai])].filter((x) => !f.vuole.includes(x)); for (let i = 0; i < 12; i++) p.base *= tra(q / intenzioni(S)[TUO]!, 0.3, 3) ** 0.9;
+  /* la lista comune della sinistra radicale, chiesta da chi gioca con questo partito */
+  if (S.io.partito == TUO && p.nome == f.nome && !S.lista && S.partiti.pp && !S.partiti.pp.polo && S.partiti.av && S.partiti.av.polo == p.polo) S.lista = { con: [TUO, "av", "pp"], dal: S.mese };
+}
+export function carica(t: string): Stato | null { try { const S = JSON.parse(t) as Stato; if (!(S && S.v == 8 && S.partiti && S.voci)) return null; S.regioni ??= presidentiIniziali(); S.europa ??= structuredClone(EUROPEE_2024); S.patti ??= []; S.agenda ??= nuovaAgenda(); S.favori ??= []; S.contro ??= controIniziale(); delete (S as { capitale?: number }).capitale; S.regimi ??= regimiIniziali(); S.estero ??= esteroIniziale(S); S.linee ??= lineeIniziali(); S.tappe ??= tappeIniziali(); S.ordine ??= ordineIniziale(S); if (!S.fazioni) iniziaFazioni(S); ritocca(S); return S; } catch { return null; } }
 export const mesi = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
 export const data = (m: number) => `${mesi[((m % 12) + 12) % 12]} ${2028 + Math.floor(m / 12)}`;
 export type { Voce };

@@ -6,6 +6,7 @@ import { intenzioni, onda_ } from "./elezioni";
 import { iniziaFazioni } from "./fazioni";
 import { consenso, distanza, haMaggioranza } from "./parlamento";
 import { cade, cambiaLeader, capofila, crea, esce, fatto, incompatibili, nota, nuovoLeader, scinde, togli, type Azione } from "./politica";
+import { inLista } from "./lista";
 import { spinta } from "./natura";
 import { scarto, spingi } from "./rete";
 import type { Asse, Assi, Partito, Posizione, Stato } from "./tipi";
@@ -97,7 +98,7 @@ function governanoInsieme(S: Stato) {
 /** Poli nuovi, fuori da quelli di partenza: si cercano partiti vicini rimasti senza casa. */
 function terziPoli(S: Stato, q: Record<string, number>, l: Partito[]) {
   const vicino = (S.scadenza - S.mese < 16 ? 2.2 : quanto(S, "voto") < 14 ? 1.5 : 1) * Math.exp(0.9 * spinta(S, "unione"));
-  for (const a of l) { if (a.polo || q[a.id]! < 0.8) continue; for (const b of l) { if (a == b || q[b.id]! < 0.8 || (b.polo && (["cl", "cd"].includes(b.polo) || b.polo == io_(S).polo)) || a.idea.maiCon.includes(b.id) || b.idea.maiCon.includes(a.id)) continue; const d = distanza(a.pos, b.pos); if (d > 4.4 || caso(S) > (4.8 - d) * 0.0055 * vicino) continue;
+  for (const a of l) { if (a.polo || inLista(S, a.id) || q[a.id]! < 0.8) continue; for (const b of l) { if (a == b || q[b.id]! < 0.8 || (b.polo && (["cl", "cd"].includes(b.polo) || b.polo == io_(S).polo)) || a.idea.maiCon.includes(b.id) || b.idea.maiCon.includes(a.id)) continue; const d = distanza(a.pos, b.pos); if (d > 4.4 || caso(S) > (4.8 - d) * 0.0055 * vicino) continue;
     const nuovo = !b.polo, fronte = (b.polo ??= "fronte:" + b.id); a.polo = fronte; fatto(S, nuovo ? "fronte" : "fronte_cresce", 7, { a: a.nome, b: b.nome, idea: a.idea.corrente.toLowerCase(), leader: a.leader }); nota(S, nuovo ? `${a.nome} e ${b.nome} si alleano.` : `${a.nome} si unisce a ${b.nome}.`); return; } }
 }
 /** Due partiti diventano uno. Restano il nome e la guida del più grande; una parte degli elettori non segue. */
@@ -110,7 +111,7 @@ export function fonde(S: Stato, a: Partito, b: Partito, resa = 0.8) {
 }
 function fondono(S: Stato, q: Record<string, number>, l: Partito[]) {
   if (S.mese >= S.scadenza) return; const fu = spinta(S, "fusione"), piccolo = 3.6 + Math.max(0, spinta(S, "soglia")) * 1.8, urge = Math.exp(1.2 * fu) * (quanto(S, "voto") < 16 ? 3 : 1) * (S.scadenza - S.mese < 14 ? 2 : 1);
-  for (const b of l) { if (q[b.id]! > piccolo || S.mese - b.nato < 10 || b.leader == S.governo.premier) continue; const a = l.filter((x) => x != b && q[x.id]! > q[b.id]! && distanza(x.pos, b.pos) < 3 + Math.max(0, fu) && !x.idea.maiCon.includes(b.id) && !b.idea.maiCon.includes(x.id) && S.governo.partiti.includes(x.id) == S.governo.partiti.includes(b.id)).sort((x, y) => distanza(x.pos, b.pos) - distanza(y.pos, b.pos))[0];
+  for (const b of l) { if (q[b.id]! > piccolo || S.mese - b.nato < 10 || b.leader == S.governo.premier || inLista(S, b.id)) continue; const a = l.filter((x) => x != b && q[x.id]! > q[b.id]! && distanza(x.pos, b.pos) < 3 + Math.max(0, fu) && !x.idea.maiCon.includes(b.id) && !b.idea.maiCon.includes(x.id) && S.governo.partiti.includes(x.id) == S.governo.partiti.includes(b.id)).sort((x, y) => distanza(x.pos, b.pos) - distanza(y.pos, b.pos))[0];
     if (!a || caso(S) > (3.4 + Math.max(0, fu) - distanza(a.pos, b.pos)) * 0.0011 * urge * (q[b.id]! < 1.5 ? 1.6 : 1)) continue; fatto(S, "fusione", 8, { a: a.nome, b: b.nome, leader: a.leader, altro: b.leader }); nota(S, `${b.nome} confluisce in ${a.nome}.`); fonde(S, a, b); return; }
 }
 /** Chi ha perso cambia guida. */

@@ -16,7 +16,9 @@ import { richieste, bilancioDiOggi, presenta, prevede } from "../src/motore/mano
 import { consenso, accordo, passera } from "../src/motore/parlamento";
 import { agisciAlleato, azioniAlleato, chiudiSquadra, giocaMossa, mosse } from "../src/motore/politica";
 import { avanti, nuovaPartita } from "../src/motore/partita";
-import { campagna, congresso, opzioniGoverno, provaGoverno, rinuncia } from "../src/motore/tempo";
+import { campagna, congresso, opzioniGoverno, provaGoverno, rinuncia, scegli } from "../src/motore/tempo";
+import { diNo, parere, probNo, probRichiesta, richiestePossibili, tavoloAltrui, type Chiesta } from "../src/motore/alleanze";
+import { poloVoto } from "../src/motore/lista";
 import { rispondiFazione, scelteFazione } from "../src/motore/fazioni";
 import { mosseAlleato, scegliTemi, trattaCon } from "../src/motore/coalizione";
 import { scegliLinea } from "../src/motore/dossier";
@@ -48,6 +50,13 @@ const conFiducia = (S: Stato, it: Iter) => passera(S, LEGGI[it.legge]!.costituzi
 const testa = (S: Stato, st: Stile): boolean => st == "attento" || st == "svolta" || (st == "medio" && caso(S) < 0.5);
 /** Chi sei adesso: guidi il governo, sei un alleato, sei fuori. */
 export const ruoloDi = (S: Stato) => (S.ruolo == "governo" ? "guida" : socioMinore(S) ? "alleato" : "fuori");
+/** Al tavolo di un governo altrui: chi sta attento dice no a un nome che può cadere, chiede ciò che può avere ed entra. */
+function siedi(S: Stato, st: Stile) {
+  let T = tavoloAltrui(S); const sa = testa(S, st), io = S.partiti[S.io.partito]!; segna("tavolo", "aperto");
+  for (let i = 0; i < 3 && T && !T.ultimo && !S.tavolo?.passa && st != "nulla" && (sa ? parere(S, io, T.c).v < 44 && probNo(S, T) > 0.55 : caso(S) < 0.12); i++) { const prima = T.c.nome; diNo(S); segna("tavolo", S.tavolo?.passa == prima ? "no perso" : "no vinto"); T = tavoloAltrui(S); }
+  if (!T) return; const R = richiestePossibili(S, T), l: Chiesta[] = [...R.leggi.map((id) => ({ t: "legge", id }) as Chiesta), ...R.ministeri.map((id) => ({ t: "ministero", id }) as Chiesta), ...R.riserve.map((id) => ({ t: "riserva", id }) as Chiesta)].sort((a, b) => (sa ? probRichiesta(S, T!, b) - probRichiesta(S, T!, a) : 0));
+  const x = caso(S), come = st == "nulla" ? "ministri" : sa ? (T.c && parere(S, io, T.c).v < 34 ? "appoggio" : "ministri") : x < 0.7 ? "ministri" : x < 0.85 ? "appoggio" : "opposizione"; segna("tavolo", come); if (S.tavolo?.solo) segna("tavolo", "solo"); scegli(S, come, st == "nulla" ? [] : l.slice(0, T.restano));
+}
 export function decidi(S: Stato, st: Stile) {
   let giri = 0;
   while (S.coda.length && giri++ < 60) {
@@ -58,7 +67,7 @@ export function decidi(S: Stato, st: Stile) {
     else if (m.t == "fuori") { segna("fuori", m.id); const V = vicendaDi(S, m.id), b = bilancio(V.scelte[m.i]!.eff), l = reazioni(S, m).filter((x) => x.tipo == "libera" || restano(S, "urgenza") + restano(S, "leggi") > 0), C = contro(S); const id = st == "nulla" ? "taci" : testa(S, st) ? (socioMinore(S) ? (b < 0 ? "distanze" : "difendi") : b < 0 && C.voce < 60 ? "attacca" : C.credito < C.voce ? "collabora" : "proponi") : l[Math.floor(caso(S) * l.length)]!.id; const x = l.find((x) => x.id == id) ?? l.at(-1)!; reagisci(S, m, x.id, x.j); mosseFatte["fuori " + x.id] = (mosseFatte["fuori " + x.id] ?? 0) + 1; }
     else if (m.t == "emendamento") { const it = S.iter.find((i) => i.legge == m.legge); if (it?.emendamento) { const p0 = passera(S, it), c = structuredClone(it); decidiEmendamento(structuredClone(S), c, true); void effettiEmendamento; decidiEmendamento(S, it, testa(S, st) ? passera(S, c) > p0 : caso(S) < 0.5); } }
     else if (m.t == "manovra") { const b = bilancioDiOggi(S); if (testa(S, st)) { for (const r of richieste(S)) if (r.spesa) b.spese[r.voce as never] = (b.spese[r.voce as never] as number + r.d) as never; else b.entrate[r.voce as never] = (b.entrate[r.voce as never] as number + r.d) as never; const e = prevede(S, b).deficit - 2.75; if (e > 0) { b.spese.alt -= e * 0.4; b.entrate.patrimoni += S.partiti[S.io.partito]!.pos.e < 0 ? e * 0.6 : 0; b.spese.wel -= S.partiti[S.io.partito]!.pos.e < 0 ? 0 : e * 0.6; } else b.spese.san += Math.min(0.15, -e * 0.5); } presenta(S, b); }
-    else if (m.t == "campagna") { S.coda.unshift(m); campagna(S, (Object.keys(VOCI) as Voce[]).sort((a, b) => (S.voci[b] - S.abitudine[b] - S.voci[a] + S.abitudine[a]) * (S.ruolo == "governo" ? 1 : -1))[0]!, "piazza", st == "nulla" ? [] : inBilico(S, voteTerritori(S, intenzioni(S)), S.partiti[S.io.partito]!.polo ?? "solo:" + S.io.partito).slice(0, 5).map((x) => x.t)); S.coda.shift(); }
+    else if (m.t == "campagna") { S.coda.unshift(m); campagna(S, (Object.keys(VOCI) as Voce[]).sort((a, b) => (S.voci[b] - S.abitudine[b] - S.voci[a] + S.abitudine[a]) * (S.ruolo == "governo" ? 1 : -1))[0]!, "piazza", st == "nulla" ? [] : inBilico(S, voteTerritori(S, intenzioni(S)), poloVoto(S, S.partiti[S.io.partito]!)).slice(0, 5).map((x) => x.t)); S.coda.shift(); }
     else if (m.t == "candidature") { if (st != "nulla" && S.tornata) S.tornata.impegno = S.tornata.regioni[0]; }
     else if (m.t == "versoeuropa") preparaEuropee(S, S.partiti[S.io.partito]!.pos.u > 3 ? "integra" : S.partiti[S.io.partito]!.pos.u < -2 ? "italia" : "giudizio", st == "attento", compagni(S).find((p) => accettaLista(S, p))?.id);
     else if (m.t == "congresso") congresso(S, true, m.sfidante);
@@ -70,7 +79,7 @@ export function decidi(S: Stato, st: Stile) {
     else if (m.t == "quesito") { const l = toni(S, m); if (st != "nulla" && S.firme) scegliTono(S, (testa(S, st) ? [...l].sort((a, b) => punteggio(S, b.id, m.di == S.io.partito) - punteggio(S, a.id, m.di == S.io.partito))[0]! : l[Math.floor(caso(S) * l.length)]!).id); }
     else if (m.t == "crisi") { const p = S.partiti[m.partito]; if (p && st != "nulla") agisciAlleato(S, m.partito, "vertice", true); }
     else if (m.t == "conto") { const l = scelteConto(S, m).filter((x) => !x.no); if (l.length) rispondiConto(S, m, st == "nulla" ? "no" : testa(S, st) ? l[0]!.id : l[Math.floor(caso(S) * l.length)]!.id); }
-    else if (m.t == "formazione") { const o = opzioniGoverno(S)[0]; if (o && o.prob > 0.15) { const r = provaGoverno(S, o, st == "nulla" ? {} : undefined); if (r.aperta) S.coda.unshift(m); } else rinuncia(S); }
+    else if (m.t == "formazione") { const o = opzioniGoverno(S)[0]; if (o && o.prob > 0.15) { const r = provaGoverno(S, o, st == "nulla" ? {} : undefined); if (r.aperta) S.coda.unshift(m); } else if (tavoloAltrui(S)) siedi(S, st); else if (rinuncia(S)) S.coda.unshift(m); }
   }
 }
 const punteggio = (S: Stato, t: TonoQuesito, mio: boolean) => { const x = sondaggio(S, S.firme!, t), v = Math.min(3, x.si - 50) + (x.aff - x.soglia); return mio ? v : -v; };
