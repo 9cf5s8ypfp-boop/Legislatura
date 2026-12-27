@@ -1,4 +1,5 @@
 /* La partita: come comincia, come si salva, che cosa si fa in un turno. Lo stato è un solo oggetto, senza niente di nascosto. */
+import { correggiVoto } from "./correzioni";
 import { muoviSvolte } from "./svolte";
 import { rimettiUffici } from "./manovra";
 import { FONDABILI, GUIDE_FINTE } from "../contenuti/fondabili";
@@ -75,7 +76,7 @@ function ritocca(S: Stato) {
   /* la lista comune della sinistra radicale, chiesta da chi gioca con questo partito */
   if (S.io.partito == TUO && p.nome == f.nome && !S.lista && S.partiti.pp && !S.partiti.pp.polo && S.partiti.av && S.partiti.av.polo == p.polo) S.lista = { con: [TUO, "av", "pp"], dal: S.mese };
 }
-export function carica(t: string): Stato | null { try { const S = JSON.parse(t) as Stato; if (!(S && S.v == 8 && S.partiti && S.voci)) return null; S.regioni ??= presidentiIniziali(); S.europa ??= structuredClone(EUROPEE_2024); S.patti ??= []; S.agenda ??= nuovaAgenda(); S.favori ??= []; S.contro ??= controIniziale(); delete (S as { capitale?: number }).capitale; S.regimi ??= regimiIniziali(); S.estero ??= esteroIniziale(S); S.linee ??= lineeIniziali(); S.tappe ??= tappeIniziali(); S.ordine ??= ordineIniziale(S); if (!S.fazioni) iniziaFazioni(S); ritocca(S); rimettiUffici(S); muoviSvolte(S, true); return S; } catch { return null; } }
+export function carica(t: string): Stato | null { try { const S = JSON.parse(t) as Stato; if (!(S && S.v == 8 && S.partiti && S.voci)) return null; S.regioni ??= presidentiIniziali(); S.europa ??= structuredClone(EUROPEE_2024); S.patti ??= []; S.agenda ??= nuovaAgenda(); S.favori ??= []; S.contro ??= controIniziale(); delete (S as { capitale?: number }).capitale; S.regimi ??= regimiIniziali(); S.estero ??= esteroIniziale(S); S.linee ??= lineeIniziali(); S.tappe ??= tappeIniziali(); S.ordine ??= ordineIniziale(S); if (!S.fazioni) iniziaFazioni(S); ritocca(S); rimettiUffici(S); muoviSvolte(S, true); correggiVoto(S); return S; } catch { return null; } }
 export const mesi = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
 export const data = (m: number) => `${mesi[((m % 12) + 12) % 12]} ${2028 + Math.floor(m / 12)}`;
 export type { Voce };
