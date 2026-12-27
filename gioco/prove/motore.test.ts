@@ -27,6 +27,6 @@ describe("partiti che spariscono", () => {
   });
 });
 describe("partite intere", () => {
-  for (const [p, r, st, s] of [["pd", "governo", "attento", 1], ["fdi", "governo", "avventato", 2], ["m5", "opposizione", "caso", 3], ["fn", "opposizione", "avventato", 4], ["pe", "governo", "attento", 5], ["le", "governo", "caso", 6], ["az", "opposizione", "attento", 7]] as [string, "governo" | "opposizione", Stile, number][])
+  for (const [p, r, st, s] of [["pd", "governo", "attento", 1], ["fdi", "governo", "avventato", 2], ["m5", "opposizione", "caso", 3], ["fn", "opposizione", "avventato", 4], ["fi", "governo", "attento", 5], ["pe", "opposizione", "attento", 5], ["le", "governo", "caso", 6], ["az", "opposizione", "attento", 7]] as [string, "governo" | "opposizione", Stile, number][])
     it(`${p}, ${r}, ${st}: dieci anni senza numeri impossibili`, () => { const S = gioca(P(p, r, s), st, 120, (S) => { for (const k of ORDINE) expect(Number.isFinite(cause(S, k).reduce((a, x) => a + x.v, 0))).toBe(true); expect(consenso(S)).toBeGreaterThan(3); expect(consenso(S)).toBeLessThan(85); expect(Number.isFinite(S.conti.debito + S.conti.spread + S.conti.crescita)).toBe(true); expect(Object.values(S.partiti).reduce((a, p) => a + p.camera, 0)).toBe(400); }); expect(JSON.stringify(S).length).toBeLessThan(200000); }, 60000);
 });
