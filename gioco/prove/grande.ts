@@ -12,7 +12,8 @@ const st = STILI[B % 20]!, avvio = Math.floor(B / 20) % 5 == 3 ? "governo" : Mat
 const N: Record<string, number> = {}, errori: unknown[] = [], piu = (k: string, n = 1) => { N[k] = (N[k] ?? 0) + n; };
 const fascia = (v: number, l: number[]) => l.findIndex((x) => v < x) < 0 ? l.length : l.findIndex((x) => v < x);
 const OBIETTIVO: Record<string, string> = { pd: "scuola", m5: "salari", av: "territorio", pe: "giustizia", iv: "industria", fdi: "sicurezza", fi: "industria", le: "migranti", fn: "migranti", az: "industria" };
-const chi = PROTAGONISTI.map((p) => p.partito), da = Date.now();
+/* chi parte già a Palazzo Chigi dev'essere un partito che può arrivarci al primo voto: con le alleanze vere ai più piccoli non succede */
+const GRANDI = ["pd", "m5", "av", "iv", "fdi", "fi", "le"], chi = avvio == "governo" ? GRANDI : PROTAGONISTI.map((p) => p.partito), da = Date.now();
 for (let i = 0; i < 100; i++) {
   const p = chi[i % chi.length]!, seme = (7_000_003 + B * 104_729 + i * 7919) | 0; let S: Stato | undefined, passo = "inizio";
   try {
