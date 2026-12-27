@@ -11,10 +11,23 @@ const VOTO_2032 = { fdi: 13, le: 6.32, fn: 11.4, n3751: 5.4, m5: 12.7, av: 5.6, 
 const normale = (q: Record<string, number>, a = 100) => { const t = Object.values(q).reduce((x, y) => x + y, 0); return Object.fromEntries(Object.entries(q).map(([k, v]) => [k, (v / t) * a])); };
 const virgola = (n: number) => n.toFixed(1).replace(".", ",");
 
-/** Riscrive il risultato prima che nascano le trattative: voti, collegi, seggi e tutto ciò che ne dipende. */
+/** La stessa partita, dopo: M5S più alto, a spese di Forza Italia e Lega. */
+const RITOCCO = { m5: 2.5, fi: -1.3, le: -1.2 } as Record<string, number>, SEGNO = "ritocco:m5", FERME = { iv: 1.1549588445968857, pe: 1.0793091170438385, verdi: 3.5445887863764685 } as Record<string, number>;
+
+/** La prima richiesta: il risultato cambia prima che nascano le trattative. */
 export function correggiVoto(S: Stato): boolean {
   const vecchi = S.ultime?.voti; if (S.mese != 52 || !vecchi || Math.abs((vecchi.fdi ?? 0) - IMPRONTA) > 1e-9 || !S.ultime?.gruppi || Object.keys(VOTO_2032).some((p) => !S.partiti[p]) || !S.coda.some((x) => x.t == "formazione") || S.tentativi.length || S.tavolo) return false;
-  const T = { ...vecchi, ...VOTO_2032 }; T.pp! += 100 - Object.values(T).reduce((x, y) => x + y, 0);
+  const T = { ...vecchi, ...VOTO_2032 }; T.pp! += 100 - Object.values(T).reduce((x, y) => x + y, 0); riscrivi(S, T); return true;
+}
+/** La seconda, una volta sola: se lo spoglio è ancora da vedere cambia il voto, altrimenti cambiano i sondaggi e i seggi restano. */
+export function alzaMovimento(S: Stato): boolean {
+  const v = S.ultime?.voti; if (!v || S.usati[SEGNO] !== undefined || Object.keys(FERME).some((k) => Math.abs((v[k] ?? 0) - FERME[k]!) > 1e-3) || Object.keys(RITOCCO).some((p) => !S.partiti[p])) return false; S.usati[SEGNO] = S.mese;
+  const da = S.coda.some((x) => x.t == "elezioni") && S.ultime?.gruppi && !S.tentativi.length && !S.tavolo, q = da ? v : intenzioni(S), T = { ...q }; let presi = 0;
+  for (const p in RITOCCO) if (p != "m5") { const x = Math.min(-RITOCCO[p]!, q[p]! * 0.5); T[p]! -= x; presi += x; } T.m5! += presi; if (da) riscrivi(S, T); else imposta(S, T); return true;
+}
+/** Riscrive il risultato del voto: voti, collegi, seggi e tutto ciò che ne dipende. */
+function riscrivi(S: Stato, T: Record<string, number>) {
+  const vecchi = S.ultime!.voti;
   const e = S.coda.find((x) => x.t == "elezioni"), r: Risultato | undefined = e?.t == "elezioni" ? e.r : undefined, sp = r?.spinte ?? {};
   /* si cerca il voto di partenza che, con la campagna nei collegi già fatta, porta proprio a quei numeri */
   let q = { ...T }; for (let i = 0; i < 60; i++) { const v = nazionale(spinge(voteTerritori(S, q), sp)); q = normale(Object.fromEntries(Object.keys(q).map((k) => [k, (q[k]! * T[k]!) / v[k]!]))); }
@@ -31,5 +44,4 @@ export function correggiVoto(S: Stato): boolean {
   for (const d of S.diario) if (d.m == S.mese && d.t.startsWith("Elezioni:")) d.t = cambia(d.t);
   for (const x of S.coda) { if (x.t == "giornale") for (const a of x.numero) if (a.sezione == "Il voto") { a.titolo = cambia(a.titolo); a.testo = cambia(a.testo); } if (x.t == "racconto") for (const p of x.c.parti) if (p.t == "Poi si votò") p.x = cambia(p.x); }
   for (const p of S.capitoli?.at(-1)?.parti ?? []) if (p.t == "Poi si votò") p.x = cambia(p.x);
-  return true;
 }
