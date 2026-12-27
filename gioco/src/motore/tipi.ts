@@ -430,7 +430,7 @@ export type Momento =
   | { t: "emendamento"; legge: string }
   | { t: "crisi"; partito: string; motivo: string }
   | { t: "pagella"; anno: number; fine: boolean }
-  | { t: "avviso"; titolo: string; testo: string }
+  | { t: "avviso"; /** chi gioca deve scegliere con quale metà restare */ bivio?: boolean; titolo: string; testo: string }
   | { t: "congresso"; sfidante?: string }
   | { t: "patto"; p: string; legge: string }
   | { t: "conto"; chi: string; legge?: string }
