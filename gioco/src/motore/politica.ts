@@ -119,7 +119,7 @@ export function muoviAlleati(S: Stato) {
     p.unita = tra(p.unita + campana(S) * 0.8, 20, 96); /* la meta la decide movimento.ts */
     p.spinta = p.spinta * 0.985 + campana(S) * 0.012;
   }
-  const io = S.partiti[S.io.partito]!; io.spinta = io.spinta * 0.985 + campana(S) * 0.01; io.unita = tra(io.unita + (unitaDaFazioni(S) + S.io.leadership * 0.3 - io.unita) * 0.04, 20, 96);
+  const io = S.partiti[S.io.partito]!; io.spinta = io.spinta * 0.985 + campana(S) * 0.01; io.unita = tra(io.unita + (unitaDaFazioni(S) + S.io.leadership * 0.3 - io.unita) * 0.03, 20, 96);
   if (S.ruolo != "governo") return;
   for (const id of S.governo.partiti) {
     const p = S.partiti[id]; if (!p || id == S.io.partito) continue;

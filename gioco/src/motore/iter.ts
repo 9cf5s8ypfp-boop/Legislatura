@@ -49,7 +49,7 @@ export function tratta(S: Stato, it: Iter, id: string): string {
 export const colpoFiducia = (S: Stato, it: Iter) => S.governo.partiti.filter((p) => p != S.io.partito).map((id) => ({ p: S.partiti[id]!, v: accordo(S.partiti[id]!, LEGGI[it.legge]!, it) < 0 ? -9 : -3 }));
 export function mettiFiducia(S: Stato, it: Iter): string { if (it.fiducia) return ""; for (const x of colpoFiducia(S, it)) x.p.fiducia = tra(x.p.fiducia + x.v, 2, 98); it.fiducia = true; return "Fiducia posta: se il voto va male, il governo cade."; }
 const togli = (S: Stato, id: string) => { for (const v of S.vigore) if (v.legge == id) restituisci(S, v); S.vigore = S.vigore.filter((v) => v.legge != id); };
-export function ritira(S: Stato, it: Iter) { S.iter = S.iter.filter((x) => x != it); if (it.via == "decreto" && it.fase != "cantiere") togli(S, it.legge); if (it.fase != "cantiere") { S.io.leadership = tra(S.io.leadership - 3, 0, 100); fatto(S, "ritirata", 4, { legge: nomeIter(it) }); } S.coda = S.coda.filter((m) => !(m.t == "emendamento" && m.legge == it.legge)); }
+export function ritira(S: Stato, it: Iter) { S.iter = S.iter.filter((x) => x != it); if (it.via == "decreto" && it.fase != "cantiere") togli(S, it.legge); if (it.fase != "cantiere") { S.io.leadership = tra(S.io.leadership - 2, 0, 100); fatto(S, "ritirata", 4, { legge: nomeIter(it) }); } S.coda = S.coda.filter((m) => !(m.t == "emendamento" && m.legge == it.legge)); }
 
 /** Che cosa succede appena la legge vale: chi ringrazia, chi reagisce, quanto costano le precondizioni saltate. */
 function subito(S: Stato, it: Iter, man: string[]) {
@@ -106,7 +106,7 @@ function respinta(S: Stato, it: Iter, ramo: string) {
     const g = gradimento(L, it.forza) * (it.abroga ? -1 : 1), io = S.partiti[S.io.partito]!; S.statistiche.bocciate++; io.spinta += tra(g * 0.012, -0.03, 0.04);
     if (g > 0.4) ricordaTutti(S, -tra(g * 0.5, 0.2, 1.4), `Ha detto no a «${nomeIter(it)}»`); return;
   }
-  if (it.autore == "io") { S.statistiche.bocciate++; S.io.leadership = tra(S.io.leadership - 4.5, 0, 100); S.fronte = tra(S.fronte + 5, 0, 100); ricordaTutti(S, -1, "Il governo battuto in aula"); S.conti.spread += 6; }
+  if (it.autore == "io") { S.statistiche.bocciate++; S.io.leadership = tra(S.io.leadership - 3.5, 0, 100); S.fronte = tra(S.fronte + 5, 0, 100); ricordaTutti(S, -1, "Il governo battuto in aula"); S.conti.spread += 6; }
   if (it.fiducia) { ricordaTutti(S, -2, "La fiducia negata"); S.io.leadership = tra(S.io.leadership - (it.autore == "io" ? 10 : 0), 0, 100); cade(S, `Il Parlamento ha negato la fiducia su «${nomeIter(it)}».`); }
 }
 /** Un mese in Parlamento. */

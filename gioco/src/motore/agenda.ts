@@ -40,10 +40,10 @@ const PEZZO_OPP: typeof PEZZO = { leggi: "un impegno in aula", urgenza: "la reaz
 export const NOMI_OPP: typeof NOMI_MOSSE = { leggi: ["Aula", "Le tue leggi, mozioni, accordi, inchieste"], urgenza: ["Reazione", "Risposte alle leggi e alle scelte di chi governa"], incontri: ["Incontri", "Alleati, piazze, territori, trattative riservate"] };
 export const pezzo = (S: Stato, m: Mossa | "extra") => (S.ruolo == "governo" ? PEZZO : PEZZO_OPP)[m];
 export const nomiMosse = (S: Stato) => (S.ruolo == "governo" ? NOMI_MOSSE : NOMI_OPP);
-/** Spende la mossa e dice quanto rende: 1 se era in agenda, poco più di metà se si strafà, 0 se non c'è più tempo. */
-export function usa(S: Stato, t: Mossa, legge?: string): number {
+/** Spende la mossa e dice quanto rende: 1 se era in agenda, poco più di metà se si strafà, 0 se non c'è più tempo. Ascoltare il proprio partito (`dentro`) stanca, ma non toglie mai guida né unità. */
+export function usa(S: Stato, t: Mossa, legge?: string, dentro = false): number {
   const q = quale(S, t, legge); if (!q) return 0; S.agenda[q]++; if (q != "extra") return 1;
-  S.agenda.stanchi = tra(S.agenda.stanchi + 1, 0, 8); const io = S.partiti[S.io.partito]!; io.unita = tra(io.unita - 1.5, 20, 96); S.io.leadership = tra(S.io.leadership - 1, 3, 97);
+  S.agenda.stanchi = tra(S.agenda.stanchi + 1, 0, 8); if (dentro) return 0.55; const io = S.partiti[S.io.partito]!; io.unita = tra(io.unita - 1, 20, 96); S.io.leadership = tra(S.io.leadership - 0.5, 3, 97);
   for (const p of soci(S)) p.fiducia = tra(p.fiducia - 2, 2, 98); if (t == "leggi") spingi(S, "uffici", -1.2); return 0.55;
 }
 export function nuovoMese(S: Stato) { const s = S.agenda.stanchi, cala = S.agenda.extra ? 0.4 : 0.8; S.agenda = { ...nuovaAgenda(), stanchi: s > cala ? s - cala : 0 }; }

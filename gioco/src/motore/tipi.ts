@@ -452,6 +452,8 @@ export interface Stato {
   inizioLeg: number;
   scadenza: number;
   io: { partito: string; nome: string; leadership: number };
+  /** guida e unità alla fine del mese scorso: servono a smorzare gli sbalzi */
+  fermo?: { nome: string; g: number; u: number };
   ruolo: "governo" | "opposizione";
   agenda: Agenda;
   favori: Favore[];
