@@ -11,7 +11,7 @@ import { apriMargine } from "./margine";
 import { entraManovra, manovraAltrui, spinteObbligate } from "./manovra";
 import { muoviMondo } from "./mondo";
 import { contromosse, muoviOpposizione, versoLeUrne } from "./opposizione";
-import { caduti, decidiIngresso, tavoloAltrui, type Chiesta, type Come } from "./alleanze";
+import { capoDi, caduti, decidiIngresso, tavoloAltrui, type Chiesta, type Come } from "./alleanze";
 import { muoviIntese } from "./intese";
 import { muoviLista, poloVoto } from "./lista";
 import { consenso, distanza, haMaggioranza } from "./parlamento";
@@ -168,7 +168,7 @@ function aperte(S: Stato): Opzione[] {
     const altri = m.partiti.filter((p) => p != io.id).map((p) => S.partiti[p]!), grande = Math.max(0, ...altri.map((p) => p.camera)), polo = !!io.polo && altri.every((p) => p.polo == io.polo), motivi: string[] = [], basi: Record<string, number> = {}, ts = tavoli(S, m.partiti);
     for (const p of altri) { const d = distanza(p.pos, io.pos), x = m == U ? tra(0.94 + (p.fiducia - 45) * 0.004 - Math.max(0, d - 4) * 0.03, 0.5, 0.99) : tra(0.62 + (p.fiducia - 45) * 0.012 - Math.max(0, d - 3) * 0.12 + (polo ? 0.3 : 0), 0.04, 0.99) + (larghe.includes(m) ? sforzo(p, altri) : 0); if (x < 0.5) motivi.push(`${p.nome}: ${d > 4 ? "idee lontane" : "non si fida"}`); basi[p.id] = Math.min(0.99, x); }
     let terzo = 0;
-    const sopra = grande > io.camera * 1.15, casa = sopra && polo && S.io.leadership >= 42 ? davanti(S, altri.find((p) => p.camera == grande)!, false) : 0, ostacolo = sopra && (terzo = Math.max(casa, compromesso(S, altri))) < 0.04 ? "Il partito più grande vuole Palazzo Chigi. Per essere il nome di compromesso servono più leadership e un Quirinale amico" : undefined, guida = terzo >= 0.04 ? terzo : 1; if (guida < 1) motivi.push(terzo == casa ? "Un alleato ha più seggi di te e vuole Palazzo Chigi." : COMPROMESSO); if (larghe.includes(m)) motivi.push("Un accordo tra partiti che si sono presentati divisi: costa voti e unità a tutti."); if (m == U) motivi.push("Un governo di unità, con partiti che non si amano: durerà finché conviene a tutti.");
+    const tocca = grande > io.camera * 1.15 && larghe.includes(m) && capoDi(S, m.partiti) == io, sopra = !tocca && grande > io.camera * 1.15, casa = sopra && polo && S.io.leadership >= 42 ? davanti(S, altri.find((p) => p.camera == grande)!, false) : 0, ostacolo = sopra && (terzo = Math.max(casa, compromesso(S, altri))) < 0.04 ? "Il partito più grande vuole Palazzo Chigi. Per essere il nome di compromesso servono più leadership e un Quirinale amico" : undefined, guida = tocca ? 0.8 : terzo >= 0.04 ? terzo : 1; if (guida < 1) motivi.push(tocca ? "Un partito ha più seggi di te, ma la tua coalizione è la più grande e la guidi tu." : terzo == casa ? "Un alleato ha più seggi di te e vuole Palazzo Chigi." : COMPROMESSO); if (larghe.includes(m)) motivi.push("Un accordo tra partiti che si sono presentati divisi: costa voti e unità a tutti."); if (m == U) motivi.push("Un governo di unità, con partiti che non si amano: durerà finché conviene a tutti.");
     return { ...m, id: m.partiti.join("+"), basi, guida, tavoli: ts, prob: ostacolo ? 0 : probabilita({ basi, guida, tavoli: ts }, tuttoSi(ts)), ostacolo, motivi }; }).filter((o) => !S.tentativi.includes(o.id)).sort((a, b) => b.prob - a.prob).slice(0, 4);
 }
 /** Il prodotto di tutti i sì: basta un alleato che non firma e il governo non nasce. */
