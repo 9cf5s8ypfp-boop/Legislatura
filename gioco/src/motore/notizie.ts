@@ -34,15 +34,17 @@ const PERCHE: Record<string, string> = {
   approvata: "Le idee della maggioranza erano abbastanza vicine al testo. Ora contano gli uffici.",
   troppo_presto: "La legge è arrivata prima che il Paese e gli uffici fossero pronti, e chi non è stato ascoltato reagisce.",
   a_debito: "Una spesa senza entrate si somma al deficit: chi compra i titoli di Stato chiede interessi più alti.",
-  ostruzionismo: "Le idee di {p} sono all’opposto della legge.", nascita: "Una corrente della società è cresciuta e nessun partito la rappresentava.",
+  ostruzionismo: "Le idee di {p} sono all’opposto della legge.", guerra: "{perche}", guerra_punto: "{perche}", guerra_mediata: "{perche}", guerra_fallita: "{perche}", nascita: "Una corrente della società è cresciuta e nessun partito la rappresentava.",
   strappo: "Quando la crepa tra {p} e il resto del governo diventa profonda, restare costa più che uscire.", gov_battuto: "I deputati degli alleati scontenti hanno votato come volevano.", ragione: "Una proposta fatta durante una crisi si giudica dai fatti che vengono dopo.",
   corteggia: "Il rapporto tra {alleato} e il governo si è raffreddato e le idee dei due partiti si toccano.", asse: "Il rapporto tra il governo e questo centro di potere è basso, e chi si sente escluso cerca altri amici.",
   ritorsione: "Le idee di chi guida la Casa Bianca sono opposte a questa legge.", sponda: "Le idee di chi guida la Casa Bianca sono vicine a questa legge.", unione_opp: "Il governo è in difficoltà e le idee dei due partiti sono compatibili.", richiesta: "È uno dei temi su cui {p} si gioca i propri elettori.", scissione: "Il partito era diviso da tempo e la polarizzazione premia le posizioni nette.",
 };
+const diGuerra = (f: Fatto) => f.tipo == "guerra" || f.tipo == "guerra_punto";
 export function giornale(S: Stato) {
   const l = S.fatti.sort((a, b) => b.peso - a.peso); S.fatti = []; if (!l.length && S.coda.length) return;
-  const max = l[0]?.peso ?? 0; if (max < 5 && S.coda.length == 0 && caso(S) < 0.6) return;
-  const a = l.slice(0, 5).map((f) => scrivi(S, f)).filter((x): x is Articolo => !!x); if (a[0]) a[0].grande = max >= 7;
+  const max = l[0]?.peso ?? 0; if (max < 5 && S.coda.length == 0 && !l.some(diGuerra) && caso(S) < 0.6) return;
+  /* le guerre restano sul giornale anche nei mesi pieni di notizie */
+  const a = [...l.slice(0, 5), ...l.slice(5).filter(diGuerra)].map((f) => scrivi(S, f)).filter((x): x is Articolo => !!x); if (a[0]) a[0].grande = max >= 7;
   const c = COLORE.filter((x, i) => vera(S, x.se) && (S.usati["col:" + i] === undefined || S.mese - S.usati["col:" + i]! > 90)); if (c.length && a.length < 6) { const x = c[Math.floor(caso(S) * c.length)]!; S.usati["col:" + COLORE.indexOf(x)] = S.mese; a.push({ sezione: x.sez, titolo: x.t, testo: x.x, nodo: x.n }); }
   if (!a.length) return; /* prima si guarda lo spoglio, poi si legge il giornale del giorno dopo */
   const notte = (x: Stato["coda"][number]) => x.t == "elezioni" || x.t == "regionali" || x.t == "europee" || x.t == "referendum" || x.t == "spoglio" || x.t == "urne"; S.coda = [...S.coda.filter(notte), { t: "giornale", numero: a, mese: S.mese }, ...S.coda.filter((x) => !notte(x))];

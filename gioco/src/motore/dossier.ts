@@ -56,7 +56,7 @@ export function muoviDossier(S: Stato) {
   for (const d of IDS) {
     const T = tappaOra(S, d), x = S.tappe[d]; for (const k in T.preme) spingi(S, k as Nodo, T.preme[k as Nodo]!);
     const l = lineaOra(S, d); if (l.spesa && (l.spesa < 0 || S.conti.spese.dif < 4.6)) S.conti.spese.dif = tra(S.conti.spese.dif + l.spesa / 12, 0.8, 4.8);
-    if (S.mese - x.dal < 9) continue; const tot = T.verso.map(([a, p]) => [pesoTappa(S, d, a, p), a] as const), p = tot.reduce((t, y) => t + y[0], 0) * 0.011; if (caso(S) > p) continue;
+    if (S.mese - x.dal < (d == "palestina" ? 6 : 9)) continue; const tot = T.verso.map(([a, p]) => [pesoTappa(S, d, a, p), a] as const), p = tot.reduce((t, y) => t + y[0], 0) * (d == "palestina" ? 0.017 : 0.011); if (caso(S) > p) continue;
     const a = pescaPesata(S, tot); if (!a) continue; S.tappe[d] = { id: a, dal: S.mese, prima: [T.id, ...(x.prima ?? [])].slice(0, 12) }; const N = DOSSIER[d].tappe.find((t) => t.id == a)!;
     fatto(S, "tappa", 8, { titolo: DOSSIER[d].titolo + ": " + N.nome[0]!.toLowerCase() + N.nome.slice(1), testo: N.testo, nodo: DOSSIER[d].nodo }); nota(S, `${DOSSIER[d].titolo}: ${N.nome[0]!.toLowerCase() + N.nome.slice(1)}.`); S.coda.push({ t: "tappa", d, id: a });
   }

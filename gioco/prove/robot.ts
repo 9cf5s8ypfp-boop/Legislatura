@@ -1,4 +1,5 @@
 /* Un giocatore automatico semplice: serve a controllare che una partita intera funzioni, non a tarare la difficoltà. */
+import { comeLaPrendono, mosse as mosseGuerra, scegliGuerra } from "../src/motore/guerre";
 import { proposta, rispondiIntesa } from "../src/motore/intese";
 import { bersagli, mani, scegliTono, sondaggio, toni } from "../src/motore/quesito";
 import type { TonoQuesito } from "../src/motore/tipi";
@@ -73,6 +74,7 @@ export function decidi(S: Stato, st: Stile) {
     else if (m.t == "candidature") { if (st != "nulla" && S.tornata) S.tornata.impegno = S.tornata.regioni[0]; }
     else if (m.t == "versoeuropa") preparaEuropee(S, S.partiti[S.io.partito]!.pos.u > 3 ? "integra" : S.partiti[S.io.partito]!.pos.u < -2 ? "italia" : "giudizio", st == "attento", compagni(S).find((p) => accettaLista(S, p))?.id);
     else if (m.t == "piano") { const l = scelteRisposta(S).filter((x) => !x.no); if (l.length) rispondiPiano(S, (st == "nulla" ? l.find((x) => x.id == "astieniti") ?? l[0]! : testa(S, st) ? l[Math.min(1, l.length - 1)]! : l[Math.floor(caso(S) * l.length)]!).id); }
+    else if (m.t == "guerra") { segna("guerre", m.tipo + " " + m.id); const l = mosseGuerra(S, m), b = [...l].sort((x, y) => comeLaPrendono(S, y).reduce((t, z) => t + z.v, 0) - comeLaPrendono(S, x).reduce((t, z) => t + z.v, 0)); scegliGuerra(S, m, (st == "nulla" ? l[2]! : testa(S, st) ? b[0]! : l[Math.floor(caso(S) * 3)]!).id); }
     else if (m.t == "intesa") { const P = proposta(S, m.con); segna("intese", "proposte"); if (P) { const si = st == "nulla" ? false : testa(S, st) ? P.passa && (P.rivale > P.mia.voti || P.mia.voti < 42) : caso(S) < 0.5; rispondiIntesa(S, m, si); segna("intese", si && P.passa ? "sì" : "no"); } }
     else if (m.t == "congresso") congresso(S, true, m.sfidante);
     else if (m.t == "patto") rispondiPatto(S, m, testa(S, st) && !impedimento(S, m.legge) ? "avvia" : st == "nulla" ? "salta" : "tempo");

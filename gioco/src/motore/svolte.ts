@@ -120,7 +120,7 @@ function dividiAvs(S: Stato, ora: boolean) {
 }
 /** Chi vota a destra si mobilita: nei mesi di campagna quel campo recupera quasi tutto quello che ha perso. */
 function rimonta(S: Stato) {
-  const manca = S.scadenza - S.mese; if (!S.usati.daRiprendere || manca < 1 || manca > 3) return; const q = intenzioni(S), l = Object.values(S.partiti).filter(aDestra), tot = l.reduce((t, p) => t + q[p.id]!, 0), torna = Math.min((S.usati.daRiprendere ?? 0) * 0.25, 3); if (!tot || tot > 60) return;
+  const manca = S.scadenza - S.mese; if (!S.usati.daRiprendere || manca < 1 || manca > 3) return; const q = intenzioni(S), l = Object.values(S.partiti).filter(aDestra), tot = l.reduce((t, p) => t + q[p.id]!, 0), torna = Math.min((S.usati.daRiprendere ?? 0) * 0.29, 3.4); if (!tot || tot > 60) return;
   const T: Record<string, number> = {}; for (const k in q) T[k] = q[k]! * (aDestra(S.partiti[k]!) ? 1 + torna / tot : 1 - torna / (100 - tot)); imposta(S, T); if (manca == 1) delete S.usati.daRiprendere;
 }
 /** Le correnti di prima non hanno più senso nel partito nuovo. */

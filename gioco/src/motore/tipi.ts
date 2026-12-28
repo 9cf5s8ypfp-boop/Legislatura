@@ -438,6 +438,7 @@ export type Momento =
   | { t: "ministro"; area: Area; tipo: "intervista" | "dimissioni"; linea: boolean }
   | { t: "svolta"; da: Livello; a: Livello; nome: string; tipo?: "plebiscito" | "liberazione"; n?: number }
   | { t: "tappa"; d: IdDossier; id: string }
+  | { t: "guerra"; id: string; tipo: "inizio" | "ripresa" | "fine" }
   | { t: "giornale"; numero: Articolo[]; mese: number }
   | { t: "vicenda"; id: string }
   | { t: "voto"; voto: Voto; legge: string; abroga?: boolean; esito: string }
@@ -467,6 +468,8 @@ export type Momento =
 
 /** Una riga dei lavori ordinari: un decreto, un trattato, la proposta di un partito. */
 export interface Lavoro { m: number; t: string; tipo: "decreto" | "ratifica" | "proposta"; si: boolean; k?: Voce; p?: string }
+/** Una guerra nel mondo: a che punto è, da quando, che cosa ha scelto l'Italia. */
+export interface StatoGuerra { fase: import("../contenuti/guerre").Fase; dal: number; inizio: number; /** mese dell'ultimo articolo */ ultima: number; volte: number; prima?: { f: import("../contenuti/guerre").Fase; dal: number }[]; perche?: string; testo?: string; /** da -100 a 100: chi è in vantaggio; in tregua le violazioni, da 0 a 100; in trattativa i punti chiusi, da 0 a 5 */ linea?: number; /** com'era nell'ultimo articolo */ era?: number; /** l'ultimo gesto di un governo: sopra zero spinge verso le armi */ spinta?: number; italia?: "aiuta" | "media" | "fuori"; scelta?: number }
 /** Le questioni minori: chi le decide e che cosa è stato deciso. */
 export interface Minori { decido: boolean; righe: { m: number; id: string; i: number; chi: string }[] }
 export interface Stato {
@@ -566,6 +569,7 @@ export interface Stato {
   ordine?: Ordine;
   regimi?: Record<string, RegimeEstero>;
   estero?: Record<string, PaeseVivo>;
+  guerre?: Record<string, StatoGuerra>;
   /** la linea scelta su ogni grande questione e il punto a cui è arrivata */
   linee?: Record<IdDossier, { id: string; dal: number }>;
   tappe?: Record<IdDossier, { id: string; dal: number; prima?: string[] }>;
