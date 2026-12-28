@@ -17,7 +17,7 @@ const alleato = (): Stato => { for (let i = 0; i < 40; i++) { try { const S = do
 describe("questioni minori", () => {
   it("ogni questione ha due risposte con effetti su voci vere", () => { for (const q of QUESTIONI) { expect(q.r).toHaveLength(2); for (const r of q.r) { expect(VOCI[r.su]).toBeTruthy(); expect(VOCI[r.giu]).toBeTruthy(); expect(r.su).not.toBe(r.giu); } } });
   it("le risolvono i ministri, a meno che tu voglia decidere tutto", () => {
-    const A = premier(); A.coda = []; A.minori = { decido: false, righe: [] }; for (let i = 0; i < 12; i++) { A.mese++; muoviSquadra(A); } expect(A.minori.righe.length).toBeGreaterThan(2); expect(A.coda.some((m) => m.t == "minore")).toBe(false);
+    const A = premier(); A.coda = []; A.minori = { decido: false, righe: [] }; for (let i = 0; i < 24; i++) { A.mese++; muoviSquadra(A); } expect(A.minori.righe.length).toBeGreaterThan(2); expect(A.coda.some((m) => m.t == "minore")).toBe(false);
     const B = premier(); B.coda = []; B.minori = { decido: true, righe: [] }; for (let i = 0; i < 12; i++) { B.mese++; muoviSquadra(B); } expect(B.coda.filter((m) => m.t == "minore")).toHaveLength(1);
   });
   it("una decisione resta scritta e la risposta del ministro è una delle due", () => { const S = premier(); S.minori = { decido: true, righe: [] }; const q = QUESTIONE[QUESTIONI[0]!.id]!; expect([0, 1]).toContain(rispostaMinistro(S, q)); risolvi(S, q.id, 1, "tu"); expect(S.minori.righe[0]).toMatchObject({ id: q.id, i: 1, chi: "" }); });

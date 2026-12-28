@@ -11,14 +11,13 @@ describe("le guerre nel mondo", () => {
     const S = nuovaPartita({ partito: "pd", seme: 1, obiettivi: [] });
     for (const id of IDG) { const G = GUERRE[id]!; for (const k in G.chi) { expect(S.leaderMondo[k], `${id}: ${k}`).toBeTruthy(); expect(DI[k]).toBeTruthy(); } for (const k in G.preme) expect(NODI[k as keyof typeof NODI], k).toBeTruthy(); for (const l of [G.combatte, G.ferma, G.tace, G.tratta, G.pace]) expect(l.length).toBeGreaterThan(0); if (id != "gaza") expect(G.accende.length).toBeGreaterThan(0); expect(G.fonte.url).toMatch(/^https/); }
   });
-  it("ogni guerra aperta torna sul giornale almeno ogni tre mesi, con il motivo", () => {
-    const S = via(), visto: Record<string, number> = {}; for (const k of IDG) visto[k] = S.mese;
+  it("le guerre stanno in un articolo solo ogni tre mesi, più gli inizi e le paci", () => {
+    const S = via(); let mesi = 0, scelte = 0; const insieme: number[] = [];
     for (let i = 0; i < 60; i++) {
-      mossa(S, "medio"); avanti(S);
-      for (const m of S.coda) if (m.t == "giornale") for (const a of m.numero) for (const k of IDG) if (a.titolo.startsWith(GUERRE[k]!.nome) || (k == "gaza" && a.titolo.startsWith("Israele e Palestina"))) { visto[k] = S.mese; if (a.sezione == "Guerre nel mondo") { expect(a.perche!.length).toBeGreaterThan(20); expect(a.testo).not.toMatch(/undefined|\{|NaN/); } }
-      for (const k of IDG) { if (!seguita(S.guerre![k]!)) visto[k] = S.mese; expect(S.mese - visto[k]!, `${k} al mese ${S.mese}`).toBeLessThanOrEqual(3); }
+      mossa(S, "medio"); avanti(S); for (const m of S.coda) { if (m.t == "guerra") scelte++; if (m.t == "giornale") { const g = m.numero.filter((a) => a.sezione == "Guerre nel mondo"); expect(g.length).toBeLessThanOrEqual(1); if (g[0]) { insieme.push(S.mese); expect(g[0].testo).not.toMatch(/undefined|\{|NaN/); } if (g[0] || m.numero.some((a) => /la guerra (ri)?comincia|si spara|firmata la pace|le armi tacciono/.test(a.titolo))) mesi++; } }
       decidi(S, "medio");
     }
+    insieme.slice(1).forEach((x, i) => expect(x - insieme[i]!).toBeGreaterThanOrEqual(3)); expect(insieme.length).toBeGreaterThan(9); expect(mesi).toBeLessThanOrEqual(28); expect(scelte).toBeLessThanOrEqual(5);
   });
   it("i governi del mondo spingono verso le armi o verso un tavolo", () => {
     const S = via(); S.leaderMondo.rus = { nome: "Uno Duro", or: 10, dal: -40 }; const a = vento(S, "ucraina"); expect(motivo(S, "ucraina", true)).toContain("Uno Duro");
@@ -27,8 +26,8 @@ describe("le guerre nel mondo", () => {
   });
   it("una guerra comincia, si ferma, ricomincia e finisce; ogni volta si sceglie", () => {
     const S = via(); S.coda = []; S.fatti = []; svolta(S, "taiwan", "crisi"); S.mese += 3; const asia = S.spinte.asia ?? 0; svolta(S, "taiwan", "guerra"); expect(S.spinte.asia!).toBeGreaterThan(asia); expect(S.coda.at(-1)).toMatchObject({ t: "guerra", id: "taiwan", tipo: "inizio" });
-    S.coda = []; S.mese += 6; svolta(S, "taiwan", "tregua"); S.mese += 6; svolta(S, "taiwan", "guerra"); expect(S.coda.at(-1)).toMatchObject({ tipo: "ripresa" }); expect(S.guerre!.taiwan!.volte).toBe(1); S.coda = []; S.mese += 6; svolta(S, "taiwan", "accordo"); expect(S.coda.at(-1)).toMatchObject({ tipo: "fine" });
-    expect(S.fatti.filter((f) => f.tipo == "guerra").length).toBe(5); for (const f of S.fatti) expect(JSON.stringify(f)).not.toMatch(/undefined|\{nome\}/);
+    S.coda = []; S.mese += 6; svolta(S, "taiwan", "tregua"); S.mese += 12; svolta(S, "taiwan", "guerra"); expect(S.coda.at(-1)).toMatchObject({ tipo: "ripresa" }); expect(S.guerre!.taiwan!.volte).toBe(1); S.coda = []; S.mese += 12; svolta(S, "taiwan", "accordo"); expect(S.coda.at(-1)).toMatchObject({ tipo: "fine" });
+    expect(S.fatti.filter((f) => f.tipo == "guerra").length).toBe(4); for (const f of S.fatti) expect(JSON.stringify(f)).not.toMatch(/undefined|\{nome\}/);
   });
   it("tre scelte per l’Italia, con un prezzo", () => {
     for (const tipo of ["inizio", "ripresa", "fine"] as const) for (const id of IDG) { const l = mosse(via(), { id, tipo }); expect(l.length).toBe(3); break; }

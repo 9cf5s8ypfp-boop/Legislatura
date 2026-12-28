@@ -66,9 +66,6 @@ const FATTORE: Record<Fase, number> = { calma: 0, crisi: 0.35, guerra: 1, stallo
 const TITOLI: Record<string, string[]> = {
   crisi: ["{nome}, torna la paura", "{nome}: incidenti e minacce, si tratta di notte"], guerra: ["{nome}, la guerra comincia", "{nome}, si spara"], ripresa: ["{nome}, la guerra ricomincia", "{nome}: la tregua è finita"], stallo: ["{nome}, il fronte si ferma ma la guerra no"], tregua: ["{nome}, le armi tacciono", "{nome}: c’è una tregua"], trattativa: ["{nome}, comincia una trattativa vera"], accordo: ["{nome}, firmata la pace"], calma: ["{nome}, la crisi rientra"],
 };
-const PUNTO: Record<string, string[]> = {
-  crisi: ["{nome}: né pace né guerra", "{nome}, una crisi che non si chiude"], guerra: ["{nome}, si combatte ancora", "{nome}, dove siamo arrivati", "{nome}: la guerra vista da vicino"], stallo: ["{nome}: il fronte è fermo, i morti no", "{nome}, la guerra di cui si parla meno"], tregua: ["{nome}, la tregua regge a fatica", "{nome}: tregua, giorno dopo giorno"], trattativa: ["{nome}, che cosa c’è sul tavolo", "{nome}: si tratta ancora"],
-};
 const CRISI = ["Navi, aerei e soldati si muovono più del solito. Le ambasciate consigliano di non partire.", "Un incidente, due versioni opposte e molte telefonate. Nessuno vuole fare la prima mossa indietro."], CALMA = ["Le truppe tornano nelle caserme e gli ambasciatori nei loro uffici. Non è una soluzione, è un sollievo."];
 /** Che cosa è cambiato dall'ultimo articolo: chi avanza, quante volte si viola la tregua, quanti punti sono chiusi. */
 export function evoluzione(S: Stato, id: string): string {
@@ -109,11 +106,13 @@ export function svolta(S: Stato, id: string, a: Fase) {
   if (a == "tregua" || a == "accordo") for (const k in G.preme) spingi(S, k as Nodo, G.preme[k as Nodo]! * (a == "accordo" ? -6 : -3.5));
   const chiave = ripresa ? "ripresa" : a, grande = inizio || ripresa || a == "accordo" || (a == "tregua" && prima != "trattativa");
   const testo = testoFase(S, id, a) + (ripresa ? ` La tregua era durata ${da(S, g.prima[0]!.dal)}.` : a == "tregua" && prima != "trattativa" ? ` Si combatteva da ${da(S, combatteva)}.` : ""); g.testo = testo;
-  fatto(S, "guerra", inizio || ripresa ? 10 : a == "accordo" ? 9 : a == "tregua" ? 8 : 6, { id, titolo: pagina(S, "t" + chiave, TITOLI[chiave]!).replace("{nome}", G.nome), testo, perche, nodo: G.nodo });
+  /* in prima pagina vanno una guerra che comincia o finisce; una tregua o una ripresa solo dove si decide anche il prezzo del gas o la sicurezza europea. Il resto entra nel riepilogo */
+  const notizia = inizio || a == "accordo" || ((ripresa || (a == "tregua" && prima != "trattativa")) && ["ucraina", "iran", "taiwan"].includes(id) && S.mese - (S.usati.guerreInsieme ?? -99) > 1); if (notizia) S.usati.guerreInsieme = S.mese;
+  if (notizia) fatto(S, "guerra", inizio || ripresa ? 9 : a == "accordo" ? 8 : 6, { id, titolo: pagina(S, "t" + chiave, TITOLI[chiave]!).replace("{nome}", G.nome), testo, perche, nodo: G.nodo });
   if (grande) nota(S, `${G.nome}: ${inizio ? "comincia la guerra" : ripresa ? "la guerra ricomincia" : a == "accordo" ? "firmata la pace" : "le armi tacciono"}.`);
   if (id == "ucraina" && S.estero?.ucr && (ripresa || a == "guerra") && S.estero.ucr.prossimo - S.mese > 2) S.estero.ucr.prossimo = 9999;
   mediato(S, id, a);
-  if ((inizio || ripresa || a == "accordo") && S.mese - (S.usati.guerraScelta ?? -99) > 2 && !S.coda.some((x) => x.t == "guerra")) { S.usati.guerraScelta = S.mese; S.coda.push({ t: "guerra", id, tipo: inizio ? "inizio" : ripresa ? "ripresa" : "fine" }); }
+  if ((inizio || ripresa || a == "accordo") && S.mese - (S.usati.guerraScelta ?? -99) > 11 && !S.coda.some((x) => x.t == "guerra")) { S.usati.guerraScelta = S.mese; S.coda.push({ t: "guerra", id, tipo: inizio ? "inizio" : ripresa ? "ripresa" : "fine" }); }
 }
 /** Chi si è offerto di mediare ci ha messo la faccia: raccoglie se le armi tacciono, paga se non succede niente. */
 function mediato(S: Stato, id: string, a: Fase) {
@@ -136,14 +135,18 @@ export function muoviGuerre(S: Stato) {
     if (S.mese - g.dal < (g.fase == "crisi" || (G.breve ?? 1) > 2 ? 2 : g.fase == "accordo" ? 18 : 3) || S.mese - (S.usati.guerra ?? -99) < 2) continue;
     const s = strade(S, id), p = s.reduce((t, x) => t + x[0], 0); if (caso(S) >= p) continue; const a = pescaPesata(S, s); if (a) { svolta(S, id, a); if (a != "stallo" && a != "crisi" && a != "calma") S.usati.guerra = S.mese; }
   }
-  /* il punto sulle guerre: ognuna torna sul giornale almeno una volta ogni tre mesi, un terzo alla volta */
-  const l = IDG.filter((k) => seguita(T[k]!)).sort((a, b) => T[a]!.ultima - T[b]!.ultima), tocca = l.filter((k) => S.mese - T[k]!.ultima >= 3), insieme = l.filter((k) => S.mese - T[k]!.ultima >= 2).slice(0, Math.max(Math.round(l.length / 3), tocca.length));
-  for (const id of insieme) {
-    const g = T[id]!, armi = SI_SPARA.includes(g.fase) || g.fase == "crisi", nota = testoFase(S, id, g.fase, true), chiave = `gt:${id}${g.fase}:${S.usati["gt:" + id + g.fase]}`, fresco = S.usati[chiave] === undefined || S.mese - S.usati[chiave]! > 14; if (fresco) S.usati[chiave] = S.mese;
-    g.ultima = S.mese; const dopo = evoluzione(S, id), mossa = gesto(S, id), r = rotta(S, id); g.era = g.linea; g.perche = motivo(S, id, armi); g.testo = [fresco ? nota : "", dopo, mossa].filter(Boolean).join(" ");
-    const tempo = id == "gaza" ? "" : `${g.fase == "tregua" ? "Le armi tacciono da" : g.fase == "trattativa" ? "Si tratta da" : g.fase == "crisi" ? "La crisi è aperta da" : "Si combatte da"} ${da(S, SI_SPARA.includes(g.fase) ? daQuando(g) : g.dal)}.`;
-    fatto(S, "guerra_punto", 3, { id, titolo: pagina(S, "p" + (id == "gaza" && g.fase == "stallo" ? "crisi" : g.fase), PUNTO[id == "gaza" && g.fase == "stallo" ? "crisi" : g.fase]!).replace("{nome}", GUERRE[id]!.nome), testo: [g.testo, tempo, r + effetto(S, id, g.fase)].map((x) => x.trim()).filter(Boolean).join(" "), perche: g.perche, nodo: GUERRE[id]!.nodo });
+  /* il punto sulle guerre: un solo articolo ogni tre mesi, con tutte. Quello che è successo a ognuna resta nella sua pagina */
+  if (S.mese - (S.usati.guerreInsieme ?? S.mese - 3 + (((S.mese % 3) + 3) % 3)) < 3) return; S.usati.guerreInsieme = S.mese; const aperte = IDG.filter((k) => seguita(T[k]!)); if (!aperte.length) return;
+  for (const id of aperte) {
+    const g = T[id]!, armi = SI_SPARA.includes(g.fase) || g.fase == "crisi", testo = testoFase(S, id, g.fase, true), chiave = `gt:${id}${g.fase}:${S.usati["gt:" + id + g.fase]}`, fresco = S.usati[chiave] === undefined || S.mese - S.usati[chiave]! > 14; if (fresco) S.usati[chiave] = S.mese;
+    g.ultima = S.mese; const dopo = evoluzione(S, id), mossa = gesto(S, id), r = rotta(S, id); g.perche = motivo(S, id, armi);
+    const tempo = id == "gaza" ? "" : `${g.fase == "tregua" ? "Le armi tacciono da" : g.fase == "trattativa" ? "Si tratta da" : g.fase == "crisi" ? "La crisi è aperta da" : "Si combatte da"} ${da(S, SI_SPARA.includes(g.fase) ? daQuando(g) : g.dal)}.`; g.testo = [fresco ? testo : "", dopo, mossa, tempo, r].filter(Boolean).join(" ");
   }
+  /* si racconta quella che si è mossa di più, le altre in una riga */
+  const mosso = (k: string) => { const g = T[k]!; return (S.mese - g.dal < 3 ? 60 : 0) + Math.abs((g.linea ?? 0) - (g.era ?? g.linea ?? 0)) + (S.mese - (S.usati["gp:" + k] ?? -20)) * 2 + ({ ucraina: 12, gaza: 12 }[k] ?? 0); }, primo = [...aperte].sort((a, b) => mosso(b) - mosso(a))[0]!, g = T[primo]!; S.usati["gp:" + primo] = S.mese;
+  const altre = (f: Fase[], d: string) => { const l = aperte.filter((k) => k != primo && f.includes(T[k]!.fase)).map(G); return l.length ? `${d} ${l.join(", ").replace(/, ([^,]*)$/, " e $1")}.` : ""; };
+  const testo = [`${GUERRE[primo]!.nome}. ${evoluzione(S, primo)} ${rotta(S, primo)}`.trim(), altre(["guerra", "stallo"], "Si combatte ancora:"), altre(["tregua"], "Tregua:"), altre(["trattativa"], "Si tratta:"), altre(["crisi"], "Tensione alta:")].filter(Boolean).join(" ") + effetto(S, primo, g.fase); for (const k of aperte) T[k]!.era = T[k]!.linea;
+  fatto(S, "guerra_punto", 3, { id: primo, titolo: ["Le guerre nel mondo, tre mesi dopo", "Dove si combatte e dove si tratta", "La mappa delle guerre"][Math.floor((S.mese + 9) / 3) % 3]!, testo, nodo: GUERRE[primo]!.nodo });
 }
 
 /** Una partita già cominciata: si ricostruisce che cosa è successo nel mondo dal maggio 2027 a oggi, senza toccare i numeri del Paese. */
@@ -182,7 +185,7 @@ export function scegliGuerra(S: Stato, m: { id: string; tipo: "inizio" | "ripres
   const x = mosse(S, m).find((y) => y.id == id)!, g = S.guerre![m.id]!, gov = S.ruolo == "governo", loro = comeLaPrendono(S, x); g.scelta = S.mese; g.italia = id == "aiuta" || id == "media" || id == "fuori" ? id : undefined;
   applica(S, { ...effettoMossa(x, gov), assi: x.assi }, GUERRE[m.id]!.nome);
   for (const { p, v } of loro) p.fiducia = tra(p.fiducia + tra(v, -3, 3) * 1.4, 2, 98);
-  fatto(S, "guerra_italia", gov ? 6 : 4, { luogo: GUERRE[m.id]!.nome, leader: gov ? S.governo.premier : S.partiti[S.io.partito]!.leader, scelta: x.nome[0]!.toLowerCase() + x.nome.slice(1), nodo: GUERRE[m.id]!.nodo }); nota(S, `${GUERRE[m.id]!.nome}: ${x.nome[0]!.toLowerCase() + x.nome.slice(1)}.`);
+  if (gov) fatto(S, "guerra_italia", 5, { luogo: GUERRE[m.id]!.nome, leader: S.governo.premier, scelta: x.nome[0]!.toLowerCase() + x.nome.slice(1), nodo: GUERRE[m.id]!.nodo }); nota(S, `${GUERRE[m.id]!.nome}: ${x.nome[0]!.toLowerCase() + x.nome.slice(1)}.`);
   const no = loro.filter((y) => y.v < 0).map((y) => y.p.nome), si = loro.filter((y) => y.v > 0).map((y) => y.p.nome), n = (l: string[]) => l.join(", ").replace(/, ([^,]*)$/, " e $1");
   return [no.length ? `Tra i tuoi alleati non ${no.length > 1 ? "sono" : "è"} d’accordo ${n(no)}.` : "", si.length ? `D’accordo ${n(si)}.` : "", { aiuta: "La posizione dell’Italia ora è chiara.", media: gov ? "Gli inviti partono da Palazzo Chigi: adesso devono rispondere gli altri." : "La proposta è sui giornali: il governo deve rispondere.", fuori: "L’Italia resta a guardare.", ricostruisci: "Le prime imprese partono in primavera.", osserva: "Il Parlamento discuterà la missione.", niente: "La notizia scivola a pagina dodici." }[id]].filter(Boolean).join(" ");
 }
