@@ -47,12 +47,12 @@ export function muoviMovimento(S: Stato) {
 /** Le scissioni: chi è diviso perde l'ala che non si riconosce più. Se una casa vicina c'è già, va lì; altrimenti ne fonda una. */
 function divide(S: Stato, q: Record<string, number>, l: Partito[]) {
   for (const p of l) {
-    if (p.unita > 56 || q[p.id]! < 3.2 || S.mese - p.nato < 24 || quanto(S, "divisa:" + p.id) < 34 || caso(S) > (59 - p.unita) * 0.0034 * radicale(p) * Math.exp(1.5 * spinta(S, "scissione"))) continue;
+    if (p.unita > 56 || q[p.id]! < 3.2 || S.mese - p.nato < 24 || quanto(S, "divisa:" + p.id) < 34 || quanto(S, "divisione") < (S.usati.divisione === undefined ? 0 : 14) || (p.pos.s > 3 && quanto(S, "divisione:destra") < 30) || (p.pos.e < -3 && quanto(S, "divisione:sinistra") < 30) || caso(S) > (59 - p.unita) * 0.0034 * radicale(p) * Math.exp(1.5 * spinta(S, "scissione"))) continue;
     rompe(S, p); return;
   }
 }
 function rompe(S: Stato, p: Partito): string {
-  const perche = motivoTensione(S, p), ala = p.idea.ala, casa = casaVicina(S, p, spostata(p.pos, ala[2]), 3.4), tanti = Object.keys(S.partiti).length > 17; S.usati["divisa:" + p.id] = S.mese;
+  const perche = motivoTensione(S, p), ala = p.idea.ala, casa = casaVicina(S, p, spostata(p.pos, ala[2]), 3.4), tanti = Object.keys(S.partiti).length > 17; S.usati["divisa:" + p.id] = S.mese; S.usati.divisione = S.mese; if (p.pos.s > 3) S.usati["divisione:destra"] = S.mese; if (p.pos.e < -3) S.usati["divisione:sinistra"] = S.mese;
   if (casa && (tanti || caso(S) < 0.35)) {
     const quota = tra(ala[1] * 0.45, 0.06, 0.2), n = sposta(S, p, casa, quota); p.unita = tra(p.unita + 18, 20, 90); fatto(S, "ala_passa", 8, { p: p.nome, ala: ala[0], casa: casa.nome, leader: casa.leader, n, perche }); nota(S, `Un pezzo di ${p.nome} passa con ${casa.nome}: ${perche}.`); return casa.nome;
   }
@@ -111,6 +111,8 @@ export function fonde(S: Stato, a: Partito, b: Partito, resa = 0.8) {
 }
 function fondono(S: Stato, q: Record<string, number>, l: Partito[]) {
   if (S.mese >= S.scadenza) return; const fu = spinta(S, "fusione"), piccolo = 3.6 + Math.max(0, spinta(S, "soglia")) * 1.8 + Math.max(0, fu) * 3.4, urge = Math.exp(1.2 * fu) * (quanto(S, "voto") < 16 ? 3 : 1) * (S.scadenza - S.mese < 14 ? 2 : 1);
+  /* due partiti che dicono le stesse cose finiscono per diventare uno: gli elettori non li distinguono più */
+  for (const b of l) { if (q[b.id]! > 9 || S.mese - b.nato < 12 || b.leader == S.governo.premier || inLista(S, b.id)) continue; const a = l.find((x) => x != b && q[x.id]! >= q[b.id]! && distanza(x.pos, b.pos) < 0.9 && !x.idea.maiCon.includes(b.id) && !b.idea.maiCon.includes(x.id)); if (!a || caso(S) > 0.07) continue; fatto(S, "fusione", 8, { a: a.nome, b: b.nome, leader: a.leader, altro: b.leader }); nota(S, `${b.nome} confluisce in ${a.nome}.`); fonde(S, a, b); return; }
   for (const b of l) { if (q[b.id]! > piccolo || S.mese - b.nato < 10 || b.leader == S.governo.premier || inLista(S, b.id)) continue; const a = l.filter((x) => x != b && q[x.id]! > q[b.id]! && distanza(x.pos, b.pos) < 3 + Math.max(0, fu) && !x.idea.maiCon.includes(b.id) && !b.idea.maiCon.includes(x.id) && S.governo.partiti.includes(x.id) == S.governo.partiti.includes(b.id)).sort((x, y) => distanza(x.pos, b.pos) - distanza(y.pos, b.pos))[0];
     if (!a || caso(S) > (3.4 + Math.max(0, fu) - distanza(a.pos, b.pos)) * 0.0011 * urge * (q[b.id]! < 1.5 ? 1.6 : 1)) continue; fatto(S, "fusione", 8, { a: a.nome, b: b.nome, leader: a.leader, altro: b.leader }); nota(S, `${b.nome} confluisce in ${a.nome}.`); fonde(S, a, b); return; }
 }

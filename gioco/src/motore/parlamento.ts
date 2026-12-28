@@ -7,6 +7,7 @@ import { libero, margine } from "./margine";
 import { affanno } from "./fatica";
 import { clima } from "./ordine";
 import { compattezza } from "./coalizione";
+import { maturata } from "./segno";
 import { crepa } from "./contro";
 import { GRUPPI, POTERI } from "../contenuti/paese";
 import { VERSI } from "../contenuti/idee";
@@ -75,6 +76,7 @@ export function favore(S: Stato, p: Partito, it: Iter, mn = mancanti(S, it), ct 
   for (const x of mn) if (x.chiave.startsWith("potere:")) { const k = x.chiave.slice(7) as Potere, P = POTERI[k], vic = Object.keys(P.pos).length ? tra(0.95 + vicinanza(p.pos, P.pos) * 0.28, 0.45, 1.7) : 1; m.push({ testo: P.nome + " contro la legge", v: -vic * nervi }); } else if (x.chiave.startsWith("legge:")) m.push({ testo: "Prima serviva un’altra legge", v: -nervi });
   N("paese", "Il Paese non è convinto", 1.1); N("clima", "Il Paese non è pronto", 1.4); N("urgenza", "Non vede l’urgenza", 1);
   const fragile = (ct.rincaro - 1) * 2.4; if (fragile > 0.1) m.push({ testo: "Gli uffici non sono pronti", v: -fragile * nervi });
+  const gia = !it.abroga && !suo && !mai ? maturata(S, L.id) : 0; if (gia > 0.1) m.push({ testo: "Se ne discute da anni", v: gia });
   if (L.svolta && !it.abroga) { const paura = L.svolta * tra(1 - (clima(S) - 48) / 36, 0.12, 1) * (popolo < 1 ? 0.6 : 1) * (suo ? 0.7 : p.nato > -99 && p.antisistema ? 0.5 : dentro ? 1.25 : 1.6); m.push({ testo: "Teme per le garanzie democratiche", v: -paura });
     /* ogni rottura rende più facile la successiva, ma solo in un Paese spaventato e tra chi sta già da quella parte */
     const fatte = S.vigore.filter((v) => v.autore == it.autore && LEGGI[v.legge]!.svolta && v.attuata > 0.5).length, vicino = popolo < 1 || (S.partiti[autore]!.pos.s > 4 && p.pos.s > 2);

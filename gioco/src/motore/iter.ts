@@ -58,7 +58,7 @@ export function ritira(S: Stato, it: Iter) { S.iter = S.iter.filter((x) => x != 
 function subito(S: Stato, it: Iter, man: string[]) {
   const L = LEGGI[it.legge]!, f = it.forza == "radicale" ? 1.3 : it.forza == "prudente" ? 0.65 : 1, r = it.resto * f, mio = it.autore == "io";
   for (const k in L.subito) spingi(S, k as Nodo, L.subito[k as keyof typeof L.subito]! * r);
-  for (const k in L.poteri) { const v = L.poteri[k as Potere]! * r; S.poteri[k as Potere] = tra(S.poteri[k as Potere] + v * 0.7, 3, 97); spingi(S, k as Nodo, v * 0.7); }
+  for (const k in L.poteri) { const v = L.poteri[k as Potere]! * r; S.poteri[k as Potere] = tra(S.poteri[k as Potere] + v * 0.7, 3, 97); spingi(S, k as Nodo, v * (L.taglia == 3 ? 0.4 : 0.7)); }
   if (mio || S.governo.partiti.length) for (const p of Object.values(S.partiti)) if (p.idea.vuole.includes(L.id) && S.governo.partiti.includes(p.id)) p.fiducia = tra(p.fiducia + 5, 0, 98); else if (p.idea.mai.includes(L.id) && S.governo.partiti.includes(p.id) && p.id != S.io.partito) p.fiducia = tra(p.fiducia - 9, 0, 98);
   for (const m of man) {
     if (m == "soldi") { S.conti.spread += 14; spingi(S, "bruxelles", -4); }

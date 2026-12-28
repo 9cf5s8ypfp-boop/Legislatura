@@ -5,6 +5,7 @@ import { giu, s, su, v } from "./formule-vicende";
 import { STORIE } from "./storie";
 import { ALTRE } from "./vicende2";
 import { MONDO_E_REGOLE } from "./vicende3";
+import { RIFORME } from "./vicende-riforme";
 import { bilancia } from "./bilancia";
 import { CAMPAGNA } from "./vicende-campagna";
 
@@ -301,5 +302,5 @@ export const VICENDE: Vicenda[] = [...bilancia([
     s("Chiedi la Coesione", "I fondi per le aree povere passano da un italiano. Il Nord Europa controllerà ogni euro.", { voci: { sud: 3 }, poteri: { regioni: 5, bruxelles: 2 }, gruppi: { pre: 2 }, rapporti: -4 }),
     s("Manda una figura di rottura", "I tuoi applaudono. A Bruxelles le porte si chiudono piano, una per una.", { poteri: { bruxelles: -12 }, correnti: { identita: 3 }, spread: 7, assi: { u: -7 } }),
   ], { seguito: true, ogni: 50 }),
-  ...STORIE, ...ALTRE, ...MONDO_E_REGOLE,
+  ...STORIE, ...ALTRE, ...MONDO_E_REGOLE, ...RIFORME,
 ]), ...CAMPAGNA];

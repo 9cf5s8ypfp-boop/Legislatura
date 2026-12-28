@@ -87,12 +87,14 @@ function speciale(S: Stato, k: string, ok: boolean, i: number, esito: string) {
   if (vicino && k == "trattieni") vicino.fiducia = tra(vicino.fiducia + 18, 0, 98);
   if (vicino && k == "perdi") { vicino.fiducia = 15; vicino.polo = null; fatto(S, "addio_polo", 6, { p: vicino.nome, altro: "il governo" }); }
 }
+/** Una vicenda che nasce da una riforma aspetta che la riforma sia arrivata nella vita delle persone. */
+const nata = (S: Stato, v: Vicenda) => S.vigore.some((x) => v.legge!.includes(x.legge) && x.attuata > 0.5 && S.mese - x.dal >= (v.eta ?? 12));
 /** Più un nodo è teso, più facilmente produce una vicenda. */
 export function pescaVicenda(S: Stato): string | undefined {
   const a = S.arrivi.find((x) => x.mese <= S.mese); if (a) { S.arrivi = S.arrivi.filter((x) => x != a); const V = VICENDE.find((v) => v.id == a.id); if (!V || ((V.ruolo ?? "governo") == S.ruolo && !socioMinore(S)) || V.ruolo == "tutti") return a.id; }
   /* un alleato di governo non è all'opposizione: le storie scritte per chi sta fuori non lo riguardano */
-  const ruolo = socioMinore(S) ? "tutti" : S.ruolo, l = VICENDE.filter((v) => !v.seguito && (v.ruolo ?? "governo") == ruolo && (v.dal ?? 0) <= S.mese && (S.viste[v.id] === undefined || (v.ogni && S.mese - S.viste[v.id]! >= v.ogni)) && (v.se ?? []).every((c) => vera(S, c)))
-    .map((v) => { const t = scarto(S, v.nodo) * (NODI[v.nodo].bene == 1 ? -1 : 1); return [v.peso * Math.exp(tra(t, -12, 24) / 11) * (S.viste[v.id] === undefined ? 1.6 : 1), v.id] as const; });
+  const ruolo = socioMinore(S) ? "tutti" : S.ruolo, l = VICENDE.filter((v) => !v.seguito && ((v.ruolo ?? "governo") == ruolo || (v.legge && v.ruolo == "tutti")) && (v.dal ?? 0) <= S.mese && (!v.legge || nata(S, v)) && (S.viste[v.id] === undefined || (v.ogni && S.mese - S.viste[v.id]! >= v.ogni)) && (v.se ?? []).every((c) => vera(S, c)))
+    .map((v) => { const t = scarto(S, v.nodo) * (NODI[v.nodo].bene == 1 ? -1 : 1); return [v.peso * (v.legge ? 5 : 1) * Math.exp(tra(t, -12, 24) / 11) * (S.viste[v.id] === undefined ? 1.6 : 1), v.id] as const; });
   return pescaPesata(S, l);
 }
 /** Gli effetti di una scelta in parole, divisi tra ciò che si guadagna e ciò che si paga. */

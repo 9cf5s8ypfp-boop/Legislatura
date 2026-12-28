@@ -4,10 +4,12 @@ import { AREE, CORRENTI, TENSIONI, VOCI } from "../contenuti/paese";
 import { VICENDE } from "../contenuti/vicende";
 import { pesca, somma } from "./caso";
 import { intenzioni } from "./elezioni";
-import { catena } from "./notizie";
+import { cause, scarto } from "./rete";
 import { consenso } from "./parlamento";
 import { nomeRegime } from "./ordine";
 import type { Capitolo, Corrente, Nodo, Ritratto, Stato, Tensione, Voce } from "./tipi";
+
+const NOMI_LEGGI = new Set(Object.values(LEGGI).map((l) => l.nome));
 
 const MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"], quando = (m: number) => `${MESI[((m % 12) + 12) % 12]} ${2028 + Math.floor(m / 12)}`;
 export function romano(n: number): string { let o = ""; for (const [v, r] of [[100, "C"], [90, "XC"], [50, "L"], [40, "XL"], [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]] as [number, string][]) while (n >= v) { o += r; n -= v; } return o; }
@@ -42,7 +44,7 @@ export function racconta(S: Stato): Capitolo {
   /* 5. le storie che la gente ricorda */
   aggiungi("Quello che la gente ricorda", ...storie.slice(-3).map(({ V, x }) => pesca(S, [`${quando(x.mese)[0]!.toUpperCase() + quando(x.mese).slice(1)}: «${V!.storia}». La scelta fu «${minus(x.nome)}».`, `Di «${V!.storia}» si parla ancora. ${Nel(x.mese)} la risposta fu «${minus(x.nome)}».`])));
   /* 6. il Paese */
-  const dietro = (k: Voce) => { const c = catena(S, k as Nodo, 1)[0]; return c ? ` Dietro c’era soprattutto ${c.nodo ? minus(c.nome) : `«${c.nome}»`}.` : ""; };
+  const dietro = (k: Voce) => { const giu = scarto(S, k as Nodo) < 0, c = cause(S, k as Nodo).filter((x) => x.nome != "Fatti recenti" && Math.abs(x.v) > 0.5).find((x) => x.v < 0 == giu); return c ? ` Tra le cause, quella che pesò di più: ${NOMI_LEGGI.has(c.nome) ? `«${c.nome}»` : /^(Medio|Libia|Cina)/.test(c.nome) ? c.nome : minus(c.nome.replace(/^Spesa: /, "spesa per "))}.` : ""; };
   aggiungi("Come cambiò il Paese", su.length > 0 && `${su.length > 1 ? "Migliorarono" : "Migliorò"} ${elenco(su.map((x) => minus(VOCI[x.k].nome)))}.` + dietro(su[0]!.k), giu.length > 0 && `${giu.length > 1 ? "Peggiorarono" : "Peggiorò"} ${elenco(giu.map((x) => minus(VOCI[x.k].nome)))}.` + dietro(giu[0]!.k), !su.length && !giu.length && "Nella vita di tutti i giorni cambiò poco. Molti, in seguito, lo considerarono un merito.", Math.abs(corr.d) > 5 && `Nel frattempo ${corr.d > 0 ? "cresceva" : "si spegneva"} qualcosa di meno visibile: ${minus(CORRENTI[corr.k].nome)}.`,
     `Il debito ${Math.abs(dDeb) < 1.5 ? "restò quasi fermo" : dDeb > 0 ? `salì di ${n1(dDeb)} punti` : `scese di ${n1(-dDeb)} punti`} e lo spread ${Math.abs(dSp) < 15 ? "non si mosse molto" : dSp > 0 ? `peggiorò fino a ${Math.round(S.conti.spread)}` : `migliorò fino a ${Math.round(S.conti.spread)}`}.`);
   /* 7. i partiti */

@@ -38,7 +38,9 @@ export const ricorda = (S: Stato, g: Gruppo, v: number, perche: string) => { S.m
 export const ricordaTutti = (S: Stato, v: number, perche: string) => { const gia = v < 0 ? S.memorie.filter((m) => m.g == 'pen' && m.perche == perche).length : 0; for (const g in GRUPPI) ricorda(S, g as Gruppo, v / (1 + gia * 0.7), perche); };
 export const anno = (S: Stato) => 2028 + Math.floor(S.mese / 12);
 const ROMANI = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV"];
-export const cognome = (n: string) => { const p = n.split(" "); return p.length > 2 && /^(De|Di|Del|Della|Lo|La|D’)/.test(p[1]!) ? p.slice(1).join(" ") : p.slice(1).join(" ") || n; };
+/* secondi nomi di battesimo: «Ernesto Maria Ruffini» di cognome fa Ruffini */
+export const DUE_NOMI = /^(Maria|Paolo|Carlo|Luigi|Antonio|Elena|Grazia|Vittoria|Beatrice|Pia|Pio|Francesco|Emanuele|Enrico|Luca|Battista|Franco|Piero|Marco|Rosa|Anna|Andrea|Giulia|Chiara|Laura|Michela|Teresa)$/;
+export const cognome = (n: string) => { const p = n.split(" "); if (p.length > 2 && DUE_NOMI.test(p[1]!)) return p.slice(2).join(" "); return p.length > 2 && /^(De|Di|Del|Della|Lo|La|D’)/.test(p[1]!) ? p.slice(1).join(" ") : p.slice(1).join(" ") || n; };
 const GIA: Record<string, number> = { "Giuseppe Conte": 2, "Giorgia Meloni": 1, "Matteo Renzi": 1 };
 export function nomeGoverno(S: Stato, premier: string) {
   const n = (GIA[premier] ?? 0) + S.governi.filter((g) => g.nome.startsWith(cognome(premier) + " ")).length + 1;
@@ -339,6 +341,7 @@ export function muoviPartiti(S: Stato) {
   if (vivi.length < 17) for (const c of CULLE) {
     const v = valore(S, c.nodo), forza = scarto(S, c.nodo); if (forza < 4 || S.usati["culla:" + c.nodo] && S.mese - S.usati["culla:" + c.nodo]! < 48) continue;
     const spazio = Math.min(...vivi.map((p) => distanza(p.pos, c.pos) + (S.governo.partiti.includes(p.id) ? 1.5 : 0)));
+    if (spazio < 1.6) continue; /* c'è già chi dice le stesse cose */
     if (caso(S) < (forza - 3) * 0.003 * (v > 65 ? 1.6 : 1) * tra(spazio / 2.5, 0.4, 2) * Math.exp(0.6 * spinta(S, "scissione"))) { nasceDa(S, c); break; }
   }
   /* di rado qualcuno rimette in piedi un partito della storia d'Italia */

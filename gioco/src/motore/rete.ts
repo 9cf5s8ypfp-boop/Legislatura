@@ -52,7 +52,7 @@ const scartoAllora = (S: Stato, k: Nodo, r: number) => (r && S.tracce.length >= 
 const PER_ARRIVO: Partial<Record<Nodo, Legame[]>> = {}, PER_PARTENZA: Partial<Record<Nodo, Legame[]>> = {};
 for (const l of [...LEGAMI, ...DORMIENTI]) { (PER_ARRIVO[l.a] ??= []).push(l); (PER_PARTENZA[l.da] ??= []).push(l); }
 const NOTI = new Map([...LEGAMI, ...DORMIENTI].map((l) => [l, chiave(l)])), DORME = new Set(DORMIENTI.map(chiave)), DORMONO = new Set([...LEGAMI, ...DORMIENTI].filter((l) => DORME.has(chiave(l))));
-export const vivo = (S: Stato, l: Legame) => { const k = NOTI.get(l)!; return DORMONO.has(l) && !S.accesi.includes(k) ? 0 : (S.vivi[k] ?? 1); };
+export const vivo = (S: Stato, l: Legame) => { const k = NOTI.get(l)!; return DORMONO.has(l) && !S.accesi.includes(k) ? 0 : (S.vivi[k] ?? 1) * (S.forze?.[l.da as Potere] ?? 1); };
 export const legamiVerso = (S: Stato, k: Nodo) => (PER_ARRIVO[k] ?? []).filter((l) => vivo(S, l) > 0);
 export const legamiDa = (S: Stato, k: Nodo) => (PER_PARTENZA[k] ?? []).filter((l) => vivo(S, l) > 0);
 export const tuttiLegami = (S: Stato) => [...LEGAMI, ...DORMIENTI].filter((l) => vivo(S, l) > 0);
@@ -69,6 +69,12 @@ export function cause(S: Stato, k: Nodo): Causa[] {
     const s = Math.abs(t) > 1 ? (22 * Math.tanh(Math.abs(t) / 22)) / Math.abs(t) : 1; c.forEach((x) => l.push({ ...x, v: x.v * s }));
   }
   if (k in POTERI) { const v = ideeEpoteri(S, k as Potere); if (Math.abs(v) > 0.3) l.push({ nome: "Idee del governo", v, perche: v > 0 ? "la pensate in modo simile" : "la pensate in modo opposto" }); }
+  /* una grande riforma resta: chi ci ha perso non lo dimentica finché governa chi la difende */
+  if (k in POTERI) {
+    const capo = S.partiti[S.governo.partiti[0] ?? ""], c: Causa[] = []; let t = 0;
+    for (const v of S.vigore) { const L = LEGGI[v.legge]!, e = L.taglia == 3 && v.dal >= -8 && capo ? L.poteri?.[k as Potere] : undefined; if (!e || (capo!.idea.mai.includes(L.id) && v.gov != S.governo.nome)) continue; const x = e * peso(v) * 0.4 * Math.max(0.45, 1 - (S.mese - v.dal) / 140); t += x; c.push({ nome: L.nome, v: x, perche: x > 0 ? "la riforma gli ha dato spazio" : "la riforma gli ha tolto spazio" }); }
+    const s = Math.abs(t) > 1 ? (12 * Math.tanh(Math.abs(t) / 12)) / Math.abs(t) : 1; c.forEach((x) => l.push({ ...x, v: x.v * s }));
+  }
   /* chi perde sempre smette di fidarsi delle regole: più a lungo governa la stessa parte, più il Paese si divide */
   const anni = (S.mese - S.potere) / 12 - 4, lungo = anni > 0 && !S.governo.tecnico ? ({ polar: 1.7, rabbia: 1, conflitto: 1 } as Partial<Record<Nodo, number>>)[k] : 0;
   if (lungo) l.push({ nome: "Sempre gli stessi al governo", v: Math.min(9 * lungo, anni * lungo), perche: "chi perde da anni non si sente più rappresentato" });
@@ -97,6 +103,8 @@ function causePaese(S: Stato, k: Voce): Causa[] {
   const a = S.mese / 12, T: Partial<Record<Voce, [string, number, string]>> = {
     nascite: ["Invecchiamento", Math.min(9, a * 0.45), "ci sono meno persone in età di avere figli"], digitale: ["Corsa tecnologica", Math.min(12, a * 0.8), "chi resta fermo dipende dagli altri"],
     territorio: ["Clima che cambia", Math.min(12, a * 0.7), "eventi estremi più frequenti"], casa: ["Case che mancano", Math.min(8, a * 0.6), "si costruisce meno di quanto serve nelle città"] };
+  /* anni di economia ferma o in crescita arrivano nelle buste paga, nelle scelte dei giovani, nella fiducia */
+  const eco = ({ salari: 6.5, giovani: 5.5, fiducia: 3, industria: 3 } as Partial<Record<Voce, number>>)[k], m = eco ? tra(((S.conti.media ?? S.conti.crescita) - 0.7) * eco, -9, 6) : 0; if (Math.abs(m) > 0.3) l.push({ nome: m > 0 ? "Anni di crescita" : "Anni di economia ferma", v: m, perche: m > 0 ? "c’è più da dividere" : "c’è meno da dividere" });
   const t = T[k]; if (t && t[1] > 0.1) l.push({ nome: t[0], v: -t[1], perche: t[2] });
   return l;
 }

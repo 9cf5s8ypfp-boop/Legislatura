@@ -15,7 +15,7 @@ export { SISTEMI } from "../contenuti/sistemi";
 export const affinita = (p: Posizione, g: Posizione) => -((p.e - g.e) ** 2 + (p.u - g.u) ** 2 * 0.7 + (p.s - g.s) ** 2 * 0.9 + (p.a - g.a) ** 2 * 0.5 + (p.d - g.d) ** 2 * 0.4) / 170;
 /** Voti di ogni partito in un gruppo, prima di normalizzare. */
 interface Campo { alt: number; van: number; /** voglia di cambiare: dopo il primo anno chi sta fuori si organizza, dopo un mandato intero diventa più attraente */ nuovo: number; estremi: Set<string>; onda: Record<string, number>; utile?: Record<string, number>; mista: boolean }
-const campo = (S: Stato): Campo => ({ alt: pesoAlternativa(S), van: vantaggio(S), nuovo: S.governo.tecnico ? 0 : tra((S.mese - S.potere - 14) * 0.0018, 0, 0.058) + tra((S.mese - S.potere - 62) * 0.0018, 0, 0.17), estremi: new Set(Object.values(S.partiti).filter((p) => p.antisistema && p.polo && p.id != p.polo).map((p) => p.polo!)), onda: Object.fromEntries(Object.values(S.partiti).map((p) => [p.id, onda_(S, p)])), utile: votoUtile(S), mista: listaMista(S) });
+const campo = (S: Stato): Campo => ({ alt: pesoAlternativa(S), van: vantaggio(S), nuovo: S.governo.tecnico ? 0 : tra((S.mese - S.potere - 14) * 0.0018, 0, 0.034) + tra((S.mese - S.potere - 62) * 0.0018, 0, 0.17), estremi: new Set(Object.values(S.partiti).filter((p) => p.antisistema && p.polo && p.id != p.polo).map((p) => p.polo!)), onda: Object.fromEntries(Object.values(S.partiti).map((p) => [p.id, onda_(S, p)])), utile: votoUtile(S), mista: listaMista(S) });
 function pesoIn(S: Stato, p: Partito, g: Gruppo, C: Campo): number {
   const g0 = S.giudizio[g] - 45, j = g0 < 0 ? -6.5 * Math.tanh(-g0 / 6.5) : g0, dentro = S.governo.partiti.includes(p.id);
   let e = 0;

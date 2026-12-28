@@ -140,6 +140,9 @@ export interface Vicenda {
   /** Per chi: di solito chi governa. */
   ruolo?: "governo" | "opposizione" | "tutti" | "campagna";
   dal?: number;
+  /** Nasce da una di queste leggi, in vigore da almeno `eta` mesi. */
+  legge?: string[];
+  eta?: number;
   /** Storie a puntate: titolo della storia, numero e puntata d'origine. */
   storia?: string;
   puntata?: number;
@@ -252,6 +255,8 @@ export interface Voto {
 }
 export interface InVigore {
   legge: string;
+  /** Com'era il Paese quando è arrivata, per le grandi riforme. */
+  prima?: Partial<Record<Voce, number>>;
   /** Il governo in carica quando è entrata in vigore. */
   gov?: string;
   forza: Forza;
@@ -285,6 +290,8 @@ export interface Memoria {
 export interface Conti {
   pil: number;
   crescita: number;
+  /** media della crescita negli ultimi due anni circa */
+  media?: number;
   inflazione: number;
   disoccupazione: number;
   debito: number;
@@ -570,6 +577,8 @@ export interface Stato {
   regimi?: Record<string, RegimeEstero>;
   estero?: Record<string, PaeseVivo>;
   guerre?: Record<string, StatoGuerra>;
+  /** quanto conta ogni potere rispetto all'inizio, dopo le grandi riforme: 1 è come prima */
+  forze?: Partial<Record<Potere, number>>;
   /** la linea scelta su ogni grande questione e il punto a cui è arrivata */
   linee?: Record<IdDossier, { id: string; dal: number }>;
   tappe?: Record<IdDossier, { id: string; dal: number; prima?: string[] }>;

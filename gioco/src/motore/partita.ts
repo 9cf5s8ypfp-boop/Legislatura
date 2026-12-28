@@ -14,7 +14,7 @@ import { metaGruppo } from "./giudizio";
 import { iniziali } from "./mondo";
 import { consenso, distanza } from "./parlamento";
 import { pulisciNome } from "./movimento";
-import { camereSciolte, formaSquadra, media } from "./politica";
+import { camereSciolte, DUE_NOMI, formaSquadra, media } from "./politica";
 import { iniziaFazioni } from "./fazioni";
 import { esteroIniziale } from "./estere";
 import { ideeEpoteri } from "./rete";
@@ -72,6 +72,8 @@ export function avanti(S: Stato, max = 3): number { if (camereSciolte(S)) { vota
 function primaIlVoto(S: Stato) { const i = S.coda.findIndex((m) => m.t == "giornale"), u = S.coda.findLastIndex((m) => ["voto", "spoglio", "urne", "referendum", "regionali", "europee", "elezioni"].includes(m.t)); if (i >= 0 && u > i) { const [g] = S.coda.splice(i, 1); S.coda.splice(u, 0, g!); } }
 /** Le partite già cominciate seguono le idee nuove di una famiglia politica, senza che i voti di oggi cambino per questo. */
 function ritocca(S: Stato) {
+  /* i governi che portavano il secondo nome di chi li guidava */
+  for (const g of [...S.governi, S.governo]) { const w = g.nome.split(" "); if (w.length > 2 && DUE_NOMI.test(w[0]!)) g.nome = w.slice(1).join(" "); }
   const p = S.partiti[TUO], f = FONDABILI.find((x) => x.id == "diritti")!; if (!p || p.idea.corrente != "Femminismo e diritti") return; const q = intenzioni(S)[TUO]!;
   p.pos = { ...f.pos }; p.idea.corrente = f.corrente; p.idea.vuole = [...new Set([...p.idea.vuole, ...f.vuole])]; p.idea.mai = [...new Set([...p.idea.mai, ...f.mai])].filter((x) => !f.vuole.includes(x)); for (let i = 0; i < 12; i++) p.base *= tra(q / intenzioni(S)[TUO]!, 0.3, 3) ** 0.9;
   /* la lista comune della sinistra radicale, chiesta da chi gioca con questo partito */
