@@ -1,10 +1,11 @@
 /* Lo spoglio: il voto è già deciso, qui si ricostruisce come arriva. Nessuna di queste funzioni cambia la partita. */
+import { pezziPatto } from "./intese";
 import { nomeDelPolo } from "./coalizione";
 import { GRUPPI } from "../contenuti/paese";
 import { LEGGI } from "../contenuti/leggi";
 import { REGIONI, type Regione } from "../contenuti/regioni";
 import { campana, somma, tra } from "./caso";
-import { blocchi, quotaCollegi, ripartisci, votiNeiCollegi, votoGruppo, type Blocco, type Vinto } from "./elezioni";
+import { blocchi, quotaCollegi, ripartisci, votiNeiCollegi, votoGruppo, type Blocco, type Vinto , indica } from "./elezioni";
 import { nazionale, PESO, postiPer, regionali, tabella, versante, voteTerritori, type Tabella, type Voti } from "./territori";
 import { INTERNI, TERR } from "../contenuti/territori";
 import { listeInRegione, seggiEuropei, SOGLIA_UE } from "./europee";
@@ -26,7 +27,7 @@ const punti = (v: number) => v.toFixed(1).replace(".", ",") + " punti";
 export const voteRegioni = (S: Stato, q: Voti): Record<string, Voti> => regionali(voteTerritori(S, q));
 const capofila = (S: Stato, b: Blocco, q: Voti) => S.partiti[b.partiti.reduce((x, y) => ((q[x] ?? 0) >= (q[y] ?? 0) ? x : y))]!;
 /** Il nome di uno schieramento, con l'articolo. */
-export const nomeBlocco = (S: Stato, b: Blocco, q: Voti) => (b.partiti.length < 2 ? capofila(S, b, q).nome : b.partiti.includes(S.io.partito) && S.coalizione?.nome ? S.coalizione.nome : nomeDelPolo(S, b.id) ? "il " + nomeDelPolo(S, b.id) : `l’alleanza di ${capofila(S, b, q).leader}`);
+export const nomeBlocco = (S: Stato, b: Blocco, q: Voti) => (b.partiti.length < 2 ? capofila(S, b, q).nome : b.id.startsWith("patto:") ? "il patto tra " + pezziPatto(S, b.id).slice(0, 3).map((k) => nomeDelPolo(S, k) ?? S.partiti[k.replace("solo:", "")]?.nome ?? "un altro schieramento").join(", ").replace(/, ([^,]*)$/, " e $1") : b.partiti.includes(S.io.partito) && S.coalizione?.nome ? S.coalizione.nome : nomeDelPolo(S, b.id) ? "il " + nomeDelPolo(S, b.id) : `l’alleanza di ${capofila(S, b, q).leader}`);
 export const grande = (t: string) => t[0]!.toUpperCase() + t.slice(1);
 export const coloreBlocco = (S: Stato, b: Blocco, q: Voti) => capofila(S, b, q).colore;
 export const seggiDi = (b: Blocco, s: Voti) => somma(b.partiti.map((p) => s[p] ?? 0));
@@ -63,6 +64,7 @@ export function nottata(S: Stato, r: Risultato): Passo[] {
     if (F > 0.62 && r.scorso) { const giu = b.slice(0, 2).flatMap((x) => (x.partiti.length > 1 ? x.partiti : [])).map((p) => ({ p, d: voti[p]! - (r.scorso!.voti[p] ?? 0) })).sort((x, y) => x.d - y.d)[0]; if (giu && giu.d < -1.5) dillo(notizie, "alleato", `${S.partiti[giu.p]!.nome} perde ${punti(-giu.d)} sul voto scorso: gli alleati chiedono già un chiarimento.`); }
     if (t > 0.83) dillo(notizie, "mercati", n >= 201 ? "Aprono i mercati asiatici: calmi, perché una maggioranza si vede." : "Aprono i mercati asiatici: lo spread si muove, perché una maggioranza non si vede.");
     const bilico = REGIONI.filter((x) => regioni[x.id] && regioni[x.id]!.f < 1 && regioni[x.id]!.margine < 2).map((x) => x.nome); if (F > 0.78 && bilico.length) dillo(notizie, "bilico", `Ancora in bilico: ${bilico.slice(0, 4).join(", ")}.`);
+    if (fine && (r.sistema == "doppioturno" || r.sistema == "sindaco") && b[2]) { const due = b.slice(0, 2), n = b.slice(2, 5).filter((x) => x.voti > 2).map((x) => ({ x, y: indica(S, x, due, voti) })).filter((k) => k.y)[0]; if (n) notizie.push(`Tra i due turni ${nomeBlocco(S, n.x, voti)} ha invitato a votare per ${nomeBlocco(S, n.y!, voti)}.`); }
     if (fine) notizie.push(eb[0]!.id == a.id ? `Scrutinio finito. Al primo posto ${nome} con il ${percento(a.voti)}.` : `Scrutinio finito. Gli exit poll avevano sbagliato: al primo posto c’è ${nome} con il ${percento(a.voti)}.`);
     out.push({ ora: orario(15 * 60 + 40 + t * 11.4 * 60), scrutinate: fine ? 100 : Math.min(99.9, F * 100), exit: false, voti, ...inSeggi(conto), regioni, luoghi: fine ? vere : luoghi, notizie: notizie.map(grande) });
   }

@@ -3,7 +3,7 @@ import { campana, somma, tra } from "./caso";
 import type { Conta, Momento, Stato } from "./tipi";
 
 export function contaFiducia(S: Stato, chi: string, no: number): Momento {
-  const passa = no < 200, p = S.partiti[chi]!; return { t: "spoglio", esito: "", conte: [{ titolo: `Mozione di sfiducia di ${p.nome}`, turno: "Appello nominale alla Camera", soglia: 200, voci: [{ nome: "Per far cadere il governo", n: 400 - no, colore: p.colore }, { nome: `Con il governo ${S.governo.nome}`, n: no, colore: S.partiti[S.governo.partiti[0]!]?.colore }], esito: passa ? "La mozione passa: il governo è caduto." : "La mozione è respinta: il governo resta in carica." }] };
+  const passa = no < 200, p = S.partiti[chi]!; return { t: "spoglio", esito: "", conte: [{ titolo: `Mozione di sfiducia di ${p.nome}`, turno: "Appello nominale alla Camera", soglia: 200, voci: [{ nome: "Per far cadere il governo", n: 400 - no, colore: p.colore }, { nome: S.governo.minoranza ? "Contrari e astenuti" : `Con il governo ${S.governo.nome}`, n: no, colore: S.partiti[S.governo.partiti[0]!]?.colore }], esito: passa ? "La mozione passa: il governo è caduto." : "La mozione è respinta: il governo resta in carica." }] };
 }
 /** Per il Quirinale votano 400 deputati, 200 senatori e 58 delegati delle Regioni. Due terzi nei primi tre scrutini, poi basta la metà più uno. */
 export function conteQuirinale(S: Stato, nome: string, modo: "mio" | "largo" | "stallo" | "franchi", esito: string, provato = nome): Momento {

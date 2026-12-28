@@ -23,7 +23,7 @@ export type Valori = Record<Indicatore, number>;
 const mieiPartiti = (S: Stato) => { const io = S.partiti[S.io.partito]!; return io.polo ? Object.values(S.partiti).filter((p) => p.polo == io.polo).map((p) => p.id) : [io.id]; };
 const sommaVoti = (S: Stato, q: Record<string, number>) => mieiPartiti(S).reduce((a, p) => a + (q[p] ?? 0), 0);
 export function valori(S: Stato): Valori {
-  const C = S.conti, q = intenzioni(S), b = blocchi(S, q).find((x) => x.partiti.includes(S.io.partito)); return { pil: C.crescita, lavoro: C.disoccupazione, prezzi: C.inflazione, debito: (C.debito / C.pil) * 100, spread: C.spread, voti: b?.voti ?? sommaVoti(S, q) };
+  const C = S.conti, q = intenzioni(S), b = blocchi(S, q, true).find((x) => x.partiti.includes(S.io.partito)); return { pil: C.crescita, lavoro: C.disoccupazione, prezzi: C.inflazione, debito: (C.debito / C.pil) * 100, spread: C.spread, voti: b?.voti ?? sommaVoti(S, q) };
 }
 /** Com'erano alla fine del mese scorso, dalla storia della partita. */
 export function valoriPrima(S: Stato): Partial<Valori> {

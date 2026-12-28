@@ -46,7 +46,7 @@ export function preparaTornata(S: Stato, mese: number, ids: string[]) {
     const u = S.regioni![id]!, l: Candidato[] = [];
     /* nella coalizione pesa chi ha più voti lì, chi ha già avuto altre Regioni aspetta, e serve un nome del posto */
     const titolo = (x: string) => ((V[id]![x] ?? 0) / (1 + (presi[x] ?? 0) * 1.4)) * (delPosto(S, id, x).length ? 1 : 0.4);
-    for (const b of blocchi(S, V[id]!).filter((b) => b.voti > 5)) {
+    for (const b of blocchi(S, V[id]!, true).filter((b) => b.voti > 5)) {
       if (u.polo == b.id && u.mandati < 2 && S.partiti[u.p] && caso(S) < 0.82) { l.push({ nome: u.nome, p: u.p, polo: b.id, uscente: true }); presi[u.p] = (presi[u.p] ?? 0) + 1; continue; }
       const p = b.partiti.filter((x) => V[id]![x]! > 1.5 || b.partiti.length == 1).reduce((x, y) => (titolo(x) >= titolo(y) ? x : y), b.partiti[0]!); presi[p] = (presi[p] ?? 0) + 1;
       l.push({ nome: nomeNuovo(S, id, p), p, polo: b.id, uscente: false });
@@ -66,7 +66,7 @@ export function cambiaCandidato(S: Stato, id: string, p: string): string {
 }
 /** Le percentuali attese o vere di una Regione. `rumore` 0 dà la previsione. */
 export function votoRegione(S: Stato, id: string, V: Record<string, Record<string, number>>, rumore = 0): Record<string, number> {
-  const T = S.tornata!, C = T.candidati[id]!, b = blocchi(S, V[id]!), g = S.governo.partiti, c = consenso(S), o: Record<string, number> = {}, aut = (AUTONOMISTI[id] ?? 0) * (V[id] ? 1 : 1);
+  const T = S.tornata!, C = T.candidati[id]!, b = blocchi(S, V[id]!, true), g = S.governo.partiti, c = consenso(S), o: Record<string, number> = {}, aut = (AUTONOMISTI[id] ?? 0) * (V[id] ? 1 : 1);
   for (const x of C) {
     if (x.polo == "aut") { o.aut = aut * Math.exp((x.uscente ? 0.08 : 0) + (rumore ? campana(S) * rumore : 0)); continue; }
     const B = b.find((y) => y.id == x.polo); if (!B) continue; const quota = (V[id]![x.p] ?? 0) / Math.max(1, B.voti); let e = tra(Math.log(Math.max(0.05, quota) * 2.2) * 0.035, -0.07, 0.035);

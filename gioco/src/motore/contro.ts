@@ -63,10 +63,16 @@ function muoviCrepe(S: Stato) {
 }
 /** Che cosa succede ai numeri se un partito lascia il governo. */
 export function seEsce(S: Stato, p: Partito) { const resto = sostengono(S).filter((x) => x != p.id); return { camera: seggi(S, resto, "camera"), senato: seggi(S, resto, "senato"), regge: haMaggioranza(S, resto) }; }
+/** Un governo di minoranza vive finché chi non vuole tornare subito al voto si astiene: i più vicini a chi guida, per i primi due anni e mezzo. */
+export function siAstengono(S: Stato): Partito[] {
+  const capo = S.partiti[S.governo.partiti[0]!], io = io_(S); if (!S.governo.minoranza || !capo || S.mese - S.governo.dal > 30) return []; const dentro = sostengono(S), l: Partito[] = []; let n = seggi(S, dentro, "camera");
+  for (const p of Object.values(S.partiti).filter((p) => p != io && p.camera > 0 && !dentro.includes(p.id) && !(p.polo && p.polo == io.polo) && distanza(p.pos, capo.pos) < 9).sort((a, b) => distanza(a.pos, capo.pos) - distanza(b.pos, capo.pos))) { if (n >= 206) break; l.push(p); n += p.camera; }
+  return l;
+}
 /** I voti che oggi avrebbe una mozione di sfiducia, senza il dado. */
 export function votiSfiducia(S: Stato, dado = 0): number {
   const r = S.governo.partiti.map((id, i) => { const p = S.partiti[id]!, c = p.id == S.io.partito ? 0 : crepa(S, id); return Math.round(p.camera * tra((c - (i ? 58 : 72)) * 0.022 + (34 - consenso(S)) * 0.01 + dado * 0.04, 0, 0.95)); });
-  return 400 - seggi(S, sostengono(S), "camera") + somma(r);
+  return 400 - seggi(S, sostengono(S), "camera") - seggi(S, siAstengono(S).map((p) => p.id), "camera") + somma(r);
 }
 /** Il tema che divide di più il governo: una legge che a te piace, che un alleato vorrebbe e il premier no, o il contrario. */
 export function temaCheDivide(S: Stato): { legge: string; p: Partito; vuole: boolean } | undefined {

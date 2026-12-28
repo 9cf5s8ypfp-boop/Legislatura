@@ -8,7 +8,9 @@ const io_ = (S: Stato) => S.partiti[S.io.partito]!, elenco = (l: string[]) => l.
 export const inLista = (S: Stato, id: string) => !!S.lista?.con.includes(id);
 export const dellaLista = (S: Stato): Partito[] => (S.lista?.con ?? []).map((x) => S.partiti[x]!).filter(Boolean);
 /** Con chi si presenta un partito: chi è in lista con chi gioca, e non ha un'altra coalizione, corre dalla sua parte. */
-export const poloVoto = (S: Stato, p: Partito): string => p.polo ?? (inLista(S, p.id) ? (S.partiti[S.lista!.con[0]!]?.polo ?? "lista:" + S.lista!.con[0]) : "solo:" + p.id);
+export const poloVoto = (S: Stato, p: Partito): string => { const k = casa(S, p); return S.intese?.find((x) => x.con.includes(k))?.id ?? k; };
+/** La sua coalizione, prima dei patti che valgono solo per il voto. */
+export const casa = (S: Stato, p: Partito): string => p.polo ?? (inLista(S, p.id) ? (S.partiti[S.lista!.con[0]!]?.polo ?? "lista:" + S.lista!.con[0]) : "solo:" + p.id);
 export const nomeLista = (S: Stato) => dellaLista(S).map((p) => p.sigla).join(" · ");
 /** Una lista mista di moderati e di chi è contro il sistema lascia dubbi agli uni e agli altri. */
 export const listaMista = (S: Stato) => { const l = dellaLista(S); return l.some((p) => p.antisistema) && l.some((p) => !p.antisistema); };
@@ -41,5 +43,5 @@ export function scadeLista(S: Stato) {
   if (!S.lista || S.mese - S.inizioLeg > 8 || S.lista.dal >= S.inizioLeg) return; const l = dellaLista(S).filter((p) => p.id != S.io.partito); delete S.lista; if (l.length) { fatto(S, "lista_finita", 5, { io: io_(S).nome, altri: elenco(l.map((p) => p.nome)) }); nota(S, `L’alleanza elettorale con ${elenco(l.map((p) => p.nome))} finisce dopo il voto.`); }
 }
 /** Le liste di un blocco: ogni partito è una lista, chi ha un patto per il voto ne forma una sola. */
-export const listeDi = (S: Stato, partiti: string[]): string[][] => { const c = partiti.filter((p) => inLista(S, p)); return [...(c.length > 1 ? [c] : c.map((p) => [p])), ...partiti.filter((p) => !inLista(S, p)).map((p) => [p])]; };
+export const listeDi = (S: Stato, partiti: string[]): string[][] => { if (["tedesco", "proporzionale"].includes(S.sistema) && partiti.length > 1 && S.intese?.some((x) => x.id == poloVoto(S, S.partiti[partiti[0]!]!))) return [partiti]; const c = partiti.filter((p) => inLista(S, p)); return [...(c.length > 1 ? [c] : c.map((p) => [p])), ...partiti.filter((p) => !inLista(S, p)).map((p) => [p])]; };
 export const votiLista = (S: Stato, q: Record<string, number>) => somma(dellaLista(S).map((p) => q[p.id] ?? 0));

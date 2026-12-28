@@ -8,7 +8,7 @@ import { contro, muovi } from "./contro";
 import { giura } from "./ministri";
 import { accordo, consenso, distanza, haMaggioranza } from "./parlamento";
 import { peso, portano, sporca } from "./peso";
-import { anno, candidatiMinistro, coalizioneVincente, cognome, fatto, incompatibili, insedia, maggioranze, ministeriDi, nota } from "./politica";
+import { anno, candidatiMinistro, coalizioneVincente, cognome, fatto, incompatibili, insedia, intesaPossibile, ministeriDi, nota } from "./politica";
 import type { Area, Partito, Stato } from "./tipi";
 
 const piena = { forza: "piena", resto: 1 } as const, io_ = (S: Stato) => S.partiti[S.io.partito]!;
@@ -70,7 +70,7 @@ export type Chiesta = { t: "legge"; id: string } | { t: "riserva"; id: string } 
 export interface TavoloAltrui { v: string[]; primo: Partito; c: Nome; ultimo: boolean; scartati: { nome: string; chi: string[] }[]; pareri: { p: Partito; v: number; motivi: { testo: string; v: number }[] }[]; /** parte dei deputati della maggioranza che sono tuoi, da 0 a 1 */ quota: number; servi: boolean; /** quante cose puoi ancora chiedere */ restano: number }
 /** La maggioranza che nasce senza chi gioca alla guida, ma con i suoi eletti dentro. Niente se il primo partito è il suo, o se nessuno lo cerca. */
 export function tavoloAltrui(S: Stato): TavoloAltrui | null {
-  const io = io_(S), vinta = coalizioneVincente(S), g = S.contro?.primarie, v = vinta ?? maggioranze(S).find((x) => x.valore > 1.5)?.partiti; if (!v || !v.includes(io.id) || v.length < 2) return null;
+  const io = io_(S), vinta = coalizioneVincente(S), g = S.contro?.primarie, v = vinta ?? intesaPossibile(S)?.partiti; if (!v || !v.includes(io.id) || v.length < 2) return null;
   const primo = primoDi(S, v); if (!S.tavolo?.chiesto && (vinta && g && S.legislatura - g.leg <= 1 ? g.vinte : primo.camera <= io.camera)) return null;
   const n = nomeSulTavolo(S, v), quota = io.camera / Math.max(1, somma(v.map((x) => S.partiti[x]!.camera)));
   return { v, primo, ...n, pareri: v.filter((x) => x != io.id).map((x) => ({ p: S.partiti[x]!, ...parere(S, S.partiti[x]!, n.c) })).sort((a, b) => b.p.camera - a.p.camera), quota, servi: !haMaggioranza(S, v.filter((x) => x != io.id)), restano: S.tavolo?.passa ? 0 : Math.max(0, (quota < 0.1 ? 1 : quota < 0.25 ? 2 : 3) - (S.tavolo?.usate ?? 0)) };

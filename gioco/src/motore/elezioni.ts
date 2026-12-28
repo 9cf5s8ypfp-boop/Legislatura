@@ -8,7 +8,7 @@ import { nazionale, postiPer, segnoFisso, spinge, voteTerritori, type Spinte, ty
 import { pesoAlternativa } from "./fatica";
 import { vantaggio } from "./ordine";
 import { votoUtile } from "./natura";
-import { inLista, listaMista, listeDi, poloVoto } from "./lista";
+import { casa, inLista, listaMista, listeDi, poloVoto } from "./lista";
 import type { Gruppo, Nodo, Partito, Posizione, Risultato, Stato, Voce } from "./tipi";
 
 export { SISTEMI } from "../contenuti/sistemi";
@@ -53,9 +53,10 @@ export function votoGruppo(S: Stato, g: Gruppo): Record<string, number> {
   return Object.fromEntries(ps.map((p, i) => [p.id, (l[i]! / t) * 100]));
 }
 export interface Blocco { id: string; partiti: string[]; voti: number }
-export function blocchi(S: Stato, q: Record<string, number>): Blocco[] {
+/** Chi si presenta insieme. Con «soloCase» si contano le coalizioni vere, senza i patti che valgono solo per le politiche. */
+export function blocchi(S: Stato, q: Record<string, number>, soloCase = false): Blocco[] {
   const m: Record<string, Blocco> = {};
-  for (const p of Object.values(S.partiti)) { const k = poloVoto(S, p); (m[k] ??= { id: k, partiti: [], voti: 0 }).partiti.push(p.id); m[k]!.voti += q[p.id] ?? 0; }
+  for (const p of Object.values(S.partiti)) { const k = soloCase ? casa(S, p) : poloVoto(S, p); (m[k] ??= { id: k, partiti: [], voti: 0 }).partiti.push(p.id); m[k]!.voti += q[p.id] ?? 0; }
   return Object.values(m).sort((a, b) => b.voti - a.voti);
 }
 /** Assegna n seggi in proporzione ai pesi, con i resti più alti. */
@@ -85,11 +86,17 @@ const posBlocco = (S: Stato, b: Blocco, q: Record<string, number>): Posizione =>
 };
 /** Un collegio dove passa un candidato solo: chi lo ha preso, chi è arrivato secondo e di quanto. */
 export interface Vinto { t: string; j: number; b: string; p: string; m: number; b2: string }
+/** Per chi invita a votare al secondo turno chi non ci è arrivato: il più vicino, se non è troppo lontano e se non si sono giurati di non stare mai insieme. */
+export function indica(S: Stato, da: Blocco, tra: Blocco[], q: Voti): Blocco | undefined {
+  const capo = (b: Blocco) => S.partiti[b.partiti.reduce((x, y) => (q[x]! >= q[y]! ? x : y))]!, a = capo(da), l = tra.map((b) => ({ b, c: capo(b), d: distanza(posBlocco(S, da, q), posBlocco(S, b, q)) })).sort((x, y) => x.d - y.d)[0];
+  return l && l.d < 6.2 && !a.idea.maiCon.includes(l.c.id) ? l.b : undefined;
+}
 /** I collegi uninominali: un candidato per coalizione. Ogni collegio ha un carattere fisso (le roccaforti restano roccaforti) e un po' di caso a ogni voto. */
 function collegi(S: Stato, q: Voti, V: Record<string, Voti>, dado: number, n: number, modo: "secco" | "turno" | "alternativo"): Vinto[] {
   const bl = blocchi(S, q).filter((b) => b.voti > 0.8), pos = bl.map((b) => posBlocco(S, b, q)), lato = pos.map((p) => tra((p.s + p.e) / 10, -1, 1)), posti = postiPer(n), out: Vinto[] = [];
   const passa = (da: number, vivi: number[], v: number[]) => { /* i voti di chi esce vanno ai più vicini; una parte resta a casa */
-    const w = vivi.map((i) => Math.exp(-distanza(pos[da]!, pos[i]!) / 2.2)), t = somma(w); vivi.forEach((i, j) => (v[i]! += (v[da]! * 0.78 * w[j]!) / t)); v[da] = 0; };
+    /* tra i due turni chi è rimasto fuori indica per chi votare: se c'è un vicino, più elettori lo seguono */
+    const dice = modo == "turno" ? indica(S, bl[da]!, vivi.map((i) => bl[i]!), q) : undefined, w = vivi.map((i) => Math.exp(-distanza(pos[da]!, pos[i]!) / 2.2) * (bl[i] == dice ? 1.7 : 1)), t = somma(w); vivi.forEach((i, j) => (v[i]! += (v[da]! * (dice ? 0.84 : 0.78) * w[j]!) / t)); v[da] = 0; };
   for (const t of TERRITORI) for (let c = 0; c < posti[t.id]!; c++) {
     const pende = segnoFisso(t.id + c) * 0.24, v = bl.map((b, i) => somma(b.partiti.map((p) => V[t.id]?.[p] ?? 0)) * Math.exp(pende * lato[i]! + segnoFisso(t.id + c + b.id, dado) * 0.07));
     let vivi = bl.map((_, i) => i).sort((x, y) => v[y]! - v[x]!); const tot = somma(v);
@@ -128,7 +135,7 @@ function proporzionali(S: Stato, sistema: string, q: Voti, n: number): Voti {
     case "sindaco": {
       let v = bl[0]!;
       if (v.voti < 50 && bl[1]) { const [a, b] = [bl[0]!, bl[1]], pa = posBlocco(S, a, q), pb = posBlocco(S, b, q); let va = a.voti, vb = b.voti;
-        for (const x of bl.slice(2)) { const px = posBlocco(S, x, q), da = Math.exp(-distanza(px, pa) / 2.2), db = Math.exp(-distanza(px, pb) / 2.2); va += (x.voti * 0.7 * da) / (da + db); vb += (x.voti * 0.7 * db) / (da + db); }
+        for (const x of bl.slice(2)) { const px = posBlocco(S, x, q), dice = indica(S, x, [a, b], q), da = Math.exp(-distanza(px, pa) / 2.2) * (dice == a ? 1.7 : 1), db = Math.exp(-distanza(px, pb) / 2.2) * (dice == b ? 1.7 : 1); va += (x.voti * 0.7 * da) / (da + db); vb += (x.voti * 0.7 * db) / (da + db); }
         v = va >= vb ? a : b; }
       return conQuota(S, q, n, v, Math.ceil(n * 0.55));
     }

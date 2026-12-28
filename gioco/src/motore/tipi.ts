@@ -320,6 +320,8 @@ export interface Articolo {
   grande?: boolean;
 }
 export interface Governo {
+  /** nato senza maggioranza: lo tiene in piedi chi si astiene */
+  minoranza?: boolean;
   nome: string;
   premier: string;
   partiti: string[];
@@ -452,6 +454,7 @@ export type Momento =
   | { t: "pagella"; anno: number; fine: boolean }
   | { t: "avviso"; /** chi gioca deve scegliere con quale metà restare */ bivio?: boolean; titolo: string; testo: string }
   | { t: "piano" }
+  | { t: "intesa"; /** il partito che guida l'altro schieramento */ con: string }
   | { t: "congresso"; sfidante?: string }
   | { t: "patto"; p: string; legge: string }
   | { t: "conto"; chi: string; legge?: string }
@@ -545,6 +548,8 @@ export interface Stato {
   riserve?: string[];
   /** l'alleanza elettorale: chi sarà sulla scheda insieme a chi gioca */
   lista?: { con: string[]; dal: number };
+  /** patti tra coalizioni, validi solo per il voto */
+  intese?: { id: string; con: string[]; dal: number }[];
   statistiche: { approvate: number; bocciate: number; forzate: number; mesiGoverno: number; /** mesi nella maggioranza di un governo guidato da altri */ mesiAlleato?: number; vittorie: number; sconfitte: number };
   /** chi guida le Regioni e quando si rivota; le partite vecchie li ricevono al caricamento */
   regioni?: Record<string, Presidente>;

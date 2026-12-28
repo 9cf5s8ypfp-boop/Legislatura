@@ -10,7 +10,7 @@ const q = (unione: number, fusione: number, scissione: number, identita: number,
 export const NATURA: Record<string, Quadro> = {
   attuale: q(0, 0, 0, 0, 0, 0), proporzionale: q(-1, -0.8, 1, 1, -0.4, -0.35), tedesco: q(-0.7, 1, -0.2, 0.5, 0, 0, 1),
   mattarellum: q(0.6, 0.4, -0.4, -0.4, 0.4, 0.5), rosatellum: q(0.2, 0.2, -0.1, -0.1, 0.15, 0.15), inglese: q(0.5, 1, -1, -0.6, 1, 1),
-  doppioturno: q(-0.25, 0.4, -0.4, -1, 0.5, 0.35), alternativo: q(-0.4, 0, 0, -0.9, 0.3, 0), sindaco: q(0.4, 0.3, -0.3, -0.7, 0.3, 0.4),
+  doppioturno: q(-0.6, 0.9, -0.4, -1, 0.5, 0.35), alternativo: q(-0.4, 0, 0, -0.9, 0.3, 0), sindaco: q(0.4, 0.3, -0.3, -0.7, 0.3, 0.4),
 };
 /** Quanto i partiti si sono abituati alle regole di oggi, da 0 a 1. */
 export const adattati = (S: Stato) => (!S.natura || S.natura.sis != S.sistema ? (S.sistema == "attuale" && !S.natura ? 1 : 0) : S.natura.f);
