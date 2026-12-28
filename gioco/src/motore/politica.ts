@@ -139,11 +139,11 @@ export function muoviAlleati(S: Stato) {
   }
 }
 export function esce(S: Stato, id: string) {
-  const p = S.partiti[id]!; S.governo.partiti = S.governo.partiti.filter((x) => x != id); p.ultimatum = undefined; p.richiesta = undefined; p.polo = null;
+  const p = S.partiti[id]!, resto = S.governo.partiti.filter((x) => x != id); if (resto.length) S.governo.partiti = resto; /* se era rimasto solo, il governo cade e resta in carica per gli affari correnti */ p.ultimatum = undefined; p.richiesta = undefined; p.polo = null;
   for (const a in S.ministri) if (S.ministri[a as Area]!.partito == id) { const c = candidatiMinistro(S, a as Area).find((x) => x.adatto && x.partito != id); if (c) S.ministri[a as Area] = c; }
   fatto(S, "uscita", 9, { p: p.nome, leader: p.leader }); nota(S, `${p.nome} lascia la maggioranza.`);
   ricordaTutti(S, -2.5, "La maggioranza ha perso un pezzo"); S.conti.spread += 18;
-  if (!haMaggioranza(S)) cade(S, `${p.nome} ha lasciato la maggioranza e i numeri non ci sono più.`);
+  if (!resto.length || !haMaggioranza(S)) cade(S, `${p.nome} ha lasciato la maggioranza e i numeri non ci sono più.`);
 }
 export function cade(S: Stato, motivo: string) {
   if (S.coda.some((x) => x.t == "formazione")) return; S.tentativi = []; delete S.tavolo;
@@ -335,7 +335,7 @@ export function togli(S: Stato, id: string) {
   S.coda = S.coda.filter((m) => m.t != "crisi" || m.partito != id);
 }
 function sciogliePerLegge(S: Stato, p: Partito) {
-  const erede = Object.values(S.partiti).filter((x) => x != p).sort((a, b) => distanza(a.pos, p.pos) - distanza(b.pos, p.pos))[0]!; erede.base += p.base * 0.5; erede.camera += p.camera; erede.senato += p.senato; togli(S, p.id); S.governo.partiti = S.governo.partiti.filter((x) => x != p.id);
+  const erede = Object.values(S.partiti).filter((x) => x != p).sort((a, b) => distanza(a.pos, p.pos) - distanza(b.pos, p.pos))[0]!; erede.base += p.base * 0.5; erede.camera += p.camera; erede.senato += p.senato; togli(S, p.id); if (S.governo.partiti.includes(p.id)) { S.governo.partiti = S.governo.partiti.filter((x) => x != p.id); if (!S.governo.partiti.length) S.governo.partiti = [erede.id]; }
   for (const a in S.ministri) if (S.ministri[a as Area]!.partito == p.id) { const c = candidatiMinistro(S, a as Area).find((x) => x.adatto && x.partito != p.id); if (c) S.ministri[a as Area] = c; }
   spingi(S, "polar", 4); spingi(S, "rabbia", 3); fatto(S, "sciolto_legge", 9, { p: p.nome, erede: erede.nome }); nota(S, `${p.nome} è sciolto: per i giudici ricostituiva il partito fascista.`); if (S.governo.partiti.length && !haMaggioranza(S)) cade(S, "Lo scioglimento di un partito toglie i numeri alla maggioranza.");
 }

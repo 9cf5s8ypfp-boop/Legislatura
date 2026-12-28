@@ -255,7 +255,7 @@ export function reagisci(S: Stato, m: { id: string; i: number }, r: Reazione, j?
 /* ---------- Il governo risponde ---------- */
 /** Chi governa non resta a guardare: più sei avanti, più ti lavora contro. Divide la tua coalizione, ti ruba le idee, ti attacca, e prima del voto spende. */
 function rispondeIlGoverno(S: Stato) {
-  if (S.governo.tecnico || S.peso?.appoggio || camereSciolte(S) || S.mese - S.governo.dal < 5) return; const C = contro(S), io = io_(S), q = blocchi(S, intenzioni(S)), mio = q.find((b) => b.partiti.includes(io.id))!, loro = Math.max(0, ...q.filter((b) => b != mio).map((b) => b.voti)), avanti = mio.voti - loro, manca = S.scadenza - S.mese, capo = S.partiti[S.governo.partiti[0]!]!;
+  if (S.governo.tecnico || !S.governo.partiti.length || S.peso?.appoggio || camereSciolte(S) || S.mese - S.governo.dal < 5) return; const C = contro(S), io = io_(S), q = blocchi(S, intenzioni(S)), mio = q.find((b) => b.partiti.includes(io.id))!, loro = Math.max(0, ...q.filter((b) => b != mio).map((b) => b.voti)), avanti = mio.voti - loro, manca = S.scadenza - S.mese, capo = S.partiti[S.governo.partiti[0]!]!;
   /* se sei molto avanti, gli elettori di chi governa si stringono: la paura di perdere tutto riporta voti a casa */
   if (avanti > 3) for (const id of S.governo.partiti) S.partiti[id]!.spinta += Math.min(0.02, (avanti - 3) * 0.0012 + Math.max(0, mio.voti - 41.5) * 0.0022);
   /* nell'ultimo anno chi governa rincorre: mance, cantieri, telecamere */
