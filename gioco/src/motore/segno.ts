@@ -48,7 +48,7 @@ function schiera(S: Stato, v: InVigore) {
   const L = LEGGI[v.legge]!, n = eta(S, v), g = gradimento(L), altri = Object.values(S.partiti).filter((p) => p.id != S.io.partito && p.base > 1.5), voto = (p: Partito) => accordo(p, L, piena);
   if (n > 8 && !S.usati["segnoA:" + L.id] && caso(S) < 0.07) {
     const p = altri.filter((p) => voto(p) < -1.2).sort((a, b) => b.base * -voto(b) - a.base * -voto(a))[0]; S.usati["segnoA:" + L.id] = S.mese;
-    if (p) { if (!p.idea.mai.includes(L.id)) p.idea.mai.push(L.id); p.idea.vuole = p.idea.vuole.filter((x) => x != L.id); verso(p, L, -0.6); p.unita = tra(p.unita + 6, 20, 96); p.spinta += tra(0.02 - g * 0.018, 0, 0.05); fatto(S, "riforma_contro", 7, { p: p.nome, leader: p.leader, legge: L.nome, area: L.area }); nota(S, `${p.nome} promette di cancellare «${L.nome}».`); }
+    if (p) { if (!p.idea.mai.includes(L.id)) p.idea.mai.push(L.id); p.idea.vuole = p.idea.vuole.filter((x) => x != L.id); verso(p, L, -0.6); p.unita = tra(p.unita + 6, 20, 96); p.spinta += tra(0.01 - g * 0.006, 0, 0.02); fatto(S, "riforma_contro", 7, { p: p.nome, leader: p.leader, legge: L.nome, area: L.area }); nota(S, `${p.nome} promette di cancellare «${L.nome}».`); }
   }
   if (n > 14 && !S.usati["segnoB:" + L.id] && caso(S) < 0.05) {
     /* chi l'ha voluta non si ferma: chiede il passo dopo */

@@ -104,7 +104,7 @@ function causePaese(S: Stato, k: Voce): Causa[] {
     nascite: ["Invecchiamento", Math.min(9, a * 0.45), "ci sono meno persone in età di avere figli"], digitale: ["Corsa tecnologica", Math.min(12, a * 0.8), "chi resta fermo dipende dagli altri"],
     territorio: ["Clima che cambia", Math.min(12, a * 0.7), "eventi estremi più frequenti"], casa: ["Case che mancano", Math.min(8, a * 0.6), "si costruisce meno di quanto serve nelle città"] };
   /* anni di economia ferma o in crescita arrivano nelle buste paga, nelle scelte dei giovani, nella fiducia */
-  const eco = ({ salari: 6.5, giovani: 5.5, fiducia: 3, industria: 3 } as Partial<Record<Voce, number>>)[k], m = eco ? tra(((S.conti.media ?? S.conti.crescita) - 0.7) * eco, -9, 6) : 0; if (Math.abs(m) > 0.3) l.push({ nome: m > 0 ? "Anni di crescita" : "Anni di economia ferma", v: m, perche: m > 0 ? "c’è più da dividere" : "c’è meno da dividere" });
+  const eco = ({ salari: 5, giovani: 4.5, fiducia: 2, industria: 2.5 } as Partial<Record<Voce, number>>)[k], m = eco ? tra(((S.conti.media ?? S.conti.crescita) - 0.5) * eco, -9, 6) : 0; if (Math.abs(m) > 0.3) l.push({ nome: m > 0 ? "Anni di crescita" : "Anni di economia ferma", v: m, perche: m > 0 ? "c’è più da dividere" : "c’è meno da dividere" });
   const t = T[k]; if (t && t[1] > 0.1) l.push({ nome: t[0], v: -t[1], perche: t[2] });
   return l;
 }
