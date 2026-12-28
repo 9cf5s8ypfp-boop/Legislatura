@@ -6,7 +6,7 @@
   const S = $derived(stato()), P = $derived(G.esito ? null : proposta(S, m.con)), max = $derived(P ? Math.max(P.insieme, P.rivale) : 1), nomi = (l: { nome: string }[]) => l.map((p) => p.nome).join(", ").replace(/, ([^,]*)$/, " e $1");
   const idee = $derived(!P ? "" : P.d < 3.5 ? "Le idee sono vicine: gli elettori capiranno." : P.d < 5.2 ? "Le idee sono diverse: qualche elettore, da una parte e dall’altra, non capirà." : "Le idee sono lontane: insieme siete più forti, ma una parte dei vostri elettori non lo accetterà.");
   /* la proposta resta in testa alla coda finché non si è letto com'è andata */
-  const decidi = (si: boolean) => { const x = $state.snapshot(m) as typeof m; G.esito = fai((S) => { const t = rispondiIntesa(S, x, si); S.coda.unshift(x); return t; }, true, true); };
+  const decidi = (si: boolean) => { const x = $state.snapshot(m) as typeof m; G.esito = fai((S) => rispondiIntesa(S, x, si), true, true); };
 </script>
 <Foglio tema={COLORI.voto} sopra="Verso le elezioni" titolo="Un patto solo per il voto?" racconto={P ? `${P.altra.capo.leader} propone di presentarvi insieme alle elezioni.` : ""}>
   {#if !P}<p class="esito">{G.esito || "La proposta non c’è più."}</p>

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DI, FASI, GUERRE, type Fase } from "../src/contenuti/guerre";
 import { carica, nuovaPartita } from "../src/motore/partita";
 import { avanti } from "../src/motore/partita";
-import { durezza, IDG, guerreRecuperate, mosse, motivo, scegliGuerra, seguita, svolta, vento } from "../src/motore/guerre";
+import { durezza, IDG, guerreRecuperate, scioglieRipetute, mosse, motivo, scegliGuerra, seguita, svolta, vento } from "../src/motore/guerre";
 import { NODI } from "../src/motore/rete";
 import { decidi, dopoIlVoto, mossa } from "./robot";
 const via = () => dopoIlVoto("pd", "governo", 77);
@@ -38,4 +38,9 @@ describe("le guerre nel mondo", () => {
   it("una partita già cominciata riceve le guerre senza cambiare i suoi numeri", () => {
     const S = via(); S.mese = 60; const numeri = (X: typeof S) => JSON.stringify([X.mondo, X.conti, X.voci, X.spinte, X.caso]), con = carica(JSON.stringify(S))!; delete S.guerre; const T = carica(JSON.stringify(S))!; expect(Object.keys(T.guerre!)).toEqual(IDG); expect(numeri(T)).toBe(numeri(con)); for (const k of IDG) { expect(T.guerre![k]!.dal).toBeLessThanOrEqual(60); expect(FASI[T.guerre![k]!.fase as Fase]).toBeTruthy(); } expect(guerreRecuperate(T)).toEqual(guerreRecuperate(T));
   });
+});
+
+it("chi aveva risposto più volte alla stessa domanda riparte con una risposta sola", () => {
+  const S = via(); S.coda = []; const m = { t: "guerra" as const, id: "libia", tipo: "inizio" as const }; S.coda.push(m); scegliGuerra(S, m, "media"); const una = structuredClone(S); for (let i = 0; i < 4; i++) scegliGuerra(S, m, "media");
+  scioglieRipetute(S); expect(S.coda.some((x) => x.t == "guerra")).toBe(false); expect(S.diario.filter((d) => d.t.startsWith("Libia:")).length).toBe(1); expect(S.fatti.filter((f) => f.tipo == "guerra_italia").length).toBe(1); expect(Math.abs(S.poteri.chiesa - una.poteri.chiesa)).toBeLessThan(0.01);
 });

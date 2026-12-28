@@ -3,7 +3,7 @@
   import { GUERRE } from "../../contenuti/guerre"; import { comeLaPrendono, mosse, scegliGuerra, type Posto } from "../../motore/guerre"; import type { Momento } from "../../motore/tipi";
   import { apri, fai, G, prossimo, stato } from "../gioco.svelte"; import { COLORI } from "../temi"; import Foglio from "../parti/Foglio.svelte"; import Corso from "../parti/Corso.svelte";
   let { m }: { m: Extract<Momento, { t: "guerra" }> } = $props(); const S = $derived(stato()), X = $derived(GUERRE[m.id]!), g = $derived(S.guerre![m.id]!), nomi = (l: string[]) => l.join(", ").replace(/, ([^,]*)$/, " e $1");
-  const decidi = (id: Posto) => { const x = $state.snapshot(m) as typeof m; G.esito = fai((S) => { const t = scegliGuerra(S, x, id); S.coda.unshift(x); return t; }, true, true); };
+  const decidi = (id: Posto) => { const x = $state.snapshot(m) as typeof m; G.esito = fai((S) => scegliGuerra(S, x, id), true, true); };
 </script>
 <Foglio tema={COLORI.mondo} sopra={m.tipo == "fine" ? "È finita una guerra" : m.tipo == "ripresa" ? "La guerra ricomincia" : "Comincia una guerra"} titolo={X.nome} racconto={G.esito ? "" : g.testo}>
   {#snippet scena()}<Corso id={m.id} />{/snippet}

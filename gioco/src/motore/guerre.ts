@@ -170,9 +170,17 @@ export function mosse(S: Stato, m: { id: string; tipo: "inizio" | "ripresa" | "f
   ];
 }
 export const comeLaPrendono = (S: Stato, x: Mossa) => Object.values(S.partiti).filter((p) => p.id != S.io.partito && (S.ruolo == "governo" ? S.governo.partiti.includes(p.id) : p.polo && p.polo == S.partiti[S.io.partito]!.polo)).map((p) => ({ p, v: vicinanza(p.pos, x.assi) })).filter((x) => Math.abs(x.v) > 0.6);
+function effettoMossa(x: Mossa, gov: boolean): Effetto { const e = structuredClone(x.eff); if (!gov) { delete e.una; delete e.voci; for (const k in e.poteri) e.poteri[k as keyof typeof e.poteri]! *= 0.4; } return e; }
+/** Fino al 28 dicembre la stessa domanda tornava dopo ogni risposta: resta la prima risposta, le ripetizioni si annullano e la partita prosegue. */
+export function scioglieRipetute(S: Stato) {
+  const m = S.coda.find((x) => x.t == "guerra"); if (!m || m.t != "guerra" || !S.guerre?.[m.id]) return; const X = GUERRE[m.id]!, testo = (x: Mossa) => `${X.nome}: ${x.nome[0]!.toLowerCase() + x.nome.slice(1)}.`, date = S.diario.filter((d) => d.m == S.mese && mosse(S, m).some((x) => testo(x) == d.t)); if (!date.length) return;
+  const prima = date.at(-1)!, togli = date.slice(0, -1), contrario = (o?: Partial<Record<string, number>>) => o && Object.fromEntries(Object.entries(o).map(([k, v]) => [k, -v!]));
+  for (const d of togli) { const x = mosse(S, m).find((y) => testo(y) == d.t)!, e = effettoMossa(x, S.ruolo == "governo"); applica(S, { voci: contrario(e.voci), poteri: contrario(e.poteri), correnti: contrario(e.correnti), gruppi: contrario(e.gruppi), una: e.una && -e.una, assi: contrario(x.assi) } as Effetto, X.nome); for (const { p, v } of comeLaPrendono(S, x)) p.fiducia = tra(p.fiducia - tra(v, -3, 3) * 1.4, 2, 98); }
+  const id = mosse(S, m).find((x) => testo(x) == prima.t)!.id; S.guerre[m.id]!.italia = id == "aiuta" || id == "media" || id == "fuori" ? id : undefined; S.diario = S.diario.filter((d) => !togli.includes(d)); let visto = false; S.fatti = S.fatti.filter((f) => f.tipo != "guerra_italia" || (!visto && (visto = true))); S.coda = S.coda.filter((x) => x != m);
+}
 export function scegliGuerra(S: Stato, m: { id: string; tipo: "inizio" | "ripresa" | "fine" }, id: Posto): string {
-  const x = mosse(S, m).find((y) => y.id == id)!, g = S.guerre![m.id]!, gov = S.ruolo == "governo", loro = comeLaPrendono(S, x), e = structuredClone(x.eff); g.scelta = S.mese; g.italia = id == "aiuta" || id == "media" || id == "fuori" ? id : undefined;
-  if (!gov) { delete e.una; delete e.voci; for (const k in e.poteri) e.poteri[k as keyof typeof e.poteri]! *= 0.4; } applica(S, { ...e, assi: x.assi }, GUERRE[m.id]!.nome);
+  const x = mosse(S, m).find((y) => y.id == id)!, g = S.guerre![m.id]!, gov = S.ruolo == "governo", loro = comeLaPrendono(S, x); g.scelta = S.mese; g.italia = id == "aiuta" || id == "media" || id == "fuori" ? id : undefined;
+  applica(S, { ...effettoMossa(x, gov), assi: x.assi }, GUERRE[m.id]!.nome);
   for (const { p, v } of loro) p.fiducia = tra(p.fiducia + tra(v, -3, 3) * 1.4, 2, 98);
   fatto(S, "guerra_italia", gov ? 6 : 4, { luogo: GUERRE[m.id]!.nome, leader: gov ? S.governo.premier : S.partiti[S.io.partito]!.leader, scelta: x.nome[0]!.toLowerCase() + x.nome.slice(1), nodo: GUERRE[m.id]!.nodo }); nota(S, `${GUERRE[m.id]!.nome}: ${x.nome[0]!.toLowerCase() + x.nome.slice(1)}.`);
   const no = loro.filter((y) => y.v < 0).map((y) => y.p.nome), si = loro.filter((y) => y.v > 0).map((y) => y.p.nome), n = (l: string[]) => l.join(", ").replace(/, ([^,]*)$/, " e $1");

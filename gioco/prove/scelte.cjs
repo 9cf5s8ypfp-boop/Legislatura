@@ -1,0 +1,10 @@
+/* Le scelte a tutto schermo che si possono preparare a mano: si risponde, si preme «Continua» e la scelta deve sparire.
+   node prove/scelte.cjs <partita.json> '[momento, …]' */
+const { chromium } = require("playwright"), path = require("path"), fs = require("fs"), [file, lista] = process.argv.slice(2);
+(async () => {
+  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 390, height: 844 } }), S = JSON.parse(fs.readFileSync(file, "utf8")), L = JSON.parse(fs.existsSync(lista) ? fs.readFileSync(lista, "utf8") : lista), male = []; p.on("pageerror", (e) => male.push(String(e).slice(0, 200)));
+  await p.goto("file://" + path.resolve(__dirname, "../dist/index.html")); S.diario = S.diario.slice(1); S.coda = L; await p.evaluate((s) => localStorage.setItem("legislatura-8", s), JSON.stringify(S)); await p.reload(); await p.getByText("Continua:").first().click(); await p.waitForTimeout(300);
+  const quanti = () => p.evaluate(() => JSON.parse(localStorage.getItem("legislatura-8")).coda.length); const mese = () => p.evaluate(() => JSON.parse(localStorage.getItem("legislatura-8")).mese), via = await mese(); let n = await quanti(), giri = 0;
+  while (n && giri++ < L.length + 5) { if (!(await p.locator(".sola, [role=dialog]").count())) await p.locator("button.primo:visible").first().click(); const chi = await p.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem("legislatura-8")).coda[0]).slice(0, 90)), s = p.locator("[role=dialog] button.scheda:enabled"); await s.nth(giri % Math.max(1, await s.count())).click({ timeout: 3000 }).catch(() => male.push("nessuna scelta: " + chi)); await p.waitForTimeout(60); const c = p.getByRole("button", { name: "Continua", exact: true }); if (await c.count()) await c.click(); await p.waitForTimeout(60); if ((await mese()) != via) { n = 0; break; } const ora = await quanti(); if (ora >= n) male.push("non se ne va: " + chi); n = ora; }
+  console.log(`${L.length} scelte, rimaste ${n}`, male.slice(0, 6)); if (male.length || n) process.exitCode = 1; await b.close();
+})();
