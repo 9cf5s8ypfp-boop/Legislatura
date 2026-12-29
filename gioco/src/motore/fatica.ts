@@ -11,6 +11,13 @@ export const RITMO = 4;
 export const leggiAnno = (S: Stato) => S.vigore.filter((v) => v.autore == "io" && S.mese - v.dal < 12).length + S.iter.filter((i) => i.autore == "io" && i.fase != "cantiere" && i.via != "decreto").length;
 export const affanno = (S: Stato) => Math.max(0, leggiAnno(S) - RITMO + 1);
 
+/* ---------- Come lavora il governo ---------- */
+/** Le leggi del governo arrivate senza preparazione e quelle bocciate, da quando governa quest'area e al massimo negli ultimi cinque anni. Vale per chiunque governi. */
+export function lavoro(S: Stato): { leggi: number; impreparate: number; bocciate: number; peso: number } {
+  const dal = Math.max(S.potere, S.mese - 60), chi = S.ruolo == "governo" ? "io" : "governo", l = S.vigore.filter((v) => v.autore == chi && v.dal >= dal), impreparate = l.filter((v) => v.mancanti?.length).length, bocciate = S.bocciate.filter((b) => b.gov && b.mese >= dal).length;
+  return { leggi: l.length, impreparate, bocciate, peso: S.governo.tecnico ? 0 : tra((impreparate / Math.max(6, l.length)) * 0.11 + Math.min(6, bocciate) * 0.009, 0, 0.085) };
+}
+
 /* ---------- Alternativa pronta ---------- */
 export interface Pezzo { nome: string; v: number; max: number; come: string }
 export function alternativa(S: Stato): { v: number; pezzi: Pezzo[] } {

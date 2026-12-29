@@ -2,7 +2,9 @@
 import { GRUPPI } from "../contenuti/paese";
 import { blocchi, intenzioni, ripartisci } from "./elezioni";
 import { segnaSconfitte } from "./movimento";
-import { imposta } from "./svolte";
+import { formaSquadra, media } from "./politica";
+import { vicinanza } from "./parlamento";
+import { imposta, versoIlVoto } from "./svolte";
 import { nazionale, spinge, voteTerritori } from "./territori";
 import type { Gruppo, Risultato, Stato } from "./tipi";
 
@@ -24,6 +26,19 @@ export function alzaMovimento(S: Stato): boolean {
   const v = S.ultime?.voti; if (!v || S.usati[SEGNO] !== undefined || Object.keys(FERME).some((k) => Math.abs((v[k] ?? 0) - FERME[k]!) > 1e-3) || Object.keys(RITOCCO).some((p) => !S.partiti[p])) return false; S.usati[SEGNO] = S.mese;
   const da = S.coda.some((x) => x.t == "elezioni") && S.ultime?.gruppi && !S.tentativi.length && !S.tavolo, q = da ? v : intenzioni(S), T = { ...q }; let presi = 0;
   for (const p in RITOCCO) if (p != "m5") { const x = Math.min(-RITOCCO[p]!, q[p]! * 0.5); T[p]! -= x; presi += x; } T.m5! += presi; if (da) riscrivi(S, T); else imposta(S, T); return true;
+}
+/** Febbraio 2029: caduto il governo Schlein I era già nato il Salis I. Si torna un passo indietro: Schlein resta per gli affari correnti e si va alle urne. */
+const NATO_SUBITO = 44.327774094989906, URNE = "ritocco:urne";
+export function tornaAlVoto(S: Stato): boolean {
+  const g = S.governo, prima = S.governi.at(-1); if (S.usati[URNE] !== undefined || g.nome != "Salis I" || S.io.partito != "pp" || g.dal != 13 || Math.abs(g.avvio - NATO_SUBITO) > 0.5 || S.mese - g.dal > 3 || prima?.nome != "Schlein I" || prima.dal != -8) return false; S.usati[URNE] = S.mese;
+  /* se il giuramento è appena stato letto, il giornale di quel giorno e i progetti del governo nuovo non servono più */
+  S.coda = S.coda.filter((m) => !["giornale", "piano", "crisi", "battaglia", "formazione"].includes(m.t)); S.iter = S.iter.filter((i) => i.autore != "governo");
+  const partiti = [...g.partiti, ...(S.partiti.pe?.polo == S.partiti.pd!.polo && !g.partiti.includes("pe") ? ["pe"] : [])], ideale = media(S, g.partiti), sondaggi = intenzioni(S);
+  /* il giudizio torna quello di prima del giuramento, i sondaggi restano quelli già letti */
+  for (const k of Object.keys(GRUPPI) as Gruppo[]) S.giudizio[k] = Math.min(75, Math.max(15, (S.giudizio[k] - 7 - 47 * 0.65 - vicinanza(GRUPPI[k].pos, ideale) * 1.2) / 0.35));
+  S.governo = { nome: "Schlein I", premier: "Elly Schlein", partiti, dal: prima.dal, tecnico: false, avvio: 47 }; S.potere = prima.dal; S.ruolo = "opposizione"; formaSquadra(S);
+  for (const p of partiti) delete S.ricordi?.[p];
+  S.diario = S.diario.filter((d) => d.t != "Giura il governo Salis I."); S.fatti = S.fatti.filter((f) => f.tipo != "nuovo_governo"); versoIlVoto(S, 5); imposta(S, sondaggi); return true;
 }
 /** Riscrive il risultato del voto: voti, collegi, seggi e tutto ciò che ne dipende. */
 function riscrivi(S: Stato, T: Record<string, number>) {

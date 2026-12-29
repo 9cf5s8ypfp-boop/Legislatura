@@ -5,11 +5,12 @@ import { ENTRATE, GRUPPI, SPESE } from "../contenuti/paese";
 import { campana, caso, somma, tra } from "./caso";
 import { tettoDeficit } from "./conti";
 import { crepa, muovi } from "./contro";
-import { consigliaCopertura } from "./leggi";
-import { vicinanza } from "./parlamento";
+import { consigliaCopertura, gradimento, mancanti } from "./leggi";
+import { accordo, vicinanza } from "./parlamento";
 import { cade, fatto, media, nota, ricorda } from "./politica";
 import { radicata } from "./pulizia";
 import { spingi } from "./rete";
+import { nuovoIter } from "./iter";
 import { nelGoverno } from "./ruolo";
 import type { Asse, Assi, Gruppo, Legge, Partito, Piano, Posizione, Stato, VoceEntrata, VoceSpesa } from "./tipi";
 
@@ -21,7 +22,7 @@ export const NOMI_PIANO: Record<Piano["tipo"], { nome: string; scopo: string; de
 };
 /** Che cosa non va, guardando i numeri che guardano tutti: Pil, deficit e spread. */
 export function malanno(S: Stato): Piano["tipo"] | undefined {
-  const C = S.conti, giu = C.crescita < -0.1, rossi = C.ultimoDeficit > tettoDeficit(S) + 0.3 || C.spread > 205; return giu && rossi ? "entrambi" : giu ? "crescita" : rossi ? "conti" : undefined;
+  const C = S.conti, giu = C.crescita < -0.1 || (C.crescita < 0.3 && (C.media ?? 1) < 0.25 && S.mese - S.governo.dal > 5), rossi = C.ultimoDeficit > tettoDeficit(S) + 0.3 || C.spread > 205; return giu && rossi ? "entrambi" : giu ? "crescita" : rossi ? "conti" : undefined;
 }
 /** I tecnici non hanno elettori da accontentare: guardano ai conti, all’Europa e alla concorrenza, ma devono farsi votare da chi li sostiene. */
 export function ideeDi(S: Stato): Posizione {
@@ -34,6 +35,27 @@ export function riforme(S: Stato, tipo: Piano["tipo"], pos = ideeDi(S), n = 4): 
   const area = new Set<string>(), o: string[] = [], T = S.governo.tecnico, soci = S.governo.partiti.map((p) => S.partiti[p]!).filter((p) => p.camera > 15);
   const l = Object.values(LEGGI).filter((L) => !L.svolta && !L.sistema && !L.costituzionale && !L.regola && L.area != "difesa" && !/^(no|mod)_/.test(L.id) && !(T && Object.values(L.assi).some((x) => Math.abs(x!) > 8)) && (T || !soci.some((p) => p.idea.mai.includes(L.id))) && !radicata(S, L.id) && !S.riserve?.includes(L.id) && !S.vigore.some((v) => v.legge == L.id) && !S.iter.some((i) => i.legge == L.id) && !S.bocciate.some((b) => b.legge == L.id && S.mese - b.mese < 20)).map((L) => { const g = giova(L, tipo), v = vicinanza(pos, L.assi); return { L, g, v, p: g + v * 0.7 + (consigliaCopertura(S, L.id, "piena", pos, "governo") == "deficit" && L.costo > 2 ? -0.6 : 0) }; }).filter((x) => x.g > 0.45 && x.v > (T ? -0.5 : 0) && (T || vicinanza(pos, { e: x.L.assi.e ?? 0 }) > -0.3)).sort((a, b) => b.p - a.p);
   for (const { L } of l) { if (area.has(L.area) || o.some((k) => L.contro?.includes(k) || LEGGI[k]!.contro?.includes(L.id))) continue; area.add(L.area); o.push(L.id); if (o.length >= n) break; } return o;
+}
+/** La riforma che fa crescere ma costa voti: vicina alle idee di chi guida, difficile da spiegare al Paese e ad almeno una parte della maggioranza. */
+export function riformaScomoda(S: Stato, gia: string[] = []): string | undefined {
+  const g = S.governo, primo = S.partiti[g.partiti[0] ?? ""]; if (!primo) return; const pos = g.tecnico ? ideeDi(S) : primo.pos;
+  return Object.values(LEGGI).filter((L) => (L.crescita ?? 0) >= 0.05 && gradimento(L) < 0.1 && L.costo < 8 && !L.svolta && !L.sistema && !L.costituzionale && !L.regola && !/^(no|mod)_/.test(L.id) && !gia.includes(L.id) && !gia.some((k) => L.contro?.includes(k) || LEGGI[k]!.contro?.includes(L.id)) && (g.tecnico || !primo.idea.mai.includes(L.id)) && !radicata(S, L.id) && !S.riserve?.includes(L.id) && !S.vigore.some((v) => v.legge == L.id) && !S.iter.some((i) => i.legge == L.id) && !S.bocciate.some((b) => b.legge == L.id && S.mese - b.mese < 20))
+    .map((L) => ({ L, v: vicinanza(pos, L.assi) })).filter(({ L, v }) => v > -0.4 && Object.values(L.assi).every((x) => Math.abs(x!) < 8) && !mancanti(S, nuovoIter(S, L.id)).some((m) => !m.preparabile && m.chiave.startsWith("legge"))).sort((a, b) => (b.L.crescita ?? 0) * 14 + b.v * 0.5 - (a.L.crescita ?? 0) * 14 - a.v * 0.5)[0]?.L.id;
+}
+/** Il giorno in cui arriva in Parlamento: chi ci rimette protesta, gli alleati lontani si raffreddano. */
+export function annunciaScomoda(S: Stato, id: string) {
+  const g = S.governo, L = LEGGI[id]!, contrari = g.partiti.map((p) => S.partiti[p]!).filter((p) => p.id != g.partiti[0] && accordo(p, L, { forza: "piena", resto: 1 }) < 0), chi = colpiti(L); g.piano!.esito = "proposta";
+  for (const p of contrari) p.fiducia = tra(p.fiducia - 8, 2, 98); for (const p of g.partiti) S.partiti[p]!.spinta -= p == g.partiti[0] ? 0.025 : 0.008;
+  for (const k of chi) ricorda(S, k, -2.5, `«${L.nome}»`); spingi(S, "conflitto", 3);
+  fatto(S, "scomoda", 10, { gov: g.nome, premier: g.premier, legge: L.nome, chi: chi.map((k) => GRUPPI[k].nome.toLowerCase()).join(" e ") || "una parte del Paese", alleati: contrari.length ? `Nella maggioranza non sono d’accordo: ${contrari.map((p) => p.nome).join(", ")}.` : "La maggioranza, per ora, la difende.", pil: num(S.conti.crescita), nodo: "crescita" }); nota(S, `Il governo ${g.nome} propone una riforma scomoda per la crescita: «${L.nome}».`);
+}
+const colpiti = (L: Legge): Gruppo[] => (Object.entries(L.gruppi) as [Gruppo, number][]).filter(([, v]) => v < 0).sort((a, b) => a[1] - b[1]).slice(0, 2).map(([k]) => k);
+/** Com'è finita in Parlamento. Se passa rende con il tempo; se cade, il governo ha pagato per niente. */
+export function esitoScomoda(S: Stato, id: string, passa: boolean) {
+  const g = S.governo, P = g.piano; if (!P || P.scomoda != id || P.esito != "proposta") return; P.esito = passa ? "passata" : "bocciata"; const d = { gov: g.nome, premier: g.premier, legge: LEGGI[id]!.nome, nodo: "crescita" };
+  if (passa) { spingi(S, "crescita", 3); spingi(S, "imprese", 2); S.conti.spread -= 6; fatto(S, "scomoda_si", 9, d); return; }
+  S.conti.spread += 10; S.partiti[g.partiti[0]!]!.spinta -= 0.015; for (const k in GRUPPI) ricorda(S, k as Gruppo, -0.8, "Il governo battuto sull’economia"); fatto(S, "scomoda_no", 9, d);
+  if (caso(S) < 0.25) cade(S, `Il Parlamento ha bocciato «${LEGGI[id]!.nome}», la riforma su cui il governo si era impegnato.`);
 }
 /** Il decreto: quanto si sposta su ogni voce, in punti di Pil. La stessa crisi ha ricette opposte. */
 export function ricetta(S: Stato, tipo: Piano["tipo"], pos = ideeDi(S), forza = 1, compromesso = false): Piano["mosse"] {
@@ -92,6 +114,7 @@ export function muoviPiano(S: Stato) {
 const num = (v: number) => v.toFixed(1).replace(".", ",").replace("-", "−");
 export function proponiPiano(S: Stato, tipo: Piano["tipo"], forza = 1, prove = 0) {
   const pos = ideeDi(S), P: Piano = { tipo, fase: "voto", dal: S.mese, leggi: riforme(S, tipo, pos), mosse: ricetta(S, tipo, pos, forza), crescita: S.conti.crescita, spread: S.conti.spread, prove }; S.governo.piano = P;
+  if (tipo != "conti") { const x = riformaScomoda(S, P.leggi); if (x) { P.scomoda = x; P.leggi = [x, ...P.leggi.slice(0, 3)]; } }
   /* chi governa conta i voti prima di andare in aula: se non bastano, alleggerisce il decreto o cerca una ricetta di compromesso */
   const vantaggio = () => { const v = contaPiano(S, P, nelGoverno(S) ? "appoggia" : "attacca"); return v.si - v.no; }; let top = { m: P.mosse, v: vantaggio() };
   for (const [f, c] of [[0.75, false], [1, true], [0.5, false], [0.6, true]] as const) { if (top.v > 6) break; P.mosse = ricetta(S, tipo, pos, forza * f, c); const v = vantaggio(); if (v > top.v) top = { m: P.mosse, v }; } P.mosse = top.m;

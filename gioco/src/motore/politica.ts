@@ -25,7 +25,7 @@ import { nuovoIter } from "./iter";
 import { entraInVigore, progettoAltrui } from "./leggi";
 import { daTogliere, nomeTaglio, promette, radicata, toglie } from "./pulizia";
 import { attesa, lunaDiMiele } from "./svolte";
-import { ideeDi, muoviPiano } from "./piano";
+import { annunciaScomoda, ideeDi, muoviPiano } from "./piano";
 import { umoreLinee } from "./dossier";
 import { STORICI, type Storico } from "../contenuti/storici";
 import { personeDi } from "./volti";
@@ -281,7 +281,7 @@ export function governoAltrui(S: Stato) {
   muoviPiano(S); const g = S.governo, P = g.piano?.fase == "riforme" ? g.piano : undefined, pos = P ? ideeDi(S) : media(S, g.partiti), eta = S.mese - g.dal; if (camereSciolte(S)) return;
   /* le riforme del piano vengono prima di tutto il resto, una alla volta, sempre con il voto delle Camere */
   if (P?.leggi.length && S.scadenza - S.mese > 4 && S.iter.filter((i) => i.autore == "governo").length < 3) {
-    const id = P.leggi.shift()!; if (!S.vigore.some((v) => v.legge == id) && !S.iter.some((i) => i.legge == id)) { const x = progettoAltrui(S, id, pos); if (passera(S, x) > 0.3) { S.iter.push(x); entraLegge(S, id); } }
+    const id = P.leggi.shift()!; if (!S.vigore.some((v) => v.legge == id) && !S.iter.some((i) => i.legge == id)) { const x = progettoAltrui(S, id, pos); if (passera(S, x) > (id == P.scomoda ? 0.12 : 0.3)) { S.iter.push(x); if (id == P.scomoda) annunciaScomoda(S, id); entraLegge(S, id); } }
   }
   const loro = S.iter.filter((i) => i.autore == "governo").length; if (caso(S) < (g.tecnico ? [P ? 0.75 : 0.5, P ? 0.4 : 0.2, 0] : [0.85, 0.5, 0.25])[Math.min(loro, 2)]! && loro < 3 && S.scadenza - S.mese > 4) {
     const l = Object.values(LEGGI).filter((L) => !L.svolta && !S.riserve?.includes(L.id) && !radicata(S, L.id) && L.sistema != S.sistema && !(L.sistema && (eta < 12 || S.usati.sistemaloro !== undefined && S.mese - S.usati.sistemaloro < 72)) && !S.vigore.some((v) => v.legge == L.id) && !S.iter.some((i) => i.legge == L.id) && !S.bocciate.some((b) => b.legge == L.id && S.mese - b.mese < 20)).map((L) => {

@@ -350,6 +350,8 @@ export interface Piano {
   leggi: string[];
   /** quanto sposta il decreto, in punti di Pil */
   mosse: { spese: Partial<Record<VoceSpesa, number>>; entrate: Partial<Record<VoceEntrata, number>>; evasione: number };
+  /** la riforma per la crescita che scontenta anche i suoi */
+  scomoda?: string; esito?: "proposta" | "passata" | "bocciata";
   /** com'erano Pil e spread quando è nato */
   crescita: number; spread: number;
   /** tentativi già falliti */
@@ -525,7 +527,7 @@ export interface Stato {
   memorie: Memoria[];
   iter: Iter[];
   vigore: InVigore[];
-  bocciate: { legge: string; mese: number }[];
+  bocciate: { legge: string; mese: number; /** era una legge del governo in carica */ gov?: boolean }[];
   sistema: string;
   regole: string[];
   presidente: { nome: string; dal: number };

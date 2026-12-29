@@ -43,7 +43,7 @@ import { muoviLinee } from "./ministri";
 import { muoviSquadra } from "./squadra";
 import { nelGoverno, socioMinore } from "./ruolo";
 import { muoviPeso } from "./peso";
-import { dopoCongresso, eSfida, muoviSvolte } from "./svolte";
+import { chiedeIlVoto, dopoCongresso, eSfida, muoviSvolte } from "./svolte";
 import { pesoRegioni, preparaTornata, votaRegioni, votanoIn } from "./regionali";
 import type { Conta, Gruppo, Momento, Partito, Obiettivo, Quote, Risultato, Stato, Voce } from "./tipi";
 
@@ -56,7 +56,7 @@ export function unMese(S: Stato) {
   const io = S.partiti[S.io.partito]!;
   S.io.leadership = tra(S.io.leadership + (versoGuida(S) - S.io.leadership) * 0.025 + campana(S) * 0.3, 3, 97); smorza(S);
   if (S.io.leadership < 20 && !S.coda.length && S.mese - (S.usati.congresso ?? -99) > 24 && caso(S) < 0.25) { S.usati.congresso = S.mese; S.coda.push({ t: "congresso" }); }
-  calendario(S, m, gov); muoviSvolte(S); muoviTavoli(S); muoviStrasburgo(S);
+  calendario(S, m, gov); muoviSvolte(S); chiedeIlVoto(S); muoviTavoli(S); muoviStrasburgo(S);
   if (S.mese % 3 == 0 || caso(S) < 0.34) for (const k in prima) { const d = S.voci[k as Voce] - (S.storiaVoci?.[k as Voce] ?? S.voci[k as Voce]); if (Math.abs(d) > 3.2) { fatto(S, d > 0 ? "voce_su" : "voce_giu", 5, { tema: VOCI[k as Voce].nome, cosa: VOCI[k as Voce].cosa.toLowerCase(), nodo: k, area: VOCI[k as Voce].area }); (S.storiaVoci ??= {})[k as Voce] = S.voci[k as Voce]; } }
   if (!S.storiaVoci) S.storiaVoci = { ...S.voci };
   if (!S.coda.some((x) => x.t == "formazione" || x.t == "elezioni" || x.t == "vicenda" || x.t == "fazione" || x.t == "patto" || x.t == "spoglio") && S.coda.length < 2 && S.scadenza - S.mese > 1 && caso(S) < (S.mese - (S.usati.vicenda ?? -9) > 1 ? (gov ? (S.mese - S.governo.dal == 1 ? 1 : 0.72) : 0.5) : gov ? 0.3 : 0.18)) { const f = socioMinore(S) || (allOpposizione(S) && caso(S) < 0.72) ? pescaFuori(S) : undefined, v = f ? undefined : pescaVicenda(S); if (f) { S.usati.vicenda = S.mese; S.coda.push({ t: "fuori", ...f }); } if (v) { S.usati.vicenda = S.mese; S.coda.push({ t: "vicenda", id: v }); } }

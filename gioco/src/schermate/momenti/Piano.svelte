@@ -13,7 +13,7 @@
   {:else}
     <h2>Che cosa c’è nel decreto</h2><ul>{#each misure(S, P).slice(0, 5) as x}<li>{x.t}</li>{/each}</ul>
     <p class="poco">{#if pagano.length}<b>Pagano di più:</b> {nomi(pagano)}.{" "}{/if}{#if respirano.length}<b>Ci guadagnano:</b> {nomi(respirano)}.{/if}</p>
-    {#if P.leggi.length}<h2>Poi le riforme, una alla volta</h2><div class="lista">{#each P.leggi as l}<button class="riga" onclick={() => apri({ t: "legge", id: l })}><span class="cresce">{LEGGI[l]!.nome}</span><small class="muto">Leggi</small></button>{/each}</div>{/if}
+    {#if P.leggi.length}<h2>Poi le riforme, una alla volta</h2>{#if P.scomoda}<p class="poco">La prima è la più difficile da spiegare: può aiutare la crescita, ma scontenta molti elettori.</p>{/if}<div class="lista">{#each P.leggi as l}<button class="riga" onclick={() => apri({ t: "legge", id: l })}><span class="cresce">{LEGGI[l]!.nome}</span><small class="muto">Leggi</small></button>{/each}</div>{/if}
     {#if voti}<p class="poco conta">Alla Camera, prima del vostro voto: <b class="num">{num(voti.si)}</b> sì, <b class="num">{num(voti.no)}</b> no.</p>{/if}
     <div class="pila">{#each scelteRisposta(S) as x}<button class="scheda" class:scelto={scelta == x.id} aria-pressed={scelta == x.id} disabled={!!x.no} onclick={() => (scelta = x.id)}><b>{x.nome}</b><p class="poco muto">{x.no ?? x.cosa}</p></button>{/each}</div>
   {/if}

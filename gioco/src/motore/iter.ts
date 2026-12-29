@@ -1,4 +1,5 @@
 /* Il cammino di una legge: preparazione, commissione, emendamenti, voti, firma, Corte, referendum. */
+import { esitoScomoda } from "./piano";
 import { contaApprovata } from "./lavori";
 import { socioMinore } from "./ruolo";
 import { LEGGI } from "../contenuti/leggi";
@@ -97,11 +98,11 @@ export function approva(S: Stato, it: Iter) {
   if (strappo) { mio.spinta -= strappo * 0.03; mio.unita = tra(mio.unita - strappo * 2.5, 20, 96); fatto(S, "delusi", 6, { io: mio.leader, p: mio.nome, legge: L.nome, idea: mio.idea.corrente.toLowerCase() }); nota(S, `«${L.nome}» divide i tuoi elettori.`); }
   if (it.autore == "io") { S.statistiche.approvate++; if (v.mancanti.length) S.statistiche.forzate++; S.io.leadership = tra(S.io.leadership + (L.taglia == 3 ? 3 : 1), 0, 100); if (S.programma.includes(L.id)) { S.programma = S.programma.filter((x) => x != L.id); ricordaTutti(S, 1.5, "Una promessa mantenuta"); } }
   for (const p of Object.values(S.partiti)) if (p.richiesta && it.autore == "io" && (L.effetti[p.richiesta.voce] ?? 0) > 2) { p.richiesta = undefined; p.fiducia = tra(p.fiducia + 8, 0, 98); aiuta(S, p.id, `«${L.nome}», che aspettava`); nota(S, `${p.nome} ottiene la risposta che chiedeva.`); }
-  contaApprovata(S); reazioneEstera(S, L.id);
+  contaApprovata(S); reazioneEstera(S, L.id); if (it.autore == "governo") esitoScomoda(S, L.id, true);
   fatto(S, "approvata", 6 + L.taglia, { legge: L.nome, area: L.area, io: it.autore == "io" ? 1 : 0, gov: S.governo.nome, resto: Math.round(it.resto * 100) }); nota(S, `Approvata «${L.nome}».`);
 }
 function respinta(S: Stato, it: Iter, ramo: string) {
-  S.iter = S.iter.filter((x) => x != it); S.bocciate.push({ legge: it.legge, mese: S.mese }); if (it.via == "decreto") togli(S, it.legge);
+  S.iter = S.iter.filter((x) => x != it); S.bocciate.push({ legge: it.legge, mese: S.mese, ...(it.autore == (S.ruolo == "governo" ? "io" : "governo") ? { gov: true } : {}) }); if (it.via == "decreto") togli(S, it.legge);
   const L = LEGGI[it.legge]!; fatto(S, "bocciata", 9, { legge: nomeIter(it), ramo, gov: S.governo.nome, area: L.area }); nota(S, `Bocciata al${ramo == "Camera" ? "la Camera" : " Senato"}: «${nomeIter(it)}».`);
   if (it.autore == "io" && socioMinore(S)) { S.statistiche.bocciate++; S.io.leadership = tra(S.io.leadership - 2.5, 0, 100); S.partiti[S.io.partito]!.spinta -= 0.006; return; }
   if (it.autore == "io" && S.ruolo != "governo") {
@@ -110,6 +111,7 @@ function respinta(S: Stato, it: Iter, ramo: string) {
     if (g > 0.4) ricordaTutti(S, -tra(g * 0.5, 0.2, 1.4), `Ha detto no a «${nomeIter(it)}»`); return;
   }
   if (it.autore == "io") { S.statistiche.bocciate++; S.io.leadership = tra(S.io.leadership - 3.5, 0, 100); S.fronte = tra(S.fronte + 5, 0, 100); ricordaTutti(S, -1, "Il governo battuto in aula"); S.conti.spread += 6; }
+  if (it.autore == "governo" && !it.fiducia) esitoScomoda(S, it.legge, false);
   if (it.fiducia) { ricordaTutti(S, -2, "La fiducia negata"); S.io.leadership = tra(S.io.leadership - (it.autore == "io" ? 10 : 0), 0, 100); cade(S, `Il Parlamento ha negato la fiducia su «${nomeIter(it)}».`); }
 }
 /** Un mese in Parlamento. */

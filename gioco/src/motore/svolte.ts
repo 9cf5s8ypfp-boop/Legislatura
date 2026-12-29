@@ -1,9 +1,9 @@
 /* Fatti che succedono in ogni partita, a una data precisa: nell'aprile 2030 il Movimento 5 Stelle cambia guida e linea, nell'aprile 2031 tocca al Partito Democratico. Chi guida uno dei due partiti può provare a vincere la sfida. */
 import { GRUPPI } from "../contenuti/paese";
-import { tra } from "./caso";
+import { caso, tra } from "./caso";
 import { intenzioni } from "./elezioni";
 import { iniziaFazioni } from "./fazioni";
-import { cade, cambiaLeader, camereSciolte, crea, fatto, nota } from "./politica";
+import { cade, cambiaLeader, camereSciolte, crea, fatto, nota, scioglie } from "./politica";
 import type { Asse, Assi, Gruppo, Momento, Partito, Stato } from "./tipi";
 
 export const DATE = { m5: 27, pd: 39 } as const;
@@ -59,8 +59,21 @@ function esceSchlein(S: Stato, p: Partito): Partito | undefined {
 }
 const entusiasmo = (S: Stato, v: number) => { for (const g in GRUPPI) S.giudizio[g as Gruppo] = tra(S.giudizio[g as Gruppo] + v, 5, 92); };
 /** Il consenso personale di Silvia Salis: vale quando arriva a Palazzo Chigi, e con gli anni si consuma. */
-export function lunaDiMiele(S: Stato) { if (S.governo.premier == SFIDA.pd.capo && S.usati["svolta:pd"] !== undefined && S.partiti.pd?.leader == SFIDA.pd.capo) entusiasmo(S, Math.max(0, 7 - (S.mese - S.usati["svolta:pd"]!) * 0.08)); }
+export function lunaDiMiele(S: Stato) {
+  /* arrivare a Palazzo Chigi senza passare dalle urne non porta entusiasmo: porta sospetti, anche tra gli alleati */
+  if (S.governo.premier == SFIDA.pd.capo && S.mese != S.inizioLeg && S.usati["svolta:pd"] !== undefined && S.mese - S.usati["svolta:pd"]! < 6 && !S.governo.tecnico) { entusiasmo(S, -4); for (const p of S.governo.partiti) if (p != "pd") S.partiti[p]!.fiducia = tra(S.partiti[p]!.fiducia - 9, 2, 98); return; }
+  if (S.governo.premier == SFIDA.pd.capo && S.usati["svolta:pd"] !== undefined && S.partiti.pd?.leader == SFIDA.pd.capo) entusiasmo(S, Math.max(0, 7 - (S.mese - S.usati["svolta:pd"]!) * 0.08)); }
 
+/** Caduto il governo Schlein, il Partito Democratico ha una guida nuova e sondaggi più alti dei suoi seggi: può preferire le urne a un governo nato in Parlamento. */
+export function chiedeIlVoto(S: Stato): boolean {
+  const p = S.partiti.pd; if (!p || S.usati["svolta:pd"] !== S.mese || p.leader != SFIDA.pd.capo || S.io.partito == "pd" || S.governo.premier != "Elly Schlein" || camereSciolte(S) || S.scadenza - S.mese < 7 || !S.coda.some((m) => m.t == "formazione")) return false;
+  const cresce = intenzioni(S).pd! - (S.ultime?.voti.pd ?? 0); if (caso(S) > tra(0.45 + cresce * 0.03, 0.3, 0.8)) return false; versoIlVoto(S, cresce); return true;
+}
+/** Le Camere si sciolgono; chi c'era resta per gli affari correnti. */
+export function versoIlVoto(S: Stato, cresce: number) {
+  S.coda = S.coda.filter((m) => m.t != "formazione" && m.t != "campagna"); S.tentativi = []; delete S.tavolo; scioglie(S, 3);
+  S.coda.push({ t: "avviso", titolo: "Si torna a votare", testo: `${SFIDA.pd.capo} rinuncia a un governo nato in Parlamento${cresce > 1 ? ", con i sondaggi in salita," : ""} e chiede le urne. Gli alleati non trovano un altro nome. Il Presidente scioglie le Camere: il governo ${S.governo.nome} resta solo per gli affari correnti.` }, { t: "campagna" });
+}
 /** Se un governo Schlein cade prima dell'aprile 2031, il partito non aspetta: arrivano subito Salis e la fine dell'alleanza rossoverde. */
 const caduta = (S: Stato) => S.mese <= DATE.pd + 1 && S.diario.some((d) => d.m <= S.mese && d.t.startsWith("Cade il governo Schlein"));
 /** Gli annunci si leggono in ordine, prima di tutto il resto. */
@@ -120,7 +133,7 @@ function dividiAvs(S: Stato, ora: boolean) {
 }
 /** Chi vota a destra si mobilita: nei mesi di campagna quel campo recupera quasi tutto quello che ha perso. */
 function rimonta(S: Stato) {
-  const manca = S.scadenza - S.mese; if (!S.usati.daRiprendere || manca < 1 || manca > 3) return; const q = intenzioni(S), l = Object.values(S.partiti).filter(aDestra), tot = l.reduce((t, p) => t + q[p.id]!, 0), torna = Math.min((S.usati.daRiprendere ?? 0) * 0.28, 3.3); if (!tot || tot > 60) return;
+  const manca = S.scadenza - S.mese; if (!S.usati.daRiprendere || manca < 1 || manca > 3) return; const q = intenzioni(S), l = Object.values(S.partiti).filter(aDestra), tot = l.reduce((t, p) => t + q[p.id]!, 0), torna = Math.min((S.usati.daRiprendere ?? 0) * 0.265, 3.1); if (!tot || tot > 60) return;
   const T: Record<string, number> = {}; for (const k in q) T[k] = q[k]! * (aDestra(S.partiti[k]!) ? 1 + torna / tot : 1 - torna / (100 - tot)); imposta(S, T); if (manca == 1) delete S.usati.daRiprendere;
 }
 /** Le correnti di prima non hanno più senso nel partito nuovo. */

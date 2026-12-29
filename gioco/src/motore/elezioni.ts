@@ -5,7 +5,7 @@ import { campana, caso, somma, tra } from "./caso";
 import { distanza } from "./parlamento";
 import { scarto } from "./rete";
 import { nazionale, postiPer, segnoFisso, spinge, voteTerritori, type Spinte, type Voti } from "./territori";
-import { pesoAlternativa } from "./fatica";
+import { lavoro, pesoAlternativa } from "./fatica";
 import { vantaggio } from "./ordine";
 import { votoUtile } from "./natura";
 import { casa, inLista, listaMista, listeDi, poloVoto } from "./lista";
@@ -14,14 +14,15 @@ import type { Gruppo, Nodo, Partito, Posizione, Risultato, Stato, Voce } from ".
 export { SISTEMI } from "../contenuti/sistemi";
 export const affinita = (p: Posizione, g: Posizione) => -((p.e - g.e) ** 2 + (p.u - g.u) ** 2 * 0.7 + (p.s - g.s) ** 2 * 0.9 + (p.a - g.a) ** 2 * 0.5 + (p.d - g.d) ** 2 * 0.4) / 170;
 /** Voti di ogni partito in un gruppo, prima di normalizzare. */
-interface Campo { alt: number; van: number; /** voglia di cambiare: dopo il primo anno chi sta fuori si organizza, dopo un mandato intero diventa più attraente */ nuovo: number; estremi: Set<string>; onda: Record<string, number>; utile?: Record<string, number>; mista: boolean }
-const campo = (S: Stato): Campo => ({ alt: pesoAlternativa(S), van: vantaggio(S), nuovo: S.governo.tecnico ? 0 : tra((S.mese - S.potere - 14) * 0.003, 0, 0.085) + tra((S.mese - S.potere - 62) * 0.0018, 0, 0.17), estremi: new Set(Object.values(S.partiti).filter((p) => p.antisistema && p.polo && p.id != p.polo).map((p) => p.polo!)), onda: Object.fromEntries(Object.values(S.partiti).map((p) => [p.id, onda_(S, p)])), utile: votoUtile(S), mista: listaMista(S) });
+interface Campo { alt: number; van: number; /** voglia di cambiare: dopo il primo anno chi sta fuori si organizza, dopo un mandato intero diventa più attraente */ nuovo: number; /** da 0 a 1 in due anni di governo */ prova: number; /** leggi improvvisate e bocciate: chi governa le paga */ male: number; estremi: Set<string>; onda: Record<string, number>; utile?: Record<string, number>; mista: boolean }
+const campo = (S: Stato): Campo => ({ alt: pesoAlternativa(S), van: vantaggio(S), nuovo: S.governo.tecnico ? 0 : tra((S.mese - S.potere - 14) * 0.003, 0, 0.085) + tra((S.mese - S.potere - 62) * 0.0018, 0, 0.17), prova: tra((S.mese - S.potere) / 24, 0, 1), male: lavoro(S).peso, estremi: new Set(Object.values(S.partiti).filter((p) => p.antisistema && p.polo && p.id != p.polo).map((p) => p.polo!)), onda: Object.fromEntries(Object.values(S.partiti).map((p) => [p.id, onda_(S, p)])), utile: votoUtile(S), mista: listaMista(S) });
 function pesoIn(S: Stato, p: Partito, g: Gruppo, C: Campo): number {
   const g0 = S.giudizio[g] - 45, j = g0 < 0 ? -6.5 * Math.tanh(-g0 / 6.5) : g0, dentro = S.governo.partiti.includes(p.id);
   let e = 0;
-  if (dentro) e = j * (p.id == S.governo.partiti[0] ? 0.026 : 0.021) * (S.governo.tecnico ? 0.5 : 1);
+  /* con il tempo a chi governa, alleati compresi, non basta la sufficienza: si viene confermati per ciò che si è fatto, non per abitudine */
+  if (dentro) e = (j * (p.id == S.governo.partiti[0] ? 0.026 : 0.021) + C.prova * (j * 0.01 - 0.036)) * (S.governo.tecnico ? 0.5 : 1);
   else e = -j * (p.antisistema ? 0.014 : 0.006);
-  if (dentro) e += C.van; /* dove le garanzie sono deboli il campo è inclinato verso chi governa */
+  if (dentro) e += C.van - C.male; /* dove le garanzie sono deboli il campo è inclinato verso chi governa */
   else { e += C.nuovo - (S.ricordi?.[p.id]?.[g] ?? 0) * 0.011; if (C.alt) e += p.id == S.io.partito ? C.alt : p.polo && p.polo == S.partiti[S.io.partito]!.polo ? C.alt * 0.6 : 0; }
   /* allearsi con una forza antisistema porta i suoi voti, ma una parte dei moderati si allontana e i più duri si sentono traditi */
   if (p.polo && C.estremi.has(p.polo)) e -= p.antisistema ? 0.2 : 0.125;
