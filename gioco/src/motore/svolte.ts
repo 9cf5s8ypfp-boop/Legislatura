@@ -99,7 +99,26 @@ export function muoviSvolte(S: Stato, storia = false) {
     /* chi perde il partito perde anche Palazzo Chigi */
     if (premier && !gia && !camereSciolte(S)) cade(S, `${vecchio} non guida più ${p.nome} e lascia Palazzo Chigi.`);
   }
-  if (!storia || ora) dividiAvs(S, ora);
+  if (!storia || ora) dividiAvs(S, ora); arrivaAppendino(S, storia);
+}
+
+/* ---------- Alternativa Progressista cambia guida ---------- */
+export const CIVILE = "Chiara Appendino";
+const DIRITTI = ["matrimonio", "carbontax", "finevita", "rinnovabili", "consenso", "suolo", "cittadinanza", "treni", "parita", "comunitaen", "aborto", "plastica", "congedi", "alberi", "dissesto", "no_atomo", "mod_l194", "educaz", "nonnati", "femminicidio"];
+/** Con Di Battista alla guida del Movimento chi è più moderato se ne va: Appendino entra in Alternativa Progressista e la guida, Schlein esce di scena. Il partito vive di diritti civili e ambiente. */
+function arrivaAppendino(S: Stato, storia: boolean) {
+  const p = S.partiti.schlein, m = S.partiti.m5, vecchio = p?.leader ?? ""; if (!p || !m || S.usati["svolta:ap"] !== undefined || m.leader != SFIDA.m5.capo || !libero(S, CIVILE, p) || S.governo.premier == vecchio || S.coda.some((x) => x.t == "elezioni") || (!storia && p.nato >= S.mese)) return;
+  S.usati["svolta:ap"] = S.mese; const prima = intenzioni(S), f = p.fiducia, passano = Math.min(prima.m5! * 0.14, 1.6);
+  if (vecchio != CIVILE) cambiaLeader(S, p, "è arrivata dal Movimento 5 Stelle", CIVILE); p.fiducia = f; p.unita = tra(p.unita + 5, 20, 90); S.usati["ex:Elly Schlein"] = S.mese; delete S.usati["ex:" + CIVILE];
+  p.pos = { e: -4, u: 6, s: -9, a: 8, d: -4 }; p.temi = ["territorio", "energia", "giovani"]; p.aree = [1.12, 1.05, 0.82];
+  p.idea = { ...p.idea, corrente: "Diritti civili ed ecologia", vuole: DIRITTI, mai: p.idea.mai.filter((l) => !DIRITTI.includes(l)), ala: ["Ecologisti pragmatici", 0.3, { e: 3, u: 1 }], vive: { diritti: 0.4, ecologia: 0.4 } };
+  /* la segue una piccola parte degli eletti e degli elettori; tutti gli altri restano dove sono */
+  const c = Math.round(m.camera * 0.12), s = Math.round(m.senato * 0.12); m.camera -= c; p.camera += c; m.senato -= s; p.senato += s; m.unita = tra(m.unita + 2, 20, 96);
+  imposta(S, { ...prima, m5: prima.m5! - passano, schlein: prima.schlein! + passano });
+  for (const a in S.ministri) { const x = S.ministri[a as keyof typeof S.ministri]!; if (x.nome == CIVILE && S.governo.partiti.includes("schlein")) x.partito = "schlein"; }
+  if (S.io.partito == "schlein") { S.io.nome = p.leader; correnti(S); } delete S.tavolo;
+  fatto(S, "svolta_ap", 10, { nuovo: CIVILE, vecchio, p: p.nome }); nota(S, `${CIVILE} lascia il ${m.nome} ed entra in ${p.nome}.`);
+  annuncia(S, { t: "avviso", titolo: `${CIVILE} guida ${p.nome}`, testo: `Con ${m.leader} il Movimento ha preso una strada che ${CIVILE}, più moderata, non condivide. Entra in ${p.nome} e ne prende la guida${c ? `: la ${c == 1 ? "segue un deputato" : `seguono ${c} deputati`}` : ""}.${vecchio == "Elly Schlein" ? " Elly Schlein lascia la politica di primo piano." : ""} Il partito punta tutto su diritti civili e ambiente. I sondaggi lo danno al ${Math.round(intenzioni(S).schlein!)}%.` });
 }
 /** Se il partito lo guida chi gioca, la sfida passa dal congresso e si può vincere. */
 function sfida(S: Stato, k: Quale) {

@@ -23,7 +23,7 @@ export function membri(S: Stato): Partito[] {
 }
 const alleati = (S: Stato) => membri(S).filter((p) => p.id != S.io.partito);
 /** Campo largo e Centrodestra sono i nomi di partenza; quello scelto da chi gioca li sostituisce ovunque. */
-export const nomeDelPolo = (S: Stato, polo?: string | null): string | undefined => (polo && polo == S.partiti[S.io.partito]?.polo && S.coalizione?.nome ? S.coalizione.nome : polo == "cl" ? "Campo largo" : polo == "cd" ? "Centrodestra" : polo?.startsWith("lista:") ? nomeLista(S) : poloNuovo(S, polo));
+export const nomeDelPolo = (S: Stato, polo?: string | null): string | undefined => (polo && polo == S.partiti[S.io.partito]?.polo && S.coalizione?.nome ? S.coalizione.nome : polo == "cl" ? "Campo largo" : polo == "cd" ? "Centrodestra" : polo && polo == S.divisi?.b ? "Destra radicale" : polo?.startsWith("lista:") ? nomeLista(S) : poloNuovo(S, polo));
 /** Un polo nato durante la partita prende il nome dalle idee di chi lo forma, non da chi lo ha aperto. */
 const poloNuovo = (S: Stato, polo?: string | null): string | undefined => {
   const l = polo && /^(polo|fronte):/.test(polo) ? Object.values(S.partiti).filter((p) => p.polo == polo) : []; if (l.length < 2) return; const t = somma(l.map((p) => p.base)), m = (k: Asse) => somma(l.map((p) => p.pos[k] * p.base)) / t, x = m("e") * 0.5 + m("s") * 0.5;

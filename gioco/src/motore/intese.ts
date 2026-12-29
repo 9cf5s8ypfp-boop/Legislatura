@@ -33,6 +33,7 @@ const spintaPatti = (S: Stato) => { const f = adattati(S), k = PATTI[S.sistema] 
 export const soloSoglia = (S: Stato) => S.sistema == "tedesco" || S.sistema == "proporzionale";
 /** Quanto conviene, da 0 a 1: chi è già primo non cerca nessuno, chi insieme passa in testa sì. */
 function conviene(S: Stato, a: Parte, b: Parte, tutti: Parte[], q: Record<string, number>): number {
+  if (S.divisi && [a, b].every((x) => x.l.some((p) => p.polo == S.divisi!.a || p.polo == S.divisi!.b)) && a.capo.polo != b.capo.polo) return 0;
   const d = lontani(S, a, b, q); if (d > LIMITE) return 0; const max = Math.max(a.voti, b.voti), min = Math.min(a.voti, b.voti), rivale = Math.max(0, ...tutti.filter((x) => x != a && x != b).map((x) => x.voti)), insieme = a.voti + b.voti;
   if (soloSoglia(S)) { const s = S.sistema == "tedesco" ? 5 : 1; return min < s && max < s * 1.6 ? tra((0.12 + (insieme >= s ? 0.28 : 0) - Math.max(0, d - 3) * 0.07) * (S.sistema == "tedesco" ? 1 + adattati(S) * 0.4 : 1), 0, 0.6) : 0; }
   if (max > (S.sistema == "attuale" ? 44 : 50) && max > rivale + 8) return 0; /* chi vince da solo non divide i collegi */

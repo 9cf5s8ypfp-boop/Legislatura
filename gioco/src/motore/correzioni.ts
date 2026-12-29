@@ -2,7 +2,7 @@
 import { GRUPPI } from "../contenuti/paese";
 import { blocchi, intenzioni, ripartisci } from "./elezioni";
 import { segnaSconfitte } from "./movimento";
-import { formaSquadra, media } from "./politica";
+import { cambiaLeader, fatto, formaSquadra, media, nota } from "./politica";
 import { vicinanza } from "./parlamento";
 import { imposta, versoIlVoto } from "./svolte";
 import { nazionale, spinge, voteTerritori } from "./territori";
@@ -40,6 +40,29 @@ export function tornaAlVoto(S: Stato): boolean {
   for (const p of partiti) delete S.ricordi?.[p];
   S.diario = S.diario.filter((d) => d.t != "Giura il governo Salis I."); S.fatti = S.fatti.filter((f) => f.tipo != "nuovo_governo"); versoIlVoto(S, 5); imposta(S, sondaggi); return true;
 }
+/** Dopo l'arrivo di Di Battista la destra si divide: da una parte Fratelli d'Italia con i due partiti più radicali, dall'altra il centrodestra con una Lega moderata. Solo in quella partita, fino al prossimo voto. */
+const DESTRA = "ritocco:destra", FRONTE = "fronte:fdi";
+export function dividiDestra(S: Stato, apre = false): boolean {
+  if (S.divisi) {
+    if (S.divisi.leg != S.legislatura) delete S.divisi; else for (const p of Object.values(S.partiti)) if (p.polo == S.divisi.a || p.polo == S.divisi.b) S.usati["addio:" + p.id] = S.mese;
+    return false;
+  }
+  const sua = S.usati[URNE] !== undefined || S.governi.some((g) => g.nome == "Schlein I" && g.dal == -8 && g.al == 13), fdi = S.partiti.fdi; if (!apre || !sua || !fdi || S.usati[DESTRA] !== undefined || S.usati["svolta:m5"] === undefined || S.coda.some((x) => x.t == "elezioni")) return false;
+  S.usati[DESTRA] = S.mese; const io = S.io.partito, q = intenzioni(S), tutti = Object.values(S.partiti).filter((p) => p.id != io), radicali = tutti.filter((p) => p == fdi || p.id == "fn" || /^fronte identitario$/i.test(p.nome)), moderati = tutti.filter((p) => !radicali.includes(p) && (p.polo == "cd" || (!p.polo && !p.antisistema && p.pos.s > 2 && p.pos.e > 0)));
+  for (const [l, polo] of [[radicali, FRONTE], [moderati, "cd"]] as const) for (const p of l) { p.polo = polo; p.idea.maiCon = p.idea.maiCon.filter((x) => !l.some((y) => y.id == x)); S.usati["adesione:" + p.id] = S.usati["addio:" + p.id] = S.mese; }
+  S.intese = S.intese?.filter((x) => !x.con.includes("cd") && !x.con.includes(FRONTE)); if (!S.intese?.length) delete S.intese;
+  const le = S.partiti.le, zaia = "Luca Zaia"; let lega = "";
+  if (le && le.id != io) {
+    const era = le.leader, f = le.fiducia; if (era != zaia && !Object.values(S.partiti).some((p) => p.leader == zaia)) { cambiaLeader(S, le, "vince la linea dei governatori", zaia); le.fiducia = f; } delete S.usati["ex:" + zaia];
+    le.pos = { e: 5, u: 1, s: 5, a: -4, d: 3 }; le.idea = { ...le.idea, corrente: "Autonomismo moderato", vuole: LEGA, mai: le.idea.mai.filter((x) => !LEGA.includes(x)), ala: ["Identitari", 0.3, { s: 4, u: -5 }] };
+    lega = ` La Lega${le.leader == zaia ? ", con Luca Zaia," : ""} sceglie una linea più moderata e resta nel centrodestra${moderati.length > 1 ? ` con ${elenco(moderati.filter((p) => p != le).map((p) => p.nome))}` : ""}.`;
+  }
+  delete S.tavolo; imposta(S, q); S.divisi = { a: "cd", b: FRONTE, leg: S.legislatura };
+  const soci = elenco(radicali.map((p) => p.nome)); fatto(S, "destra_divisa", 10, { leader: fdi.leader, soci }); nota(S, "La destra si divide in due coalizioni.");
+  let i = 0; while (S.coda[i]?.t == "avviso") i++; S.coda.splice(i, 0, { t: "avviso", titolo: "La destra si divide in due", testo: `${soci} formano una coalizione di destra radicale, guidata da ${fdi.leader}.${lega} Al prossimo voto si presentano separati.` }); return true;
+}
+const elenco = (l: string[]) => l.join(", ").replace(/, ([^,]*)$/, " e $1");
+const LEGA = ["autonomia", "irap", "concorrenza", "municipi", "aziendali", "modellogenova", "ferrovie", "deregola", "fusioni", "custodi"];
 /** Riscrive il risultato del voto: voti, collegi, seggi e tutto ciò che ne dipende. */
 function riscrivi(S: Stato, T: Record<string, number>) {
   const vecchi = S.ultime!.voti;

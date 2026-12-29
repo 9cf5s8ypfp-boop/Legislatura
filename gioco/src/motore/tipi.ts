@@ -553,6 +553,8 @@ export interface Stato {
   programma: string[];
   firme: Quesito | null;
   peso?: Peso;
+  /** due coalizioni che fino al prossimo voto non si presentano insieme */
+  divisi?: { a: string; b: string; leg: number };
   /** come i partiti si adattano alla legge elettorale; manca finché si vota con quella di partenza */
   natura?: { sis: string; dal: number; da: Record<string, number>; f: number };
   /** Compattezza di chi sta di fronte a te, 0-100: cresce quando sbagli. */

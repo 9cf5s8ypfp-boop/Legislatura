@@ -1,3 +1,4 @@
+import { LEGGI } from "../src/contenuti/leggi";
 import { describe, expect, it } from "vitest";
 import { intenzioni } from "../src/motore/elezioni";
 import { carica, nuovaPartita } from "../src/motore/partita";
@@ -53,4 +54,14 @@ describe("se il governo Schlein cade prima", () => {
   });
   it("chi guida Avs sceglie la metà e poi forma il governo", () => { const X = carica(JSON.stringify(caduto()))!; const m = X.coda.find((x) => x.t == "avviso" && x.bivio); expect(m).toBeTruthy(); gioca(X, "attento", 60); });
   it("se cade un altro governo non cambia niente", () => { const S = a(37, "fi", ["fdi", "le", "fi"]); S.usati["svolta:m5"] = 27; cade(S, "prova"); muoviSvolte(S); expect(S.partiti.pd!.leader).toBe("Elly Schlein"); expect(S.partiti.verdi).toBeUndefined(); });
+});
+describe("Appendino e Alternativa Progressista", () => {
+  const pronta = (io = "pp") => { const S = a(DATE.m5, io); S.scadenza = 200; muoviSvolte(S); S.mese = DATE.pd; S.coda = []; muoviSvolte(S); S.coda = []; return S; };
+  it("lascia il Movimento, guida il partito e lo porta su diritti e ambiente, una volta sola", () => {
+    const S = pronta(); expect(S.partiti.schlein!.leader).toBe("Elly Schlein"); S.mese++; const q = intenzioni(S), n = Object.values(S.partiti).reduce((t, p) => t + p.camera, 0); muoviSvolte(S); const p = S.partiti.schlein!, d = intenzioni(S);
+    expect(p.leader).toBe("Chiara Appendino"); expect(p.idea.vuole.every((l) => l in LEGGI)).toBe(true); expect(p.idea.vuole).toContain("matrimonio"); expect(p.idea.vuole).toContain("carbontax"); expect(p.temi).toContain("territorio");
+    expect(d.schlein!).toBeGreaterThan(q.schlein!); expect(d.m5!).toBeLessThan(q.m5!); for (const k of ["pd", "fdi", "le"]) expect(Math.abs(d[k]! - q[k]!)).toBeLessThan(0.2);
+    expect(Object.values(S.partiti).reduce((t, p) => t + p.camera, 0)).toBe(n); const l = S.coda.length; muoviSvolte(S); expect(S.coda).toHaveLength(l);
+  });
+  it("una partita già avanti la trova alla riapertura", () => { const S = pronta(), X = carica(JSON.stringify(S))!; expect(X.partiti.schlein!.leader).toBe("Chiara Appendino"); expect(X.coda[0]!.t).toBe("avviso"); expect(carica(JSON.stringify(X))!.coda).toHaveLength(X.coda.length); });
 });
