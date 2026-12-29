@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { garaDi } from "../../motore/primarie";
   /* Tutto quello che puoi fare dall'opposizione, un fronte alla volta. Ogni mossa dice prima che cosa dà e che cosa toglie. */
   import { dire } from "../../motore/dire"; import { LEGGI } from "../../contenuti/leggi"; import { MINISTERI, VOCI } from "../../contenuti/paese"; import type { Area, Voce } from "../../motore/tipi"; import { quale, soci } from "../../motore/agenda"; import { data } from "../../motore/partita"; import { nomeIter } from "../../motore/iter"; import { passera } from "../../motore/parlamento"; import { alternativa } from "../../motore/fatica"; import { frasiMinistro } from "../../motore/ministri"; import { membri, nomeCoalizione } from "../../motore/coalizione";
   import { umoreAlleato, alleatiLoro, candidatiOmbra, contro, crepa, giocaContro, leggiLoro, lineaSu, metaCredito, mosseContro, motiviCrepa, nominaOmbra, POSTI_OMBRA, probVetrina, regioniMie, seEsce, socioMinore, votiSfiducia, type Fronte, type MossaContro } from "../../motore/contro";
@@ -33,7 +34,7 @@
   {#if v == "alternativa"}
     <button class="scheda giu" onclick={() => apri({ t: "alternativa" })}><span class="riga"><b class="cresce">Alternativa pronta</b><b class="num">{num(alternativa(S).v)}</b></span><p class="poco">Che cosa vi manca per essere credibili al governo.</p></button>
     <button class="scheda giu" onclick={() => apri({ t: "coalizione" })}><b>{nomeCoalizione(S)}</b><p class="poco">{soci(S).length ? `Con ${soci(S).map((p) => p.nome).join(", ")}` : "Sei da solo"}. Nome, regole, inviti.</p></button>
-    {#if C.primarie && S.legislatura - C.primarie.leg < 2}<p class="poco">Le primarie le ha vinte {C.primarie.chi}.</p>{/if}{#if S.programma.length}<h2>Nel programma</h2><div class="lista">{#each S.programma as p}<button onclick={() => apri({ t: "legge", id: p })}>{LEGGI[p]!.nome}</button>{/each}</div>{/if}
+    {#if garaDi(S)}<p class="poco">Le primarie le ha vinte {garaDi(S)!.chi}.</p>{/if}{#if S.programma.length}<h2>Nel programma</h2><div class="lista">{#each S.programma as p}<button onclick={() => apri({ t: "legge", id: p })}>{LEGGI[p]!.nome}</button>{/each}</div>{/if}
   {/if}
   {#if v == "ombra"}<p class="poco giu">Credibilità: oggi {num(C.credito)}, e con questa squadra tende a {num(metaCredito(S))}.</p>{/if}
 </Foglio>

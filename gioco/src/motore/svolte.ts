@@ -152,7 +152,7 @@ function dividiAvs(S: Stato, ora: boolean) {
 }
 /** Chi vota a destra si mobilita: nei mesi di campagna quel campo recupera quasi tutto quello che ha perso. */
 function rimonta(S: Stato) {
-  const manca = S.scadenza - S.mese; if (!S.usati.daRiprendere || manca < 1 || manca > 3) return; const q = intenzioni(S), l = Object.values(S.partiti).filter(aDestra), tot = l.reduce((t, p) => t + q[p.id]!, 0), capo = S.partiti[S.governo.partiti[0] ?? ""], /* chi governa ha qualcosa da difendere, e i suoi vanno a votare di più */ alla = !S.governo.tecnico && !!capo && aDestra(capo), torna = Math.min((S.usati.daRiprendere ?? 0) * (alla ? 0.36 : 0.265), alla ? 4.2 : 3.1); if (!tot || tot > 60) return;
+  const manca = S.scadenza - S.mese; if (!S.usati.daRiprendere || manca < 1 || manca > 3) return; const q = intenzioni(S), l = Object.values(S.partiti).filter(aDestra), tot = l.reduce((t, p) => t + q[p.id]!, 0), capo = S.partiti[S.governo.partiti[0] ?? ""], /* chi governa ha qualcosa da difendere, e i suoi vanno a votare di più */ alla = !S.governo.tecnico && !!capo && aDestra(capo), /* al primo mandato la destra è ancora unita e vicina: recupera di più */ primo = S.legislatura == 20 && S.contro?.primarie?.polo == "cl", torna = Math.min((S.usati.daRiprendere ?? 0) * (alla ? (primo ? 0.4 : 0.36) : primo ? 0.285 : 0.265), alla ? (primo ? 4.7 : 4.2) : primo ? 3.3 : 3.1); if (!tot || tot > 60) return;
   const T: Record<string, number> = {}; for (const k in q) T[k] = q[k]! * (aDestra(S.partiti[k]!) ? 1 + torna / tot : 1 - torna / (100 - tot)); imposta(S, T); if (manca == 1) delete S.usati.daRiprendere;
 }
 /** Le correnti di prima non hanno più senso nel partito nuovo. */

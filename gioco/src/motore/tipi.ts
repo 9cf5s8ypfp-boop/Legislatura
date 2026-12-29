@@ -350,7 +350,7 @@ export interface Governo {
   programma?: Programma;
 }
 /** Un impegno di governo: chi lo ha voluto, e se scontenta qualcuno. */
-export interface PuntoProgramma { id: string; tipo: "fai" | "togli"; /** toglie una legge approvata durante la partita */ abroga?: boolean; di: string; scomoda?: boolean; detta?: boolean }
+export interface PuntoProgramma { id: string; tipo: "fai" | "togli"; /** toglie una legge approvata durante la partita */ abroga?: boolean; di: string; scomoda?: boolean; detta?: boolean; /** viene dal programma vero della coalizione */ vero?: "scritto" | "dichiarato" | "dedotto" }
 export interface Programma { dal: number; conti: "rigore" | "equilibrio" | "spesa"; punti: PuntoProgramma[] }
 /** Il piano di un governo in crisi: prima un decreto votato in Parlamento, poi le riforme. */
 export interface Piano {
@@ -452,7 +452,7 @@ export type TonoQuesito = "merito" | "governo" | "porta" | "si" | "no" | "casa" 
 export interface Quesito { legge: string; /** una legge vera trovata in vigore: `legge` è la scheda che la cancella */ reale?: boolean; /** 100 sono le 500 mila firme */ punti: number; di: string; aiuti?: string[]; dal?: number; /** firme di un mese */ passo?: number; fase?: "firme" | "corte" | "campagna"; corte?: number; voto?: number; tono?: TonoQuesito }
 /** Quanto conta chi sta fuori dal governo, e quanto è rimasto fedele a sé stesso. */
 export interface Peso { /** 0 ha ceduto su tutto, 100 non ha ceduto su niente */ puro: number; /** partito con cui divide il gruppo parlamentare */ gruppo?: string; /** vota la fiducia senza ministri */ appoggio?: { dal: number; /** ultima richiesta ottenuta */ ultima: number } }
-export interface Contro { voce: number; credito: number; ombra: Partial<Record<Area, Ministro>>; crepe: Record<string, number>; linee: Record<string, { l: Linea; dal: number; mio?: boolean; patto?: boolean }>; ragioni: { titolo: string; cosa: string; nodo: Nodo; v: number; mese: number }[]; vetrina?: { reg: string; k: Voce; dal: number; fino: number; p: number }; inchiesta?: { k: Voce; fino: number }; primarie?: { leg: number; vinte: boolean; chi: string }; comune?: number }
+export interface Contro { voce: number; credito: number; ombra: Partial<Record<Area, Ministro>>; crepe: Record<string, number>; linee: Record<string, { l: Linea; dal: number; mio?: boolean; patto?: boolean }>; ragioni: { titolo: string; cosa: string; nodo: Nodo; v: number; mese: number }[]; vetrina?: { reg: string; k: Voce; dal: number; fino: number; p: number }; inchiesta?: { k: Voce; fino: number }; primarie?: { leg: number; vinte: boolean; chi: string; /** la coalizione che ha votato, se non è per forza quella di chi gioca */ polo?: string }; comune?: number }
 
 export type Momento =
   | { t: "battaglia"; legge: string }
@@ -492,6 +492,7 @@ export type Momento =
   | { t: "conto"; chi: string; legge?: string }
   | { t: "fazione"; nome: string; tipo: "richiesta" | "attacco" | "strappo"; legge?: string }
   | { t: "racconto"; c: Capitolo }
+  | { t: "primarie" }
   | { t: "spoglio"; conte: Conta[]; esito: string }
   | { t: "urne"; r: EsitoEstero }
   | { t: "quesito"; legge: string; reale?: boolean; di: string }

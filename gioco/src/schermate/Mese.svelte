@@ -1,6 +1,6 @@
 <script lang="ts">
   /* Il mese: la mappa, al massimo tre cose, e due pulsanti sempre nello stesso posto. Il resto sta nel taccuino. */
-  import { camereSciolte } from "../motore/politica"; import { restano } from "../motore/agenda"; import { data } from "../motore/partita"; import { REGIONI } from "../contenuti/regioni";
+  import { camereSciolte } from "../motore/politica"; import { restano } from "../motore/agenda"; import { aprile, data } from "../motore/partita"; import { REGIONI } from "../contenuti/regioni";
   import { apri, avantiMese, comincia, fai, G, stato, vai, versoDopo } from "./gioco.svelte"; import { daDecidere, doveMuoversi, type SceltaMese } from "./scelte"; import { colorePolo } from "./nomi"; import Foglio from "./parti/Foglio.svelte"; import LinguettePaese from "./parti/LinguettePaese.svelte"; import MappaMese from "./parti/MappaMese.svelte"; import Mappa from "./parti/Mappa.svelte"; import Linea from "./parti/Linea.svelte"; import Paese from "./Paese.svelte";
   const S = $derived(stato()), gov = $derived(S.ruolo == "governo"), mancano = $derived(S.scadenza - S.mese), notte = $derived(S.coda.some((m) => m.t == "elezioni")), urne = $derived(camereSciolte(S) || notte), v = $derived(G.dove.mappa ?? "mese"); let scelta = $state("");
   const devi = $derived(daDecidere(S)), cose = $derived([...devi, ...(urne ? [] : doveMuoversi(S, 3))].slice(0, 3)), n = $derived(restano(S, "leggi")), maiusc = (t: string) => t[0]!.toUpperCase() + t.slice(1);
@@ -8,7 +8,7 @@
   const poli = $derived(Object.fromEntries(REGIONI.map((r) => [r.id, { c: colorePolo(S, S.regioni![r.id]!.polo), o: 0.95 }]))), guida = $derived(S.governo.nome.replace(/ [IVXL]+$/, "")), chi = $derived(gov ? `Governo ${S.governo.nome}` : S.governo.partiti.includes(S.io.partito) ? `Alleato di ${guida}` : `Contro il governo ${guida}`);
 </script>
 {#snippet figura()}{#if v == "regioni"}<Mappa colori={poli} bind:scelta />{:else if v == "conti" && S.storia.length > 2}<Linea valori={serie("def")} nome="Deficit" unita="%" soglia={3} /><Linea valori={serie("s")} nome="Spread" />{:else}<MappaMese voci={[]} {tocca} />{/if}{/snippet}
-{#if v == "mese"}<Foglio vista sopra="{chi}, {urne ? 'si vota ora' : `${gov ? "si vota" : "voto"} tra ${mancano} ${mancano == 1 ? 'mese' : 'mesi'}`}" titolo={maiusc(data(S.mese))}>
+{#if v == "mese"}<Foglio vista sopra="{chi}, {aprile(S) ? 'si vota a maggio' : urne ? 'si vota ora' : `${gov ? "si vota" : "voto"} tra ${mancano} ${mancano == 1 ? 'mese' : 'mesi'}`}" titolo={maiusc(data(S.mese - (aprile(S) ? 1 : 0)))}>
   {#snippet angolo()}<button class="menu" aria-label="Menu" onclick={() => apri({ t: "menu" })}><svg width="24" height="24" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg></button>{/snippet}
   {#snippet scena()}<MappaMese voci={cose} {tocca} />{/snippet}
   <div class="lista">{#each cose as x, i (x.k)}<button class="riga" onclick={() => tocca(x)}><em class:mia={!!x.foglio}>{i + 1}</em><span class="cresce"><b>{x.nome}</b><small class="muto">{maiusc(x.testo)}</small></span></button>{/each}{#if !cose.length}<p>Un mese tranquillo. Puoi proporre una legge o andare avanti.</p>{/if}</div>

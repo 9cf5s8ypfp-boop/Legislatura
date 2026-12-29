@@ -6,7 +6,7 @@ import type { Area, Garanzia, IdDossier, Nodo, Stato } from "../motore/tipi";
 
 const leggiSalvato = (): Stato | null => { try { return carica(localStorage.getItem(CHIAVE) ?? ""); } catch { return null; } };
 export type Foglio =
-  | { t: "programma" } | { t: "quinquennio" } | { t: "legge"; id: string; abroga?: boolean } | { t: "partito"; id: string } | { t: "nodo"; id: Nodo } | { t: "gruppo"; id: string } | { t: "ministri"; area?: Area } | { t: "menu" } | { t: "cambia" }
+  | { t: "programma" } | { t: "programmi"; v?: "cl" | "cd" } | { t: "quinquennio" } | { t: "legge"; id: string; abroga?: boolean } | { t: "partito"; id: string } | { t: "nodo"; id: Nodo } | { t: "gruppo"; id: string } | { t: "ministri"; area?: Area } | { t: "menu" } | { t: "cambia" }
   | { t: "vecchia"; id: string } | { t: "trovate" } | { t: "coalizione" } | { t: "invita" } | { t: "patti" } | { t: "democrazia" } | { t: "garanzia"; id: Garanzia } | { t: "dossier"; id: IdDossier; v?: "voi" } | { t: "guerre"; id?: string } | { t: "strasburgo" } | { t: "regione"; id: string }
   | { t: "voce"; id: string } | { t: "enciclopedia"; arg?: string } | { t: "perche"; id?: Nodo; testo?: string; titolo?: string; garanzia?: Garanzia } | { t: "posizioni"; id: string } | { t: "capitoli" } | { t: "alternativa" } | { t: "margine" } | { t: "regole"; id?: string } | { t: "quesito"; /** la legge da cancellare, se è già scelta */ id?: string } | { t: "estero"; id: string } | { t: "contro"; v: Fronte } | { t: "proponi"; /** un gruppo di materie, «voce:sanita» o «cerca» */ tema?: string } | { t: "mese" } | { t: "indicatore"; k: Indicatore } | { t: "agenda"; v?: "incontri" | "conti" | "ministri" };
 export type Tab = "mappa" | "aula" | "rete" | "governo" | "capire";

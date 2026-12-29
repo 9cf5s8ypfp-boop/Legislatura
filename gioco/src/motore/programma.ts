@@ -2,6 +2,8 @@
    Nasce da un compromesso tra i partiti e chi sta a Palazzo Chigi, e guida davvero ciò che arriva in Parlamento. */
 import { LEGGI } from "../contenuti/leggi";
 import { GRUPPI } from "../contenuti/paese";
+import { PARTITI } from "../contenuti/partiti";
+import { PROGRAMMI, type ImpegnoVero } from "../contenuti/programmi";
 import { caso, pesca, somma, tra } from "./caso";
 import { tettoDeficit } from "./conti";
 import { attivaLegge, gradimento, impedimento } from "./leggi";
@@ -28,15 +30,24 @@ export const chiPerde = (L: Legge) => perde(L).map((k) => GRUPPI[k].nome.toLower
 /** La misura impopolare: vicina a chi guida, difficile da spiegare al Paese e a volte agli alleati. */
 export function impopolare(S: Stato, gia: string[] = []): string | undefined {
   const P = profiloPremier(S), m = ideeDi(S), pos = Object.fromEntries(Object.entries(m).map(([a, x]) => [a, x * 0.35 + P[a as keyof Posizione] * 0.65])) as unknown as Posizione, primo = soci(S)[0]; if (!primo) return;
-  const l = Object.values(LEGGI).filter((L) => libera(S, L) && !L.costituzionale && L.costo < 6 && gradimento(L) < 0 && !gia.includes(L.id) && !gia.some((k) => L.contro?.includes(k)) && !primo.idea.mai.includes(L.id) && soci(S).filter((p) => accordo(p, L, piena) < -2.2).length < 2)
+  const l = Object.values(LEGGI).filter((L) => libera(S, L) && !L.costituzionale && L.costo < 6 && (L.taglia < 3 || (L.crescita ?? 0) > -0.1) && gradimento(L) < 0 && !gia.includes(L.id) && !gia.some((k) => L.contro?.includes(k)) && !primo.idea.mai.includes(L.id) && soci(S).filter((p) => accordo(p, L, piena) < -2.2).length < 2)
     .map((L) => ({ L, p: vicinanza(pos, L.assi) * 0.7 + tra(-gradimento(L), 0, 0.8) + Math.max(0, L.crescita ?? 0) * 8 + tra(-L.costo * 0.1, -0.4, 0.8), v: vicinanza(pos, L.assi) })).filter((x) => x.v > -0.2).sort((a, b) => b.p - a.p).slice(0, 4); return l.length ? pesca(S, l).L.id : undefined;
 }
 /** Quante cose si possono promettere nel tempo che resta. */
 const quante = (S: Stato) => (S.scadenza - S.mese < 18 ? 4 : S.scadenza - S.mese < 36 ? 5 : 7);
+/** Gli impegni veri della coalizione al governo, solo nella legislatura che nasce dal voto di maggio 2027. Chi ha vinto le primarie mette davanti i suoi. */
+const SUBITO: Record<string, string[]> = { pd: ["salmin", "medici", "debitocomune"], m5: ["salmin", "poverta", "extraprofitti"], av: ["ultraricchi", "quattrogiorni", "casepop"] };
+export function promessi(S: Stato): ImpegnoVero[] {
+  if (S.legislatura != 20 || S.governo.tecnico) return []; const g = S.governo.partiti, primo = g[0]; const polo = PARTITI.find((p) => p.id == primo)?.polo; if (polo != "cl" && polo != "cd") return [];
+  const W = polo == "cl" ? Object.values(S.partiti).find((p) => p.leader == S.contro?.primarie?.chi)?.id : undefined, su = SUBITO[W ?? ""] ?? [], v = (x: ImpegnoVero, i: number) => i - (su.includes(x.legge) ? 12 - su.indexOf(x.legge) : 0);
+  return PROGRAMMI[polo].impegni.map((x, i) => ({ x, v: v(x, i) })).filter(({ x }) => (x.di == "comune" || g.includes(x.di)) && (x.legge.startsWith("no_") ? !attivaLegge(S, x.legge) && !S.iter.some((i) => i.legge == x.legge) && !impedimento(S, x.legge) : libera(S, LEGGI[x.legge]!))).sort((a, b) => a.v - b.v).map((k) => k.x);
+}
 export function componi(S: Stato): Programma {
   const g = S.governo, tuo = S.ruolo == "governo", pos = ideeDi(S), n = quante(S), o: PuntoProgramma[] = [], io = S.io.partito, tot = somma(soci(S).map((p) => p.camera)) || 1;
   const c = Object.values(LEGGI).filter((L) => libera(S, L)), grandi = () => o.filter((x) => LEGGI[x.id]!.taglia == 3).length, mette = (L: Legge | undefined, di: string, scomoda?: boolean) => { if (!L || o.some((x) => x.id == L.id || LEGGI[x.id]!.contro?.includes(L.id) || L.contro?.includes(x.id))) return false; o.push({ id: L.id, tipo: "fai", di, ...(scomoda ? { scomoda } : {}) }); return true; };
   if (tuo) { for (const id of S.programma.slice(0, 5)) if (LEGGI[id] && libera(S, LEGGI[id]!)) mette(LEGGI[id], io); for (const x of pattiAperti(S)) if (x.tipo == "fai" && LEGGI[x.legge]) mette(LEGGI[x.legge], x.p); }
+  /* la prima legislatura comincia dal programma vero della coalizione che ha vinto */
+  const veri = promessi(S); for (const x of veri) { const L = LEGGI[x.legge]!, no = x.legge.startsWith("no_"), quanti = o.filter((y) => y.vero && (y.tipo == "togli") == no).length; if (quanti >= (no ? 2 : tuo ? n : n - 1) || (!tuo && !no && vietata(S, L, -3)) || (L.taglia == 3 && grandi()) || (L.id == "ultraricchi" && o.some((y) => y.id == "patrimoniale"))) continue; const di = x.di == "comune" || !g.partiti.includes(x.di) ? "comune" : x.di; if (no) o.push({ id: L.id, tipo: "togli", di, vero: x.base }); else if (mette(L, di)) o.at(-1)!.vero = x.base; }
   /* ogni partito porta la sua battaglia, ma solo se gli altri possono votarla */
   for (const p of soci(S).filter((p) => p.camera / tot > 0.05).sort((a, b) => b.camera - a.camera).slice(0, 4)) {
     const l = c.filter((L) => p.idea.vuole.includes(L.id) && !vietata(S, L) && (L.taglia < 3 || !grandi())).map((L) => ({ L, v: vicinanza(pos, L.assi) + serve(S, L) + caso(S) * 0.4 })).filter((x) => x.v > (tuo ? -1 : -0.4)).sort((a, b) => b.v - a.v); let k = p == soci(S)[0] ? 2 : 1; for (const x of l) { if (!k || o.length >= (tuo ? n : n - 1)) break; if (mette(x.L, p.id)) k--; }
@@ -48,8 +59,8 @@ export function componi(S: Stato): Programma {
   if (!tuo) for (const { L } of c.filter((L) => !vietata(S, L, -0.6) && !L.costituzionale && (L.taglia < 3 || !grandi())).map((L) => ({ L, v: vicinanza(pos, L.assi) * (1 + serve(S, L)) + (L.crescita ?? 0) * 6 + caso(S) * 0.6 })).sort((a, b) => b.v - a.v)) { if (o.length >= n) break; if (!o.some((x) => LEGGI[x.id]!.area == L.area)) mette(L, "premier"); }
   const x = tuo ? undefined : impopolare(S, o.map((y) => y.id)); if (x) mette(LEGGI[x], "premier", true);
   /* nella bozza di chi gioca le abolizioni sono poche, le più sentite: le altre si aggiungono a mano */
-  const via = promette(S), piace = (t: (typeof via)[0]) => gradimento(LEGGI[t.legge]!) * (t.abroga ? -1 : 1); if (tuo) via.sort((a, b) => piace(b) - piace(a));
-  for (const t of via.slice(0, tuo ? 2 : n > 4 ? 4 : 2)) o.push({ id: t.legge, tipo: "togli", ...(t.abroga ? { abroga: true } : {}), di: soci(S).sort((a, b) => accordo(b, LEGGI[t.legge]!, { ...piena, abroga: t.abroga }) - accordo(a, LEGGI[t.legge]!, { ...piena, abroga: t.abroga }))[0]?.id ?? io });
+  const giaVia = o.filter((x) => x.tipo == "togli"), via = promette(S).filter((t) => !giaVia.some((x) => x.id == t.legge)), piace = (t: (typeof via)[0]) => gradimento(LEGGI[t.legge]!) * (t.abroga ? -1 : 1); if (tuo) via.sort((a, b) => piace(b) - piace(a));
+  for (const t of via.slice(0, Math.max(0, (tuo ? 2 : n > 4 ? 4 : 2) - giaVia.length))) o.push({ id: t.legge, tipo: "togli", ...(t.abroga ? { abroga: true } : {}), di: soci(S).sort((a, b) => accordo(b, LEGGI[t.legge]!, { ...piena, abroga: t.abroga }) - accordo(a, LEGGI[t.legge]!, { ...piena, abroga: t.abroga }))[0]?.id ?? io });
   const rosso = S.conti.ultimoDeficit - tettoDeficit(S); return { dal: S.mese, conti: rosso > 0.3 || pos.e > 2.5 ? "rigore" : pos.e < -4 && rosso < 0 ? "spesa" : "equilibrio", punti: o };
 }
 export type StatoPunto = "fatta" | "in Parlamento" | "bocciata" | "da fare";

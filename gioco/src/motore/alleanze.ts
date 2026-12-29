@@ -1,5 +1,6 @@
 /* Quanto conta ognuno tra alleati. Un'alleanza elettorale è un patto per il voto; una coalizione è un progetto con programma, guida e regole.
    Chi porta più voti decide di più: chi ne porta pochi chiede una cosa precisa, dice sì o no a un nome e sceglie se entrare. */
+import { garaDi } from "./primarie";
 import { LEGGI } from "../contenuti/leggi";
 import { MINISTERI, VOCI } from "../contenuti/paese";
 import { EREDI, NATI, PERSONE } from "../contenuti/persone";
@@ -47,8 +48,8 @@ export function parere(S: Stato, p: Partito, c: Nome): { v: number; motivi: { te
 function figura(S: Stato): Nome | undefined { const l = (PERSONE.tec ?? []).filter((x) => x.aree.includes("conti") && anno(S) - (NATI[x.nome] ?? 1965) < 76 && !S.governi.some((g) => g.nome.startsWith(cognome(x.nome) + " ")) && x.nome != S.governo.premier); const x = l[S.inizioLeg % Math.max(1, l.length) < 0 ? 0 : S.inizioLeg % Math.max(1, l.length)]; return x && { nome: x.nome, tipo: "figura" }; }
 /** A chi tocca per primo: al partito più grande della coalizione che porta più eletti, o a chi ne ha vinto le primarie. Può essere chi gioca. */
 export function capoDi(S: Stato, v: string[]): Partito {
-  const io = io_(S), l = v.map((x) => S.partiti[x]!), n = (p: Partito) => (p.polo ? somma(l.filter((x) => x.polo == p.polo).map((x) => x.camera)) : p.camera), prima = Math.max(...l.map(n)), casa = l.filter((p) => n(p) == prima), g = S.contro?.primarie;
-  if (g && casa.includes(io) && S.legislatura - g.leg <= 1) { if (g.vinte) return io; const p = casa.find((x) => x.leader == g.chi); if (p) return p; }
+  const io = io_(S), l = v.map((x) => S.partiti[x]!), n = (p: Partito) => (p.polo ? somma(l.filter((x) => x.polo == p.polo).map((x) => x.camera)) : p.camera), prima = Math.max(...l.map(n)), casa = l.filter((p) => n(p) == prima), g = garaDi(S, casa[0]?.polo);
+  if (g && (g.polo || casa.includes(io))) { if (g.vinte) return io; const p = casa.find((x) => x.leader == g.chi); if (p) return p; }
   return casa.sort((a, b) => b.camera - a.camera || +(b == io) - +(a == io))[0]!;
 }
 /** Chi guida quando chi gioca ha lasciato il passo, o non toccava a lui. */

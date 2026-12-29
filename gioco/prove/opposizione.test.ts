@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { MINISTERI } from "../src/contenuti/paese"; import { LEGGI } from "../src/contenuti/leggi";
 import { alleatiLoro, candidatiOmbra, contro, crepa, giocaContro, mosseContro, nominaOmbra, POSTI_OMBRA, scegliLineaSu, tattiche, votiSfiducia } from "../src/motore/contro"; import { nomeCoalizione, nomeDelPolo, puoiRinominare, rinomina } from "../src/motore/coalizione"; import { restano } from "../src/motore/agenda"; import { passera } from "../src/motore/parlamento"; import { progettoAltrui } from "../src/motore/leggi"; import { nuovaPartita } from "../src/motore/partita"; import { dopoIlVoto, gioca } from "./robot";
-const P = (partito = "pd", ruolo: "governo" | "opposizione" = "opposizione", seme = 7) => dopoIlVoto(partito, ruolo, seme, ["salari", "sanita"]);
+const P = (partito = "pd", ruolo: "governo" | "opposizione" = "opposizione", seme = 7) => { for (let i = 0; ; i++) { const S = dopoIlVoto(partito, ruolo, seme + i * 31, ["salari", "sanita"]); if (ruolo == "governo" || !S.governo.partiti.includes(partito)) return S; } }; /* chi perde le primarie può trovarsi alleato: qui serve chi sta fuori */
 describe("opposizione", () => {
   it("un mese ha due mosse d'aula, una reazione, un incontro", () => { const S = P(); expect([restano(S, "leggi"), restano(S, "urgenza"), restano(S, "incontri")]).toEqual([2, 1, 1]); });
   it("ogni fronte ha qualcosa da fare e ogni mossa dice che cosa dà", () => { const S = P(), l = mosseContro(S); expect(new Set(l.map((m) => m.dove)).size).toBeGreaterThanOrEqual(5); for (const m of l) expect(m.cosa.length, m.id).toBeGreaterThan(15); });

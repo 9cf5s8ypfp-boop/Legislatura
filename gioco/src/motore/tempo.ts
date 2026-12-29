@@ -1,4 +1,7 @@
 /* Il tempo: un mese alla volta. Qui si vede l'ordine in cui si muove tutto. */
+import { LEGGI } from "../contenuti/leggi";
+import { PROGRAMMI } from "../contenuti/programmi";
+import { garaDi } from "./primarie";
 import { GRUPPI, VOCI } from "../contenuti/paese";
 import { QUIRINALE } from "../contenuti/partiti";
 import { campana, caso, pesca, somma, tra } from "./caso";
@@ -105,8 +108,11 @@ export function platea(S: Stato, k: Voce): { pro: Gruppo[]; freddi: Gruppo[]; ri
   const g = (Object.keys(GRUPPI) as Gruppo[]).sort((a, b) => (GRUPPI[b].guarda[k] ?? 0) - (GRUPPI[a].guarda[k] ?? 0)), io = S.partiti[S.io.partito]!;
   return { pro: g.filter((x) => (GRUPPI[x].guarda[k] ?? 0) >= 0.2).slice(0, 3), freddi: g.filter((x) => !GRUPPI[x].guarda[k]).filter((_, i, l) => (i + k.length * 3) % l.length < 2), rivali: Object.values(S.partiti).filter((p) => p != io && !(p.polo && p.polo == io.polo) && p.temi.includes(k) && p.base > 2).sort((a, b) => b.base - a.base).slice(0, 2) };
 }
+/** Un tema su cui il programma della coalizione ha già impegni precisi: si parla con qualcosa in mano. Vale al primo voto. */
+export const nelProgramma = (S: Stato, k: Voce) => { const p = S.partiti[S.io.partito]!.polo; return S.legislatura == 19 && (p == "cl" || p == "cd") && PROGRAMMI[p].impegni.some((x) => x.base != "dedotto" && (LEGGI[x.legge]!.effetti[k] ?? 0) >= 4); };
 export function campagna(S: Stato, tema: Voce, tono: string, luoghi: string[] = []): string {
   const io = S.partiti[S.io.partito]!, gov = S.governo.partiti.includes(io.id), d = S.voci[tema] - S.abitudine[tema], mio = io.temi.includes(tema) ? 1.35 : 1; let v = (gov ? tra(d * 0.011, -0.05, 0.05) : tra(-d * 0.011, -0.04, 0.06)) * mio;
+  if (nelProgramma(S, tema)) v += 0.008;
   if (tono == "proposte") v += tra(S.obiettivi.length ? somma(S.obiettivi.map((o) => progresso(S, o))) / S.obiettivi.length / 500 : 0, -0.02, 0.03) - (S.correnti.polar - 57) * 0.001;
   if (tono == "piazza") v += (io.unita - 60) * 0.0022;
   if (tono == "scontro") { v += 0.02 + (Math.abs(io.pos.s) > 5 || Math.abs(io.pos.e) > 6 ? 0.015 : -0.02); spingi(S, "polar", 7); S.fronte = tra(S.fronte + 10, 0, 100); for (const p of Object.values(S.partiti)) if (p.polo != io.polo && !S.governo.partiti.includes(p.id)) p.spinta += 0.015; }
@@ -142,7 +148,7 @@ export function opzioniGoverno(S: Stato): Opzione[] {
   const io = S.partiti[S.io.partito]!, v = coalizioneVincente(S);
   /* chi ha vinto con la propria coalizione non deve ricominciare a trattare: resta da decidere chi la guida */
   if (v?.includes(io.id)) {
-    const primo = S.partiti[v.find((p) => p != io.id) ?? io.id]!, gara = S.contro?.primarie && S.legislatura - S.contro.primarie.leg <= 1 ? S.contro.primarie : undefined, tocca = gara ? gara.vinte : primo.camera <= io.camera, uscente = S.ruolo == "governo" && !S.governo.tecnico && S.mese - S.governo.dal > 6, cadute = caduti(S, io.leader), terzo = tocca || gara ? 0 : compromesso(S, v.filter((p) => p != io.id).map((p) => S.partiti[p]!)), prob = tocca ? 1 : gara ? 0.12 : Math.max(terzo, davanti(S, primo, uscente));
+    const primo = S.partiti[v.find((p) => p != io.id) ?? io.id]!, gara = garaDi(S), tocca = gara ? gara.vinte : primo.camera <= io.camera, uscente = S.ruolo == "governo" && !S.governo.tecnico && S.mese - S.governo.dal > 6, cadute = caduti(S, io.leader), terzo = tocca || gara ? 0 : compromesso(S, v.filter((p) => p != io.id).map((p) => S.partiti[p]!)), prob = tocca ? 1 : gara ? 0.12 : Math.max(terzo, davanti(S, primo, uscente));
     const ts = tavoli(S, v), basi = Object.fromEntries(ts.map((t) => [t.p, tra(0.98 + (S.partiti[t.p]!.fiducia - 55) * 0.004 - cadute * 0.05, 0.8, 1.05)]));
     const altre = tocca ? altreMaggioranze(S, v) : [];
     return [{ partiti: v, basi, guida: prob, tavoli: ts, camera: somma(v.map((p) => S.partiti[p]!.camera)), senato: somma(v.map((p) => S.partiti[p]!.senato)), ampiezza: 0, valore: 10, id: v.join("+"), prob: probabilita({ basi, guida: prob, tavoli: ts }, tuttoSi(ts)), motivi: [...Object.values(S.partiti).filter((p) => p.polo && p.polo == io.polo && p.camera > 0 && !v.includes(p.id)).map((p) => `${p.nome} resta fuori: un alleato ha messo il veto.`), ...(tocca ? (gara && primo.camera > io.camera ? ["Hai vinto le primarie: la guida tocca a te."] : []) : [`${gara ? "Le primarie le ha vinte un altro" : `${primo.nome} ha più seggi di te`}. Se la spunta, il premier è ${primo.leader} e tu resti nella maggioranza.${uscente && !gara ? " Arrivi però da Palazzo Chigi e hai vinto: cambiare premier sarebbe difficile da spiegare." : ""}`]), ...(io.antisistema && !uscente && !tocca ? ["Sei una forza antisistema: agli alleati moderati costa di più accettarti come premier."] : []), ...(cadute ? [cadute > 1 ? `Gli alleati ricordano ${cadute} tuoi governi caduti prima del tempo.` : "Gli alleati ricordano il tuo governo caduto prima del tempo."] : []), ...(terzo > 0 && terzo == prob ? [COMPROMESSO] : [])] }, ...altre];
