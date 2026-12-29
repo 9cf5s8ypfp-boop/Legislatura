@@ -253,7 +253,14 @@ export interface Voto {
   legge: string;
   finale?: string;
 }
+/** La programmazione quinquennale mentre lavora. */
+export interface Quinquennio { dal: number; chi: "tu" | "insieme" | "loro"; soldi: 0 | 1 | 2; dove: "sud" | "interne" | "periferie" | "distretti" | "tutti"; priorita: { k: Voce; /** com'era il Paese */ da: number; /** punti promessi */ punti: number; /** quanta parte è fatta */ fatto: number; dal: number }[]; /** anni già verificati */ verifiche: number; commissari?: boolean; /** ciò che resta di un piano precedente */ base?: { voci: Partial<Record<Voce, number>>; crescita?: number; mld?: number }; chiuso?: number; dopo?: "rinnova" | "consolida" | "chiudi" }
 export interface InVigore {
+  /** la scelta fatta quando la riforma è entrata nel vivo */
+  scelta?: { i: number; mese: number; chi: "tu" | "insieme" | "loro" };
+  quinq?: Quinquennio;
+  /** ciò che le scelte aggiungono alla legge */
+  extra?: { voci: Partial<Record<Voce, number>>; crescita?: number; mld?: number };
   legge: string;
   /** Com'era il Paese quando è arrivata, per le grandi riforme. */
   prima?: Partial<Record<Voce, number>>;
@@ -340,7 +347,11 @@ export interface Governo {
   toglie?: string[];
   /** la risposta alla crisi, se Pil o conti vanno male */
   piano?: Piano;
+  programma?: Programma;
 }
+/** Un impegno di governo: chi lo ha voluto, e se scontenta qualcuno. */
+export interface PuntoProgramma { id: string; tipo: "fai" | "togli"; /** toglie una legge approvata durante la partita */ abroga?: boolean; di: string; scomoda?: boolean; detta?: boolean }
+export interface Programma { dal: number; conti: "rigore" | "equilibrio" | "spesa"; punti: PuntoProgramma[] }
 /** Il piano di un governo in crisi: prima un decreto votato in Parlamento, poi le riforme. */
 export interface Piano {
   tipo: "conti" | "crescita" | "entrambi";
@@ -471,6 +482,10 @@ export type Momento =
   | { t: "pagella"; anno: number; fine: boolean }
   | { t: "avviso"; /** chi gioca deve scegliere con quale metà restare */ bivio?: boolean; titolo: string; testo: string }
   | { t: "piano" }
+  | { t: "riforma"; legge: string }
+  | { t: "quinquennio"; passo: "avvio" | "verifica" | "bilancio" }
+  | { t: "programma" }
+  | { t: "alleato"; tipo: "manovra" | "verifica" }
   | { t: "intesa"; /** il partito che guida l'altro schieramento */ con: string }
   | { t: "congresso"; sfidante?: string }
   | { t: "patto"; p: string; legge: string }
@@ -489,6 +504,8 @@ export interface StatoGuerra { fase: import("../contenuti/guerre").Fase; dal: nu
 /** Le questioni minori: chi le decide e che cosa è stato deciso. */
 export interface Minori { decido: boolean; righe: { m: number; id: string; i: number; chi: string }[] }
 export interface Stato {
+  /** quanto un alleato di governo ha tirato la corda negli ultimi mesi */
+  corda?: number;
   minori?: Minori;
   v: 8;
   caso: number;

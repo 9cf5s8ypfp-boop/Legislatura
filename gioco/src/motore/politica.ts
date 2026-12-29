@@ -23,7 +23,8 @@ import { spinta } from "./natura";
 import { clima, inventato, ordineDi, prossimaSvolta, spingiOrdine } from "./ordine";
 import { nuovoIter } from "./iter";
 import { entraInVigore, progettoAltrui } from "./leggi";
-import { daTogliere, nomeTaglio, promette, radicata, toglie } from "./pulizia";
+import { annuncia, daFare } from "./programma";
+import { daTogliere, promette, radicata, toglie } from "./pulizia";
 import { attesa, lunaDiMiele } from "./svolte";
 import { annunciaScomoda, ideeDi, muoviPiano } from "./piano";
 import { umoreLinee } from "./dossier";
@@ -211,7 +212,7 @@ export function insedia(S: Stato, partiti: string[], premier: string, tecnico = 
   const strani = new Set(ord.flatMap((a) => ord.filter((b) => b != a && incompatibili(S, a, b)).map((b) => a + b))); lasciaRicordo(S, S.governo);
   S.potere = !tecnico && !S.governo.tecnico && ord.includes(S.governo.partiti[0]!) ? Math.min(S.mese, S.potere + 14) : S.mese;
   if (S.mese - S.inizioLeg < 8 || S.mese == S.inizioLeg) S.usati.stalli = tecnico ? (S.usati.stalli ?? 0) + 1 : 0;
-  S.coda = S.coda.filter((x) => x.t != "ministro" && x.t != "minore" && x.t != "piano"); S.governo = g; S.ruolo = !tecnico && partiti.includes(S.io.partito) && S.partiti[S.io.partito]!.leader == premier ? "governo" : "opposizione";
+  S.coda = S.coda.filter((x) => x.t != "ministro" && x.t != "minore" && x.t != "piano" && x.t != "programma" && x.t != "alleato"); S.governo = g; S.ruolo = !tecnico && partiti.includes(S.io.partito) && S.partiti[S.io.partito]!.leader == premier ? "governo" : "opposizione";
   for (const p of Object.values(S.partiti)) { p.ultimatum = undefined; p.richiesta = undefined; }
   formaSquadra(S); S.iter = S.iter.filter((i) => i.fase != "cantiere");
   fatto(S, "nuovo_governo", 10, { gov: g.nome, premier, n: seggi(S, ord, "camera"), ps: ord.map((p) => S.partiti[p]!.sigla).join(", ") }); nota(S, `Giura il governo ${g.nome}.`);
@@ -278,7 +279,7 @@ export function scioglie(S: Stato, fra = 3) { S.scadenza = S.mese + fra; fatto(S
 /* ---------- Un governo guidato da altri ---------- */
 export function governoAltrui(S: Stato) {
   superaTecnico(S); if (S.coda.some((x) => x.t == "formazione")) return;
-  muoviPiano(S); const g = S.governo, P = g.piano?.fase == "riforme" ? g.piano : undefined, pos = P ? ideeDi(S) : media(S, g.partiti), eta = S.mese - g.dal; if (camereSciolte(S)) return;
+  muoviPiano(S); const g = S.governo, P = g.piano?.fase == "riforme" ? g.piano : undefined, pos = P || !g.tecnico ? ideeDi(S) : media(S, g.partiti), eta = S.mese - g.dal; if (camereSciolte(S)) return;
   /* le riforme del piano vengono prima di tutto il resto, una alla volta, sempre con il voto delle Camere */
   if (P?.leggi.length && S.scadenza - S.mese > 4 && S.iter.filter((i) => i.autore == "governo").length < 3) {
     const id = P.leggi.shift()!; if (!S.vigore.some((v) => v.legge == id) && !S.iter.some((i) => i.legge == id)) { const x = progettoAltrui(S, id, pos); if (passera(S, x) > (id == P.scomoda ? 0.12 : 0.3)) { S.iter.push(x); if (id == P.scomoda) annunciaScomoda(S, id); entraLegge(S, id); } }
@@ -292,16 +293,15 @@ export function governoAltrui(S: Stato) {
       const veto = !g.tecnico && g.partiti.length > 1 && g.partiti.some((id) => accordo(S.partiti[id]!, L, { forza: "piena", resto: 1 }) < -1.2) ? 0.12 : 1, grande = L.taglia == 3 ? (eta < 10 ? 0.25 : 0.7) : 1, tema = socioMinore(S) && S.coalizione?.temi.some((k) => (L.effetti[k as Voce] ?? 0) > 2) ? 2 : 1;
       return [(L.sistema ? (g.tecnico ? 0.12 : tra(0.42 * Math.exp(0.45 * somma(g.partiti.map((id) => seggiGuadagnati(L.sistema!, S.sistema, S.partiti[id]!.base, S.partiti[id]!)))), 0.05, 1.2)) : v > 0.4 ? v * (1 + u) * (L.costituzionale ? 0.3 : 1) : tecnica ? 0.3 + u : 0) * veto * grande * tema, L] as const; });
     let L: Legge | undefined, it: Iter | undefined; /* chi governa sa contare: porta in aula ciò che può passare, salvo qualche azzardo */
+    /* prima di tutto il programma: è quello che i partiti hanno firmato */
+    const impegni = daFare(S); if (impegni.length && caso(S) < 0.7) for (let k = 0; k < 3 && !it; k++) { const x = pesca(S, impegni), y = progettoAltrui(S, x.id, pos); if (LEGGI[x.id]!.taglia == 3 && eta < 5) continue; if (passera(S, y) > (x.scomoda ? 0.15 : 0.35)) { L = LEGGI[x.id]!; it = y; if (x.scomoda) annuncia(S, x.id); } }
     for (let k = 0; k < 4 && !it; k++) { L = pescaPesata(S, l); if (!L) break; const x = progettoAltrui(S, L.id, pos); if (passera(S, x) > 0.45 || caso(S) < 0.1) it = x; }
     if (L && it) { S.iter.push(it); if (L.sistema) S.usati.sistemaloro = S.mese; } if (L && it) entraLegge(S, L.id);
   }
   /* un partito nato dalla rabbia, se arriva al governo in un Paese spaventato, prova a cambiare le regole */
   const primo = S.partiti[g.partiti[0] ?? ""]; if (primo && !g.tecnico && inventato(primo) && primo.antisistema && eta > 3 && clima(S) > 46 && caso(S) < 0.06) { const l = prossimaSvolta(S, primo); if (l) { S.iter.push({ ...nuovoIter(S, l), fase: "commissione", autore: "governo", prep: { clima: 6, paese: 8, uffici: 8 } }); entraLegge(S, l); fatto(S, "svolta_proposta", 9, { p: primo.nome, leader: primo.leader, legge: LEGGI[l]!.nome }); } }
   /* chi governa non fa solo leggi nuove: toglie anche quelle contrarie alle sue idee, una alla volta e con il voto delle Camere */
-  if (!g.tecnico && !g.toglie && eta >= 1) {
-    const x = promette(S); g.toglie = x.map((t) => (t.abroga ? "-" : "") + t.legge);
-    if (x.length > 1) { const lista = x.map((t) => `«${nomeTaglio(t)}»`).join(", "); fatto(S, "pulizia", 8, { gov: g.nome, lista }); nota(S, `Il governo ${g.nome} promette: ${x.map((t) => nomeTaglio(t)).join("; ")}.`); }
-  }
+  if (!g.tecnico && !g.toglie && eta >= 1) g.toglie = promette(S).map((t) => (t.abroga ? "-" : "") + t.legge);
   if (!g.tecnico && eta >= 2 && S.scadenza - S.mese > 4 && !S.iter.some((i) => i.autore == "governo" && toglie(i)) && caso(S) < (eta < 26 ? 0.4 : 0.18)) {
     const c = daTogliere(S).map((t) => [t.peso ** 1.5, t] as const);
     for (let k = 0; k < 4; k++) { const t = pescaPesata(S, c); if (!t) break; const it = t.abroga ? { ...nuovoIter(S, t.legge, { abroga: true }), fase: "commissione" as const, autore: "governo" as const } : progettoAltrui(S, t.legge, pos); if (passera(S, it) < 0.4) continue; S.iter.push(it); entraLegge(S, t.legge); break; }

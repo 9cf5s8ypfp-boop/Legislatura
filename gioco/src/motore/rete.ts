@@ -10,7 +10,7 @@ import { DORMIENTI, LEGAMI } from "../contenuti/legami";
 import { CORRENTI, ECONOMIA, ENTRATE, FUORI, GRUPPI, POTERI, SPESE, TENSIONI, VOCI } from "../contenuti/paese";
 import { LEGGI } from "../contenuti/leggi";
 import { campana, tra } from "./caso";
-import { bisogno, peso } from "./paese";
+import { bisogno, effettoVoce, peso } from "./paese";
 import type { Asse, Corrente, Gruppo, Legame, Nodo, NodoEconomia, NodoFuori, Potere, Stato, Tensione, Voce, VoceEntrata, VoceSpesa } from "./tipi";
 
 export type Famiglia = "paese" | "economia" | "mondo" | "potere" | "corrente" | "gruppo";
@@ -95,8 +95,8 @@ function causePaese(S: Stato, k: Voce): Causa[] {
   for (const s in ENTRATE) { const c = ENTRATE[s as VoceEntrata].voci[k]; if (c) { const v = (S.conti.entrate[s as VoceEntrata] - ENTRATE[s as VoceEntrata].via) * c; if (Math.abs(v) > 0.1) l.push({ nome: ENTRATE[s as VoceEntrata].nome, v, perche: v > 0 ? "si paga meno di prima" : "si paga più di prima" }); } }
   let pos = 0, neg = 0; const leggi: Causa[] = [];
   for (const v of S.vigore) {
-    const e = LEGGI[v.legge]?.effetti[k]; if (!e) continue; const x = e * peso(v); if (x > 0) pos += x; else neg += x;
-    leggi.push({ nome: LEGGI[v.legge]!.nome, v: x, perche: v.attuata < 0.95 ? `attuata al ${Math.round(v.attuata * 100)}%` : v.resa < 0.7 ? "funziona meno del previsto" : "a regime" });
+    const e = LEGGI[v.legge]?.effetti[k] ?? v.extra?.voci[k]; if (!e) continue; const x = effettoVoce(v, k); if (x > 0) pos += x; else neg += x;
+    leggi.push({ nome: LEGGI[v.legge]!.nome, v: x, perche: v.attuata < 0.95 ? `attuata al ${Math.round(v.attuata * 100)}%` : e > 0 && x < 0 ? "applicata male, spreca risorse" : v.resa < 0.7 ? "funziona meno del previsto" : "a regime" });
   }
   const sp = pos ? (30 * Math.tanh(pos / 30)) / pos : 1, sn = neg ? (30 * Math.tanh(-neg / 30)) / -neg : 1; /* molte leggi sullo stesso tema rendono sempre meno */
   for (const x of leggi) l.push({ ...x, v: x.v * (x.v > 0 ? sp : sn) });

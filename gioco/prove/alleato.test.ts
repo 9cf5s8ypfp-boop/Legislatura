@@ -10,6 +10,7 @@ import { inAula, nuovoIter } from "../src/motore/iter";
 import { impedimento, ministeroDi } from "../src/motore/leggi";
 import { cambiaMinistro, candidatiMinistro } from "../src/motore/politica";
 import { socioMinore } from "../src/motore/ruolo";
+import { indispensabile } from "../src/motore/peso-alleato";
 import { pescaVicenda } from "../src/motore/vicende";
 import { VICENDE } from "../src/contenuti/vicende";
 import type { Area, Stato } from "../src/motore/tipi";
@@ -18,9 +19,9 @@ import { dopoIlVoto, gioca } from "./robot";
 const alleato = (): Stato => { for (let i = 0; i < 40; i++) { let S: Stato; try { S = dopoIlVoto("m5", "opposizione", 300 + i * 13); } catch { continue; } if (socioMinore(S)) return S; } throw new Error("nessun alleato"); };
 describe("alleato di governo", () => {
   const S0 = alleato();
-  it("può avere due proposte aperte, non tre", () => {
-    const S = structuredClone(S0), l = Object.keys(LEGGI).filter((id) => !LEGGI[id]!.sistema && !LEGGI[id]!.costituzionale && !impedimento(S, id)).slice(0, 3);
-    for (const id of l.slice(0, 2)) inAula(S, nuovoIter(S, id)); expect(S.iter.filter((i) => i.autore == "io")).toHaveLength(2); expect(impedimento(S, l[2]!)).toContain("due proposte");
+  it("può avere due proposte aperte, tre se è indispensabile", () => {
+    const S = structuredClone(S0), l = Object.keys(LEGGI).filter((id) => !LEGGI[id]!.sistema && !LEGGI[id]!.costituzionale && !impedimento(S, id)).slice(0, 4);
+    for (const id of l.slice(0, 2)) inAula(S, nuovoIter(S, id)); expect(S.iter.filter((i) => i.autore == "io")).toHaveLength(2); if (indispensabile(S)) { expect(impedimento(S, l[2]!)).toBe(""); inAula(S, nuovoIter(S, l[2]!)); expect(impedimento(S, l[3]!)).toContain("abbastanza proposte"); } else expect(impedimento(S, l[2]!)).toContain("abbastanza proposte");
   });
   it("sceglie solo i propri ministri, e può affidare leggi solo a loro", () => {
     const S = structuredClone(S0), mio = Object.entries(S.ministri).find(([, m]) => m?.partito == S.io.partito)!, altro = Object.entries(S.ministri).find(([, m]) => m && m.partito != S.io.partito)!;

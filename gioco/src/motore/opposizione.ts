@@ -1,4 +1,5 @@
 /* Chi sta di fronte a te. Legge la rete, cerca il tuo punto più debole e colpisce lì, secondo le proprie idee. */
+import { separati } from "./movimento";
 import { spinta } from "./natura";
 import { LEGGI } from "../contenuti/leggi";
 import { GRUPPI, VOCI, POTERI } from "../contenuti/paese";
@@ -61,7 +62,7 @@ export function muoviOpposizione(S: Stato) {
 }
 /** Le opposizioni si alleano se le idee lo permettono: è il momento più pericoloso per chi governa. */
 function unisce(S: Stato, c: Partito) {
-  const l = avversari(S).filter((p) => p.id != c.id && (!c.polo || p.polo != c.polo) && !incompatibili(S, c.id, p.id) && distanza(c.pos, p.pos) < 6).sort((a, b) => distanza(a.pos, c.pos) - distanza(b.pos, c.pos));
+  const l = avversari(S).filter((p) => p.id != c.id && (!c.polo || p.polo != c.polo) && !separati(S, c, p) && !incompatibili(S, c.id, p.id) && distanza(c.pos, p.pos) < 6).sort((a, b) => distanza(a.pos, c.pos) - distanza(b.pos, c.pos));
   const p = l[0]; if (!p) return; c.polo ??= "polo:" + c.id; p.polo = c.polo; fatto(S, "unione_opp", 9, { p: c.nome, altro: p.nome, leader: c.leader }); nota(S, `${c.nome} e ${p.nome} si presentano uniti contro il governo.`); spingi(S, "polar", 2);
 }
 /** Per non farsi la guerra nei collegi basta meno che per governare insieme: nessun veto tra i due capi e almeno un vicino di casa nella coalizione. */

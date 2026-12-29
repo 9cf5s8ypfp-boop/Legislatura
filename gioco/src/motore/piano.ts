@@ -8,6 +8,7 @@ import { crepa, muovi } from "./contro";
 import { consigliaCopertura, gradimento, mancanti } from "./leggi";
 import { accordo, vicinanza } from "./parlamento";
 import { cade, fatto, media, nota, ricorda } from "./politica";
+import { conPremier } from "./premier";
 import { radicata } from "./pulizia";
 import { spingi } from "./rete";
 import { nuovoIter } from "./iter";
@@ -26,7 +27,7 @@ export function malanno(S: Stato): Piano["tipo"] | undefined {
 }
 /** I tecnici non hanno elettori da accontentare: guardano ai conti, all’Europa e alla concorrenza, ma devono farsi votare da chi li sostiene. */
 export function ideeDi(S: Stato): Posizione {
-  const m = media(S, S.governo.partiti); if (!S.governo.tecnico) return m; const t: Posizione = { e: 2.5, u: 7, s: 0, a: 1, d: 1 }; for (const a in t) t[a as Asse] = t[a as Asse] * 0.65 + m[a as Asse] * 0.35; return t;
+  const m = media(S, S.governo.partiti); if (!S.governo.tecnico) return conPremier(S, m); const t: Posizione = { e: 2.5, u: 7, s: 0, a: 1, d: 1 }; for (const a in t) t[a as Asse] = t[a as Asse] * 0.65 + m[a as Asse] * 0.35; return t;
 }
 /** Quanto una legge serve al piano, a parte le idee. */
 const giova = (L: Legge, tipo: Piano["tipo"]) => (tipo == "conti" ? Math.min(0, L.crescita ?? 0) * 14 : (L.crescita ?? 0) * 14 + ((L.effetti.industria ?? 0) + (L.effetti.uffici ?? 0) * 0.7) * 0.06 - Math.max(0, L.costo - 6) * 0.1) + (tipo == "crescita" ? 0 : tra(-L.costo * 0.28, -1.5, 1.6));
@@ -38,7 +39,7 @@ export function riforme(S: Stato, tipo: Piano["tipo"], pos = ideeDi(S), n = 4): 
 }
 /** La riforma che fa crescere ma costa voti: vicina alle idee di chi guida, difficile da spiegare al Paese e ad almeno una parte della maggioranza. */
 export function riformaScomoda(S: Stato, gia: string[] = []): string | undefined {
-  const g = S.governo, primo = S.partiti[g.partiti[0] ?? ""]; if (!primo) return; const pos = g.tecnico ? ideeDi(S) : primo.pos;
+  const g = S.governo, primo = S.partiti[g.partiti[0] ?? ""]; if (!primo) return; const pos = g.tecnico ? ideeDi(S) : conPremier(S, primo.pos);
   return Object.values(LEGGI).filter((L) => (L.crescita ?? 0) >= 0.05 && gradimento(L) < 0.1 && L.costo < 8 && !L.svolta && !L.sistema && !L.costituzionale && !L.regola && !/^(no|mod)_/.test(L.id) && !gia.includes(L.id) && !gia.some((k) => L.contro?.includes(k) || LEGGI[k]!.contro?.includes(L.id)) && (g.tecnico || !primo.idea.mai.includes(L.id)) && !radicata(S, L.id) && !S.riserve?.includes(L.id) && !S.vigore.some((v) => v.legge == L.id) && !S.iter.some((i) => i.legge == L.id) && !S.bocciate.some((b) => b.legge == L.id && S.mese - b.mese < 20))
     .map((L) => ({ L, v: vicinanza(pos, L.assi) })).filter(({ L, v }) => v > -0.4 && Object.values(L.assi).every((x) => Math.abs(x!) < 8) && !mancanti(S, nuovoIter(S, L.id)).some((m) => !m.preparabile && m.chiave.startsWith("legge"))).sort((a, b) => (b.L.crescita ?? 0) * 14 + b.v * 0.5 - (a.L.crescita ?? 0) * 14 - a.v * 0.5)[0]?.L.id;
 }

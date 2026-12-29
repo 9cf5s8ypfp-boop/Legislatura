@@ -32,6 +32,10 @@ import { muoviPosizioni } from "./posizioni";
 import { muoviTavoli } from "./tavoli";
 import { muoviStrasburgo } from "./strasburgo";
 import { muoviSegni } from "./segno";
+import { sedetiAlTavolo } from "./alleato";
+import { muoviCorda } from "./peso-alleato";
+import { muoviProgramma } from "./programma";
+import { muoviRiforme } from "./riforme";
 import { lavoraMinistri, muoviFavori, nuovoMese } from "./agenda";
 import { muoviCoalizione } from "./coalizione";
 import { allOpposizione, muoviContro, pescaFuori } from "./contro";
@@ -52,7 +56,7 @@ export function unMese(S: Stato) {
   S.mese++; nuovoMese(S); const m = ((S.mese % 12) + 12) % 12, gov = S.ruolo == "governo", prima = { ...S.voci };
   if (m == 0) entraManovra(S); apriMargine(S);
   for (const n of muoviRete(S)) { const [t, c] = n.split(/:(.*)/), l = legame(c!); if (l && t != "spento" && (t == "nuovo" || caso(S) < 0.25)) fatto(S, "legame", t == "nuovo" ? 5 : 3, { t: t!, da: l.da, a: l.a, perche: l.perche, nodo: l.a }); }
-  muoviConti(S); muoviUffici(S); attua(S); muoviGiudizi(S); avanzaIter(S); pesoRegioni(S); muoviAlleati(S); muoviPatti(S); lavoraMinistri(S); muoviPartiti(S); muoviNatura(S); muoviMovimento(S); muoviFazioni(S); muoviMondo(S); muoviOrdine(S); muoviDossier(S); muoviGuerre(S); muoviSegni(S); muoviPosizioni(S); muoviCoalizione(S); muoviLista(S); muoviIntese(S); sbiadisci(S);
+  muoviConti(S); muoviUffici(S); attua(S); muoviGiudizi(S); avanzaIter(S); pesoRegioni(S); muoviAlleati(S); muoviPatti(S); lavoraMinistri(S); muoviPartiti(S); muoviNatura(S); muoviMovimento(S); muoviFazioni(S); muoviMondo(S); muoviOrdine(S); muoviDossier(S); muoviGuerre(S); muoviSegni(S); muoviRiforme(S); muoviProgramma(S); if (S.corda) muoviCorda(S, caso(S)); muoviPosizioni(S); muoviCoalizione(S); muoviLista(S); muoviIntese(S); sbiadisci(S);
   if (gov) { S.statistiche.mesiGoverno++; if (S.mese - S.governo.dal > 1) { muoviOpposizione(S); contromosse(S); versoLeUrne(S); } } else { if (nelGoverno(S)) S.statistiche.mesiAlleato = (S.statistiche.mesiAlleato ?? 0) + 1; governoAltrui(S); attaccaTe(S); } muoviContro(S); muoviPeso(S);
   const io = S.partiti[S.io.partito]!;
   S.io.leadership = tra(S.io.leadership + (versoGuida(S) - S.io.leadership) * 0.025 + campana(S) * 0.3, 3, 97); smorza(S);
@@ -71,7 +75,7 @@ function attaccaTe(S: Stato) {
 }
 function calendario(S: Stato, m: number, gov: boolean) {
   const C = S.conti;
-  if (m == 9 && !S.manovra) { spinteObbligate(S); if (gov) S.coda.push({ t: "manovra" }); else manovraAltrui(S); }
+  if (m == 9 && !S.manovra) { spinteObbligate(S); if (gov) S.coda.push({ t: "manovra" }); else { manovraAltrui(S); sedetiAlTavolo(S); } }
   if (m == 5) {
     if (C.ultimoDeficit > (C.procedura ? 3 : 3.05)) { if (gov) S.coda.push({ t: "vicenda", id: "europa" }); else { C.procedura = Math.min(3, C.procedura + 1); fatto(S, "procedura", 6, { nodo: "deficit", n: C.ultimoDeficit.toFixed(1).replace(".", ",") }); } if (gov && C.procedura >= 1) C.procedura = Math.min(3, C.procedura + 1); else if (gov) C.procedura = 1; }
     else if (C.procedura) { C.procedura--; if (!C.procedura) { fatto(S, "procedura_fine", 7, { nodo: "deficit" }); ricordaTutti(S, 1, "Fine della procedura europea"); } }
@@ -116,7 +120,7 @@ export function campagna(S: Stato, tema: Voce, tono: string, luoghi: string[] = 
   return v > 0.02 ? "La campagna funziona: il tema è credibile e i sondaggi salgono." : v > -0.01 ? "Una campagna normale. Gli indecisi restano indecisi." : "La campagna non convince: su questo tema il Paese non ti crede.";
 }
 export function vota(S: Stato) {
-  const primo = S.legislatura == 19, gov = S.ruolo == "governo", gruppi = Object.fromEntries((Object.keys(GRUPPI) as Gruppo[]).map((g) => [g, Object.fromEntries(Object.entries(votoGruppo(S, g)).map(([p, v]) => [p, +v.toFixed(1)]))])) as Quote, r: Risultato = { ...elezioni(S), gruppi, scorso: S.ultime }, io = S.partiti[S.io.partito]!, capitolo = primo ? undefined : racconta(S); S.legislatura++; S.inizioLeg = S.mese; S.scadenza = S.mese + 60; S.campagna = null; S.iter = S.iter.filter((i) => i.fase == "cantiere"); S.coda = S.coda.filter((x) => !["crisi", "emendamento", "formazione", "vicenda", "campagna", "fazione", "patto", "battaglia", "fuori", "ministro", "minore", "piano", "intesa"].includes(x.t));
+  const primo = S.legislatura == 19, gov = S.ruolo == "governo", gruppi = Object.fromEntries((Object.keys(GRUPPI) as Gruppo[]).map((g) => [g, Object.fromEntries(Object.entries(votoGruppo(S, g)).map(([p, v]) => [p, +v.toFixed(1)]))])) as Quote, r: Risultato = { ...elezioni(S), gruppi, scorso: S.ultime }, io = S.partiti[S.io.partito]!, capitolo = primo ? undefined : racconta(S); S.legislatura++; S.inizioLeg = S.mese; S.scadenza = S.mese + 60; S.campagna = null; S.iter = S.iter.filter((i) => i.fase == "cantiere"); S.coda = S.coda.filter((x) => !["crisi", "emendamento", "formazione", "vicenda", "campagna", "fazione", "patto", "battaglia", "fuori", "ministro", "minore", "piano", "intesa", "programma", "alleato"].includes(x.t));
   const mio = poloVoto(S, io), b = blocchi(S, r.voti), vinto = b[0]!.id == mio && somma(b[0]!.partiti.map((p) => S.partiti[p]!.camera)) >= 201; if (vinto) S.statistiche.vittorie++; else S.statistiche.sconfitte++;
   S.io.leadership = tra(S.io.leadership + (vinto ? 14 : gov ? -18 : -7), 5, 95); if (S.governi.at(-1)?.dal != S.governo.dal) S.governi.push({ nome: S.governo.nome, dal: S.governo.dal, al: S.mese, voto: true });
   segnaSconfitte(S, S.ultime?.voti, r.voti, b[0]!.partiti); S.ultime = { voti: r.voti, gruppi }; S.fatti = S.fatti.filter((f) => f.tipo != "campagna");

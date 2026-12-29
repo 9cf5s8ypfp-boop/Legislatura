@@ -89,10 +89,12 @@ function lasciaPolo(S: Stato, q: Record<string, number>, l: Partito[]) {
     p.polo = null; S.usati["addio:" + p.id] = S.mese; if (mio) p.fiducia = tra(p.fiducia - 6, 2, 98); const perche = m[0]!.testo[0]!.toLowerCase() + m[0]!.testo.slice(1);
     fatto(S, "strappo_polo", mio ? 9 : 7, { p: p.nome, leader: p.leader, altro: capo == p ? lista(suoi.slice(0, 2).map((x) => x.nome)) : capo.nome, perche }); nota(S, `${p.nome} rompe la coalizione: ${perche}.`); if (suoi.length == 1 && suoi[0] != io_(S)) suoi[0]!.polo = null; return; }
 }
+/** Due coalizioni che fino al voto hanno deciso di stare divise. */
+export const separati = (S: Stato, a: Partito, b: Partito) => !!S.divisi && a.polo != b.polo && [a, b].every((p) => p.polo == S.divisi!.a || p.polo == S.divisi!.b);
 /** Chi governa insieme da un pezzo finisce per presentarsi insieme. */
 function governanoInsieme(S: Stato) {
   if (S.governo.tecnico || S.mese - S.governo.dal < 14 || caso(S) > 0.03 * Math.exp(0.9 * spinta(S, "unione"))) return; const g = S.governo.partiti.map((id) => S.partiti[id]!).filter(Boolean), capo = g[0]; if (!capo || g.some((p) => p == io_(S) && p != capo)) return;
-  const p = g.find((x) => x != capo && x != io_(S) && (!x.polo || x.polo != capo.polo) && distanza(x.pos, capo.pos) < 5.2 && (capo != io_(S) || x.fiducia > 52)); if (!p) return;
+  const p = g.find((x) => x != capo && x != io_(S) && (!x.polo || x.polo != capo.polo) && !separati(S, x, capo) && distanza(x.pos, capo.pos) < 5.2 && (capo != io_(S) || x.fiducia > 52)); if (!p) return;
   if (!capo.polo) capo.polo = "polo:" + capo.id; p.polo = capo.polo; fatto(S, "polo_governo", 7, { p: p.nome, capo: capo.nome, leader: capo.leader, gov: S.governo.nome }); nota(S, `${p.nome} e ${capo.nome}: dal governo comune a una coalizione comune.`);
 }
 /** Poli nuovi, fuori da quelli di partenza: si cercano partiti vicini rimasti senza casa. */

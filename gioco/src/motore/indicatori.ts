@@ -1,6 +1,6 @@
 /* I sei indicatori che restano sempre in alto: quanto valgono, di quanto si sono mossi, perché, e come cambierebbero con una legge. */
 import { LEGGI } from "../contenuti/leggi";
-import { FORZE } from "./paese";
+import { FORZE, effettoCrescita } from "./paese";
 import { muoviConti, quadro } from "./conti";
 import { blocchi, intenzioni } from "./elezioni";
 import { causeGruppo, muoviGiudizi } from "./giudizio";
@@ -38,7 +38,7 @@ export function serie(S: Stato, k: Indicatore): { m: number; v: number }[] {
 /** Che cosa lo spinge oggi, già tradotto nell'unità dell'indicatore. Segno: più alza, meno abbassa. */
 export function motivi(S: Stato, k: Indicatore): Causa[] {
   const C = S.conti, q = quadro(S), l: Causa[] = [], metti = (nome: string, v: number, perche: string, nodo?: Nodo) => { if (Math.abs(v) > 0.02) l.push({ nome, v, perche, nodo }); }, rete = (n: Nodo, f: number) => { for (const c of cause(S, n)) l.push({ ...c, v: c.v * f }); };
-  if (k == "pil") { rete("crescita", 1 / 11); for (const x of S.vigore) { const L = LEGGI[x.legge]!; metti(L.nome, (L.crescita ?? 0) * x.attuata * x.resa * FORZE[x.forza].effetto * x.resto, "la legge muove investimenti e lavoro"); } metti("La spinta dell’ultima manovra", C.impulso * 0.6, C.impulso > 0 ? "lo Stato spende più di prima" : "lo Stato spende meno di prima"); metti("Spread alto", -Math.max(0, C.spread - 220) * 0.004, "il credito costa di più", "spread"); }
+  if (k == "pil") { rete("crescita", 1 / 11); for (const x of S.vigore) { const L = LEGGI[x.legge]!; metti(L.nome, effettoCrescita(x), (L.crescita ?? 0) > 0 && effettoCrescita(x) < 0 ? "applicata male, spreca risorse" : effettoCrescita(x) < 0 ? "la legge frena investimenti e lavoro" : "la legge muove investimenti e lavoro"); } metti("La spinta dell’ultima manovra", C.impulso * 0.6, C.impulso > 0 ? "lo Stato spende più di prima" : "lo Stato spende meno di prima"); metti("Spread alto", -Math.max(0, C.spread - 220) * 0.004, "il credito costa di più", "spread"); }
   if (k == "lavoro") rete("lavoro", -1 / 7);
   if (k == "prezzi") { rete("prezzi", 1 / 8); metti("Iva", (C.entrate.iva - 7.1) * 1.2, C.entrate.iva > 7.1 ? "è più alta e passa sui prezzi" : "è più bassa"); metti("La spinta dell’ultima manovra", C.impulso * 0.25, C.impulso > 0 ? "più denaro in giro" : "meno denaro in giro"); }
   if (k == "debito") { metti("Deficit dello Stato", q.deficit - q.interessi, q.deficit > q.interessi ? "si spende più di quanto si incassa, interessi esclusi" : "si incassa più di quanto si spende, interessi esclusi"); metti("Interessi sul debito vecchio", q.interessi, "si pagano a chi ha prestato denaro allo Stato", "spread"); metti("Crescita e prezzi", (-(C.crescita + C.inflazione * 0.9) / 100) * q.debito, "il Pil sale e lo stesso debito pesa di meno", "crescita"); }

@@ -6,12 +6,11 @@ import { caso, tra } from "./caso";
 import { costoLegge } from "./conti";
 import { superata, sorte, riguarda } from "./eredita";
 import { attivaLegge, gradimento } from "./leggi";
-import { peso } from "./paese";
+import { aRegime, effettoCrescita, effettoVoce, grande, peso, vociDi } from "./paese";
 import { accordo } from "./parlamento";
 import { fatto, nota } from "./politica";
 import type { Asse, InVigore, Legge, Partito, Potere, Stato, Voce } from "./tipi";
 
-export const grande = (L: Legge) => L.taglia == 3 && !/^(no_|mod_)/.test(L.id);
 /** Le grandi riforme nate nella partita, non quelle trovate all'inizio. */
 export const grandiInVigore = (S: Stato) => S.vigore.filter((v) => v.dal >= -8 && grande(LEGGI[v.legge]!));
 const eta = (S: Stato, v: InVigore) => S.mese - v.dal;
@@ -32,13 +31,18 @@ export function lascito(S: Stato, v: InVigore): string {
   const L = LEGGI[v.legge]!, o: string[] = [], p = v.prima;
   const voci = (Object.entries(L.effetti) as [Voce, number][]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 2);
   /* il numero è del Paese, non tutto merito o colpa della legge: se è andato oltre quello che la legge può fare, o al contrario, si dice */
-  if (p) for (const [k, x] of voci) { const a = p[k]; if (a === undefined) continue; const b = Math.round(S.voci[k]), d = b - a, n = VOCI[k].nome; o.push(Math.abs(d) < 2 ? `${n}: ancora a ${b} su 100.` : `${n}: da ${a} a ${b} su 100${d * x < 0 ? ", ma per altre ragioni" : Math.abs(d) > Math.abs(x) * 1.6 + 2 ? ", e non solo per questa legge" : ""}.`); }
+  if (p) for (const [k, x] of voci) { const a = p[k]; if (a === undefined) continue; const b = Math.round(S.voci[k]), d = b - a, n = VOCI[k].nome; o.push(Math.abs(d) < 2 ? `${n}: ancora a ${b} su 100.` : `${n}: da ${a} a ${b} su 100${d * x < 0 ? ", ma per altre ragioni" : Math.abs(d) > Math.abs(aRegime(L, k)) * 1.3 + 2 ? ", e non solo per questa legge" : ""}.`); }
   const c = costoLegge(S, v); if (Math.abs(c) > 0.5) o.unshift(`${c < 0 ? "Porta allo Stato" : "Costa"} ${Math.abs(c).toFixed(1).replace(".", ",")} miliardi l’anno.`);
   const pot = (Object.entries(L.poteri ?? {}) as [Potere, number][]).filter(([, x]) => Math.abs(x) > 5).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 2).filter(([k, x]) => (forzaDi(S, k) - 1) * x > 0.04), giu = pot.filter(([, x]) => x < 0).map(([k]) => nomeMinuscolo(k)), su = pot.filter(([, x]) => x > 0).map(([k]) => nomeMinuscolo(k));
   const t = o.join(" ");
   return [t, giu.length ? `Contano meno di prima: ${giu.join(" e ")}.` : "", su.length ? `Contano di più: ${su.join(" e ")}.` : ""].filter(Boolean).join(" ");
 }
 
+/** Che cosa sta spostando adesso, separato da tutto il resto. */
+export function valeOggi(v: InVigore): string {
+  const L = LEGGI[v.legge]!, l = vociDi(v).map((k) => ({ n: VOCI[k].nome, x: effettoVoce(v, k) })).filter((y) => Math.abs(y.x) >= 1).sort((a, b) => Math.abs(b.x) - Math.abs(a.x)).slice(0, 4), c = effettoCrescita(v), segna = (x: number, d: number) => (x > 0 ? "+" : "−") + Math.abs(x).toFixed(d).replace(".", ",");
+  return [...l.map((y) => `${y.n} ${segna(y.x, 0)}`), ...(Math.abs(c) >= 0.05 ? [`Pil ${segna(c, 1)}% l’anno`] : [])].join(", ");
+}
 const anni = (m: number) => { const a = Math.round(m / 12); return a <= 1 ? "Un anno" : ["", "", "Due", "Tre", "Quattro", "Cinque", "Sei", "Sette", "Otto", "Nove", "Dieci"][a] ? `${["", "", "Due", "Tre", "Quattro", "Cinque", "Sei", "Sette", "Otto", "Nove", "Dieci"][a]} anni` : `${a} anni`; };
 const verso = (p: Partito, L: Legge, q: number) => { for (const a in L.assi) { const x = L.assi[a as Asse]!; p.pos[a as Asse] = tra(p.pos[a as Asse] + Math.sign(x) * q * Math.min(1, Math.abs(x) / 6), -10, 10); } };
 const piena = { forza: "piena" as const, resto: 1 };

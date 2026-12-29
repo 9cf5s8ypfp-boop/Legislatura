@@ -7,7 +7,7 @@ import { costoLegge, quadro, tenuta, tettoDeficit } from "./conti";
 import { allarga, impegna, libero, presentaConto, usaMargine } from "./margine";
 import { accordo } from "./parlamento";
 import { superata } from "./eredita";
-import { FORZE } from "./paese";
+import { FORZE, grande } from "./paese";
 import { clima } from "./ordine";
 import { affanno } from "./fatica";
 import type { Area, Copertura, Forza, Gruppo, InVigore, Iter, Legge, Partito, Stato, Via, Voce } from "./tipi";
@@ -19,6 +19,7 @@ export const VIE: Record<Via, { nome: string; cosa: string }> = {
   costituzionale: { nome: "Riforma costituzionale", cosa: "Quattro voti in Parlamento e, senza i due terzi, il referendum." },
 };
 import { capacita, rimedio } from "./uffici";
+import { indispensabile } from "./peso-alleato";
 import { nelGoverno, socioMinore } from "./ruolo";
 export { capacita, ministeroDi } from "./uffici";
 /** Quanto una legge risponde a un'emergenza vera. */
@@ -127,7 +128,7 @@ export function impedimento(S: Stato, id: string, abroga = false, riscrivi = fal
   if (attivaLegge(S, id) && !riscrivi) return "È già in vigore";
   const finita = superata(S, id); if (finita) return finita;
   const io = S.partiti[S.io.partito]!; if (S.ruolo != "governo" && io.camera + io.senato == 0) { if (abroga) return "Non hai eletti in Parlamento: puoi raccogliere firme per un referendum"; const da = S.mese - (S.usati.popolare ?? -99); if (L.costituzionale || L.sistema) return "Senza eletti si può presentare solo una legge ordinaria di iniziativa popolare"; if (da < 8 && !S.iter.some((i) => i.autore == "io")) return `Una raccolta di firme alla volta: di nuovo tra ${8 - da} mesi`; }
-  if (socioMinore(S)) { if (S.iter.filter((i) => i.autore == "io" && i.legge != id).length > 1) return "Hai già due proposte aperte: gli altri posti in calendario li decide chi guida il governo"; }
+  if (socioMinore(S)) { if (S.iter.filter((i) => i.autore == "io" && i.legge != id).length > (indispensabile(S) ? 2 : 1)) return "Hai già abbastanza proposte aperte: gli altri posti in calendario li decide chi guida il governo"; }
   else if (S.ruolo != "governo" && S.iter.some((i) => i.autore == "io" && i.legge != id)) return "Hai già una proposta in Parlamento: chi è in minoranza ha poco spazio in calendario";
   if (L.sistema && L.sistema == S.sistema) return "È già il sistema in vigore";
   const b = S.bocciate.find((x) => x.legge == id && S.mese - x.mese < 10);
@@ -164,7 +165,7 @@ export function attua(S: Stato) {
   for (const v of S.vigore) {
     /* se gli uffici si riprendono, anche una legge applicata male comincia a funzionare */
     if (v.resa < 0.95 && S.mese - v.dal > 3 && S.mese - v.dal <= 84 && (S.ruolo != "governo" || v.autore == "io")) { const p = resaPrevista(S, { legge: v.legge, forza: v.forza, via: "ordinaria", copertura: v.copertura, prep: {} } as never); if (p > v.resa) v.resa = Math.min(p, v.resa + 0.025); }
-    const L = LEGGI[v.legge]!; if (v.attuata >= 1) { if (S.mese - v.dal > 84) v.resa = Math.max(Math.min(v.resa, 0.4), v.resa * 0.9965); continue; } /* le leggi invecchiano: dopo sette anni rendono un po' meno ogni mese, finché non si riscrivono */
+    const L = LEGGI[v.legge]!; if (v.attuata >= 1) { if (S.mese - v.dal > 84) v.resa = Math.max(Math.min(v.resa, grande(L) ? 0.75 : 0.4), v.resa * 0.9965); continue; } /* le leggi invecchiano: dopo sette anni rendono un po' meno ogni mese, finché non si riscrivono */
     v.attuata = Math.min(1, v.attuata + (1 / Math.max(2, L.mesi * (v.lentezza ?? 1))) * tra(capacita(S, L.area) / 48, 0.45, 1.5) * (S.governo.tecnico ? 1.1 : 1));
   }
 }

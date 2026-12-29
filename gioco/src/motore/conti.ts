@@ -1,7 +1,7 @@
 /* I conti pubblici: Pil, deficit, debito, spread e regole europee. */
 import { LEGGI } from "../contenuti/leggi";
 import { campana, somma, tra } from "./caso";
-import { FORZE } from "./paese";
+import { FORZE, effettoCrescita } from "./paese";
 import { spintaRete } from "./rete";
 import type { Copertura, InVigore, Stato } from "./tipi";
 
@@ -16,7 +16,8 @@ export const COPERTURE: Record<Copertura, { nome: string; cosa: string; tetto: n
 export const costoLegge = (S: Stato, v: InVigore) => {
   const L = LEGGI[v.legge]!; const c = L.costo * FORZE[v.forza].costo * v.resto * (S.conti.pil / 2330) * (L.costo > 0 ? (v.rincaro ?? 1) : 1);
   /* Le entrate previste arrivano solo se gli uffici le riscuotono; le spese arrivano sempre. */
-  return L.costo > 0 ? c * Math.min(1, 0.25 + v.attuata) : c * v.attuata * v.resa;
+  const m = v.extra?.mld ?? 0, x = m * (S.conti.pil / 2330) * (m > 0 ? 1 : v.attuata * v.resa);
+  return x + (L.costo > 0 ? c * Math.min(1, 0.25 + v.attuata) : c * v.attuata * v.resa);
 };
 /** Quanti miliardi sono già stati coperti con quel mezzo. */
 export const coperti = (S: Stato, c: Copertura) => somma(S.vigore.filter((v) => v.copertura == c && LEGGI[v.legge]!.costo > 0).map((v) => costoLegge(S, v) * (1 - (v.quota ?? 0))));
@@ -61,7 +62,7 @@ export function spreadAtteso(S: Stato, def = quadro(S).deficit, deb = quadro(S).
 /** Un mese di economia: ogni numero ha una meta che dipende dalla rete, e una contabilità che non perdona. */
 export function muoviConti(S: Stato) {
   const C = S.conti, q = quadro(S);
-  const leggi = somma(S.vigore.map((x) => (LEGGI[x.legge]!.crescita ?? 0) * x.attuata * x.resa * FORZE[x.forza].effetto * x.resto));
+  const leggi = somma(S.vigore.map(effettoCrescita));
   /* un Paese maturo non cresce al cinque per cento e non si dimezza: agli estremi ogni spinta vale meno */
   const morbido = (x: number, su: number, giu: number) => (x > 0 ? su * Math.tanh(x / su) : giu * Math.tanh(x / giu));
   const meta = 0.65 + morbido(spintaRete(S, "crescita") / 11 + Math.tanh(leggi) * 1.1 + C.impulso * 0.6 - Math.max(0, C.spread - 220) * 0.004, 1.5, 3);

@@ -37,7 +37,7 @@ export function cambiaPartito(S: Stato, id: string): string {
   /* quello che c'è da decidere ora riguarda un altro partito */
   S.coda = S.coda.filter((m) => !(m.t == "manovra" && ora) && !SUOI.has(m.t) && !(m.t == "piano" && ora) && !(m.t == "vicenda" && eraCapo != ora && !camereSciolte(S) && S.scadenza - S.mese > 3)); for (const m of S.coda) if (m.t == "avviso") delete m.bivio;
   if (voto && !S.manovra) { if (ora) S.coda.push({ t: "manovra" }); else manovraAltrui(S); }
-  if (ora) { delete S.governo.piano; delete S.governo.toglie; }
+  if (ora) { delete S.governo.piano; delete S.governo.toglie; delete S.governo.programma; }
   /* rapporti, promesse e favori erano personali: si riparte dalle idee e da chi sta con chi */
   for (const p of Object.values(S.partiti)) { p.ultimatum = undefined; p.richiesta = undefined; if (p != a) p.fiducia = tra(66 - distanza(p.pos, a.pos) * 5 + (p.polo && p.polo == a.polo ? 10 : -8) + (S.governo.partiti.includes(p.id) && S.governo.partiti.includes(id) ? 8 : 0), 8, 78); }
   S.favori = []; S.patti = []; S.programma = []; S.compatti = []; S.tentativi = []; delete S.tavolo; delete S.riserve; delete S.margine; delete S.fermo; delete S.campagnaEuropea; if (S.tornata) S.tornata.impegno = undefined;

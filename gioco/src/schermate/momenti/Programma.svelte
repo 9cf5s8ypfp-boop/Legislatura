@@ -1,0 +1,19 @@
+<script lang="ts">
+  /* Il programma di governo: si presenta quando nasce, e poi si può rileggere. Chi guida lo scrive nei primi mesi. */
+  import { lineaOra } from "../../motore/dossier"; import { DOSSIER } from "../../contenuti/dossier"; import { chiE } from "../../motore/premier"; import { chiediPunto, CONTI, contaProgramma, metti, nomePunto, proposte, richiedibili, scegliConti, siScrive } from "../../motore/programma"; import { inParole } from "../../motore/riforme"; import { quantoConti } from "../../motore/peso-alleato"; import { socioMinore } from "../../motore/ruolo"; import type { IdDossier, Programma, PuntoProgramma } from "../../motore/tipi";
+  import { chiudi as via, fai, num, prossimo, stato } from "../gioco.svelte"; import { COLORI } from "../temi"; import Foglio from "../parti/Foglio.svelte"; import Impegni from "../parti/Impegni.svelte";
+  let { foglio = false }: { foglio?: boolean } = $props(); const S = $derived(stato()), P = $derived(S.governo.programma), tuo = $derived(S.ruolo == "governo"), scrivi = $derived(siScrive(S)), socio = $derived(socioMinore(S)), c = $derived(contaProgramma(S)), gia = $derived(S.vigore.filter((v) => v.dal > S.governo.dal && v.gov == S.governo.nome && !P?.punti.some((x) => x.id == v.legge)).length); let detto = $state(""), piu = $state(false);
+  const x = (p: PuntoProgramma) => { const y = $state.snapshot(p) as PuntoProgramma; fai((S) => metti(S, y)); }, conti = (k: Programma["conti"]) => fai((S) => scegliConti(S, k)), chiedi = (id: string) => { detto = fai((S) => chiediPunto(S, id), true, true); };
+</script>
+<Foglio tema={COLORI.governo} beige piatta sopra="Governo {S.governo.nome}" titolo={foglio || !tuo ? "Il programma di governo" : "Il tuo programma di governo"} chiudi={foglio ? via : undefined}>
+  {#if P}<p>{tuo ? (scrivi ? "Sono gli impegni con cui vi presentate alle Camere. Potete cambiarli nei primi tre mesi, poi gli elettori e gli alleati terranno il conto." : "Gli elettori e gli alleati tengono il conto.") : `${chiE(S)}`}</p>
+    <p class="poco muto t">{num(c.fatte)} impegni realizzati su {num(c.tot)}{gia ? `. Altre ${gia} leggi approvate fuori programma` : ""}.</p>
+    <Impegni togli={scrivi ? x : undefined} />
+    {#if scrivi}<div class="pila stretta c">{#each Object.entries(CONTI) as [k, t]}<button class="scheda" class:scelto={P.conti == k} aria-pressed={P.conti == k} onclick={() => conti(k as Programma["conti"])}><p class="poco">{t}</p></button>{/each}</div>
+      <button class="testo-b" onclick={() => (piu = !piu)}>{piu ? "Chiudi le proposte" : "Aggiungi un impegno"}</button>{#if piu}<div class="lista">{#each proposte(S) as y (y.id)}<button class="riga r" onclick={() => x(y)}><span class="cresce"><b>{nomePunto(y)}</b><small class="muto">{y.tipo == "togli" ? "Da togliere o correggere" : y.di == S.io.partito ? "Una vostra battaglia" : `La chiede ${S.partiti[y.di]?.nome}`}</small></span><b class="si">Aggiungi</b></button>{/each}</div>{/if}{/if}
+    <h2>Nel mondo</h2><ul>{#each Object.keys(DOSSIER) as d}<li>{DOSSIER[d as IdDossier].titolo}: {lineaOra(S, d as IdDossier).nome}</li>{/each}</ul>
+    {#if socio && !foglio}<h2>Volete far entrare qualcosa?</h2>{#if detto}<p class="esito">{detto}</p>{:else}<p class="poco t">{quantoConti(S)}. Una richiesta sola.</p><div class="pila">{#each richiedibili(S) as { L, p } (L.id)}<button class="scheda" onclick={() => chiedi(L.id)}><h3>{L.nome}</h3><p class="poco">{L.cosa} Un sì è {inParole(p)}.</p></button>{/each}</div>{/if}{/if}
+  {:else}<p>Questo governo non ha un programma scritto.</p>{/if}
+  {#snippet piede()}{#if !foglio}<button class="b primo" onclick={prossimo}>{tuo ? "Presentalo alle Camere" : "Continua"}</button>{/if}{/snippet}
+</Foglio>
+<style> h2 { margin: 16px 0 8px; } .t { margin: 6px 0; } .c { margin-top: 8px; } ul { padding-left: 20px; } li { margin: 4px 0; } .esito { font-size: 18px; font-weight: 600; } .r { padding: 10px 14px; } small { display: block; font-size: 15px; } </style>

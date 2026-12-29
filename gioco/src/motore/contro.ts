@@ -14,6 +14,7 @@ import { gradimento, impedimento } from "./leggi";
 import { accordo, consenso, distanza, haMaggioranza, seggi, sostengono, vicinanza } from "./parlamento";
 import { accoda, anno, cade, camereSciolte, esce, fatto, giocaMossa, media, mosse, nota, ricorda, ricordaTutti, scinde, type Azione } from "./politica";
 import { REG } from "./regionali";
+import { pesoAlleato, tira } from "./peso-alleato";
 import { socioMinore } from "./ruolo";
 import { NODI, scarto, spingi, valore } from "./rete";
 import { applica, vera, vicendaDi } from "./vicende";
@@ -204,17 +205,19 @@ function sfiducia(S: Stato): string {
 /* ---------- Nella maggioranza, ma non a Palazzo Chigi ---------- */
 /** La legge che ti sta a cuore e che chi governa può accettare con meno fatica. */
 export const leggeChiesta = (S: Stato) => { const io = io_(S), capo = S.partiti[S.governo.partiti[0]!]!; return io.idea.vuole.filter((l) => LEGGI[l] && !LEGGI[l]!.svolta && !LEGGI[l]!.sistema && !LEGGI[l]!.costituzionale && !impedimento(S, l) && !S.iter.some((i) => i.legge == l)).sort((a, b) => accordo(capo, LEGGI[b]!, piena) - accordo(capo, LEGGI[a]!, piena))[0]; };
-export const probPrezzo = (S: Stato, l: string) => tra(0.4 + accordo(S.partiti[S.governo.partiti[0]!]!, LEGGI[l]!, piena) * 0.09 + (seEsce(S, io_(S)).regge ? -0.2 : 0.2) + (S.partiti[S.governo.partiti[0]!]!.fiducia - 50) * 0.004, 0.05, 0.92);
+export const probPrezzo = (S: Stato, l: string) => tra(0.4 + accordo(S.partiti[S.governo.partiti[0]!]!, LEGGI[l]!, piena) * 0.09 + (pesoAlleato(S) - 0.32) * 0.9 + (S.partiti[S.governo.partiti[0]!]!.fiducia - 50) * 0.002, 0.05, 0.92);
 function mosseSocio(S: Stato): MossaContro[] {
   const l = leggeChiesta(S), e = seEsce(S, io_(S)), capo = S.partiti[S.governo.partiti[0]!]!; return [
     { id: "prezzo", dove: "aula", nome: "Alza il prezzo", cosa: l ? `Chiedi «${LEGGI[l]!.nome}». Un sì è ${dire(probPrezzo(S, l))}. ${capo.nome}: fiducia −4.` : "", tipo: "incontri", no: !l ? "Non hai leggi da chiedere" : da(S, "prezzo", 7) },
+    { id: "verifica", dove: "crepe", nome: "Chiedi una verifica di governo", cosa: "Si riapre l’accordo: una legge nel programma, una da togliere, un ministero. Gli alleati si irritano.", tipo: "incontri", no: S.mese - S.governo.dal < 5 ? "Il governo è appena nato" : da(S, "verifica", 10) },
     ...mosse(S).filter((m) => ["proposta", "territori"].includes(m.id)).map((m) => ({ ...m, dove: "fuori" as const })), ...mossaFirme(S),
     { id: "spina", dove: "crepe", nome: "Stacca la spina", cosa: `Esci dal governo${e.regge ? ", che va avanti anche senza di te" : `: ai tuoi ex alleati restano ${e.camera} deputati e il governo cade`}. ${consenso(S) < 42 ? "Il governo è impopolare: molti capiranno." : "Il governo è ancora popolare: molti non capiranno."}`, tipo: "libera", no: S.mese - S.governo.dal < 4 ? "È appena nato: aspetta qualche mese" : undefined },
   ];
 }
 function giocaSocio(S: Stato, id: string): string {
   const io = io_(S), capo = S.partiti[S.governo.partiti[0]!]!; if (id == "proposta" || id == "territori") return giocaMossa(S, id);
-  if (id == "prezzo") { const l = leggeChiesta(S)!, p = probPrezzo(S, l); if (!usa(S, "incontri")) return "Questo mese non hai più tempo"; S.usati.prezzo = S.mese; capo.fiducia = lim(capo.fiducia - 4); if (caso(S) < p) { S.iter.push({ ...nuovoIter(S, l), fase: "commissione", autore: "governo", prep: { uffici: 10, paese: 8 } }); io.spinta += 0.02; muovi(S, 4, 3); fatto(S, "prezzo", 6, { io: io.leader, legge: LEGGI[l]!.nome, capo: capo.leader }); return `«${LEGGI[l]!.nome}» entra in Parlamento con la firma del governo e il tuo nome nei titoli.`; } io.spinta -= 0.006; return `${capo.leader} dice di no. Adesso o abbassi la voce, o la alzi davvero.`; }
+  if (id == "verifica") { if (!usa(S, "incontri")) return "Questo mese non hai più tempo"; S.usati.verifica = S.mese; tira(S, 0.6); fatto(S, "verifica", 7, { io: io.nome, leader: io.leader, premier: S.governo.premier }); S.coda.push({ t: "alleato", tipo: "verifica" }); return ""; }
+  if (id == "prezzo") { const l = leggeChiesta(S)!, p = probPrezzo(S, l); if (!usa(S, "incontri")) return "Questo mese non hai più tempo"; S.usati.prezzo = S.mese; tira(S, 0.8); capo.fiducia = lim(capo.fiducia - 2.4); if (caso(S) < p) { S.iter.push({ ...nuovoIter(S, l), fase: "commissione", autore: "governo", prep: { uffici: 10, paese: 8 } }); io.spinta += 0.02; muovi(S, 4, 3); fatto(S, "prezzo", 6, { io: io.leader, legge: LEGGI[l]!.nome, capo: capo.leader }); return `«${LEGGI[l]!.nome}» entra in Parlamento con la firma del governo e il tuo nome nei titoli.`; } io.spinta -= 0.006; return `${capo.leader} dice di no. Adesso o abbassi la voce, o la alzi davvero.`; }
   if (id == "spina") { const c = consenso(S), n = S.governo.nome; S.usati.spina = S.mese; muovi(S, 12, c < 42 ? 2 : -9); io.spinta += tra((43 - c) * 0.006, -0.05, 0.05); fatto(S, "spina", 9, { io: io.nome, leader: io.leader, gov: n }); esce(S, io.id); return S.coda.some((m) => m.t == "formazione") ? "" : "Sei fuori. Il governo va avanti senza di te."; } return "";
 }
 

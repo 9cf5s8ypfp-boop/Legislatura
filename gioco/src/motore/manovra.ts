@@ -65,7 +65,7 @@ export function manovraAltrui(S: Stato) {
   const verso = tra(-pos.e / 8, -1, 1); b.spese.san += (bisogno(S, "san") - b.spese.san) * 0.6 + verso * 0.1; b.spese.wel += verso * 0.13; b.spese.scu += verso * 0.05; b.entrate.societa -= pos.e > 2 ? 0.1 : -0.05; b.entrate.irpef -= pos.e > 2 ? 0.14 : 0; b.spese.dif += pos.d * 0.012; b.spese.sic += pos.s * 0.008;
   /* gli uffici indeboliti si rimettono in piedi un po' alla volta: senza di loro nessuna legge funziona */
   b.spese.alt += tra((bisogno(S, "alt") - b.spese.alt) * 0.5, 0, 0.3); for (const k in b.spese) if (k != "alt") b.spese[k as VoceSpesa] += campana(S) * 0.03;
-  let ecc = prevede(S, b).deficit - (t + (voto ? 0.4 : giu ? 0.2 : 0.05));
+  let ecc = prevede(S, b).deficit - (t + (voto ? 0.4 : giu ? 0.2 : 0.05) + ({ rigore: -0.15, equilibrio: 0, spesa: 0.12 }[S.governo.programma?.conti ?? "equilibrio"]));
   if (ecc > 0) {
     ecc = Math.min(ecc, 0.9); const taglia = (k: VoceSpesa, q: number) => { const x = Math.min(Math.max(0, b.spese[k] - (MINIMI[k] ?? 0)), ecc * q); b.spese[k] -= x; return x; }; let fatti = 0;
     if (pos.e > 0) { fatti += taglia("wel", 0.3) + taglia("pen", 0.2) + taglia("san", 0.12) + taglia("alt", 0.08) + taglia("imp", 0.05); b.entrate.iva += ecc * 0.1; fatti += ecc * 0.1; } else { b.entrate.patrimoni += ecc * 0.3; b.entrate.irpef += ecc * 0.2; fatti += ecc * 0.5 + taglia("alt", 0.1) + taglia("dif", 0.1) + taglia("pen", 0.05); }
