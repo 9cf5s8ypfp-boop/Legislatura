@@ -25,7 +25,7 @@ export function accorda(id: string, nome: string, cognome: string): string {
   const f = nome.endsWith("a") && nome != "Nikita";
   if (id == "pol") return `${nome} ${cognome.replace(/(sk|ck|zk)[ia]$/, f ? "$1a" : "$1i")}`;
   if (id == "rus") return `${nome} ${cognome.replace(/a$/, "")}${f ? "a" : ""}`;
-  return `${nome} ${cognome}`;
+  return ["kor", "prk", "cin"].includes(id) ? `${cognome} ${nome}` : `${nome} ${cognome}`;
 }
 /** Finiti i nomi di oggi arriva una generazione che ancora non conosciamo. */
 function nuovoNome(S: Stato, id: string): string { const [a, b] = URNE[id]!.nomi; for (let i = 0; i < 30; i++) { const n = accorda(id, pesca(S, a), pesca(S, b)); if (!chiEra(S, n) && S.usati["nato:" + n] === undefined) { S.usati["nato:" + n] = anno(S) - 42 - Math.floor(caso(S) * 16); return n; } } return accorda(id, pesca(S, a), pesca(S, b)); }
@@ -44,8 +44,19 @@ export function esteroIniziale(S: Stato): Record<string, PaeseVivo> {
     /* partite già cominciate: chi guida oggi decide quale partito è al governo */
     const L = S.leaderMondo?.[id]; if (L) { const s = Object.keys(U.forze).find((k) => dati(id, k, L.nome)) ?? U.gov[0]!; if (s != U.gov[0]) o[id]!.gov = [s]; if (dati(id, s, L.nome)) o[id]!.capi[s] = L.nome; }
   }
-  if (S.leaderMondo?.usa?.nome == "Donald Trump") o.usa!.mandati = 2; o.bra!.mandati = 2; return o;
+  if (S.leaderMondo?.usa?.nome == "Donald Trump") o.usa!.mandati = 2; o.bra!.mandati = 2; o.cub!.mandati = 2; return o;
 }
+/** I Paesi aggiunti dopo: se nel frattempo si sarebbe votato, si vota su una copia e si tiene solo chi guida oggi. */
+export function paesiMancanti(S: Stato) {
+  for (const id in PAESI) { const L = PAESI[id]!.leader[0]!; S.leaderMondo[id] ??= { nome: L[0], or: L[1], dal: -24 }; } if (!S.estero) return; const nuovi = Object.keys(URNE).filter((id) => !S.estero![id]); if (!nuovi.length) return;
+  const tutti = esteroIniziale(S); for (const id of nuovi) {
+    S.estero[id] = tutti[id]!; const U = URNE[id]!; if (U.primo >= S.mese) continue;
+    const T = structuredClone(S); for (T.mese = U.primo; T.mese < S.mese; T.mese += U.ogni) { const E = T.estero![id]!; if (U.sistema != "controllato") for (const s in U.forze) E.capi[s] = guida(T, id, s, s == E.gov[0] ? T.leaderMondo[id]!.nome : ""); votaEstero(T, id); if (E.eletto) { const e = E.eletto; E.eletto = undefined; guidaNuova(T, id, e.s, e.gov, e.pieno); } }
+    S.leaderMondo[id] = T.leaderMondo[id]!; S.estero[id] = { ...T.estero![id]!, prossimo: tutti[id]!.prossimo, ultimo: undefined }; for (const k in T.usati) if (k.startsWith("nato:") || k.startsWith("ex:")) S.usati[k] ??= T.usati[k]!;
+  }
+}
+/* Partito unico: nessuna percentuale da raccontare, solo un'assemblea che dice di sì */
+const UNICO: Record<string, [string, string]> = { cin: ["Voto del Comitato centrale", "urne_cina"], cub: ["Voto dell’Assemblea nazionale", "urne_cuba"], prk: ["Voto del congresso del Partito", "urne_prk"] };
 
 /* ---------- I mesi fra un voto e l'altro ---------- */
 function respira(S: Stato, id: string, onda: number) {
@@ -114,17 +125,18 @@ export function votaEstero(S: Stato, id: string, anticipato = false): EsitoEster
   const chiudi = (s: string, gov: string[], pieno = true) => { const nome = E.capi[s]!; r.motivi = perche(E, s, prima); r.vince = s; r.leader = nome; r.or = nome == L.nome ? L.or : oriente(id, s, nome); r.gov = [s, ...gov.filter((x) => x != s)]; r.cambia = prima != s || vecchio != nome; r.pieno = pieno; if (U.attesa && r.cambia) { E.eletto = { s, gov: r.gov, pieno, quando: S.mese + U.attesa }; r.entra = S.mese + U.attesa; } else guidaNuova(S, id, s, gov, pieno); };
   E.prossimo = S.mese + U.ogni;
   if (come == "finto") {
+    if (id == "cub" && U.limite && E.mandati >= U.limite) cambiaPersona(S, id, "il limite di due mandati"); const unico = regime(S, id) == 0 || id == "cin" ? UNICO[id] : undefined;
     const v = tra(78 + caso(S) * 14 + (regime(S, id) == 0 ? 6 : 0), 70, 97), altri = Object.keys(F).filter((s) => s != prima), t = somma(altri.map((s) => E.v[s]!)) || 1; const giu = id == "ira" ? 54 + caso(S) * 14 : v;
-    if (id == "cin") r.turni = [{ titolo: "Voto del Comitato centrale", voci: [{ s: "pcc", nome: E.capi.pcc!, sotto: F.pcc!.nome, colore: F.pcc!.colore, n: 100 }] }];
+    if (unico) { r.leader = S.leaderMondo[id]!.nome; r.cambia = r.leader != vecchio; r.turni = [{ titolo: unico[0], voci: [{ s: prima, nome: E.capi[prima]!, sotto: F[prima]!.nome, colore: F[prima]!.colore, n: 100 }] }]; }
     else if (id == "ira") { const s = pescaPesata(S, Object.keys(F).map((k) => [E.v[k]!, k] as const))!; for (const k in F) E.capi[k] = guida(S, id, k); const q: Voti = {}; for (const k in F) q[k] = k == s ? giu : 100 - giu; r.turni = [turno(id, E, "Voto per il Presidente, percentuali ufficiali", q, true)]; r.vince = s; r.presidente = E.capi[s]!; r.gov = [s]; E.ultimo = r; spingi(S, "golfo", s == "rif" ? -4 : 3); fatto(S, "urne_iran", 5, { paese: P.nome, chi: r.presidente, corrente: F[s]!.nome.toLowerCase(), leader: L.nome, nodo: "golfo" }); return r; }
     else r.turni = [turno(id, E, "Percentuali ufficiali", { [prima]: v, ...Object.fromEntries(altri.map((s) => [s, ((100 - v) * E.v[s]!) / t])) }, true)];
-    E.mandati++; E.ultimo = r; fatto(S, id == "cin" ? "urne_cina" : "urne_finte", 5, { paese: P.nome, leader: L.nome, n: Math.round(r.turni[0]!.voci[0]!.n), aff: Math.round(r.affluenza), nodo: "vicini" }); return r;
+    E.mandati++; E.ultimo = r; fatto(S, unico?.[1] ?? "urne_finte", 5, { paese: P.nome, leader: S.leaderMondo[id]!.nome, n: Math.round(r.turni[0]!.voci[0]!.n), aff: Math.round(r.affluenza), nodo: "vicini" }); return r;
   }
   const v = cento(Object.fromEntries(Object.keys(F).map((s) => [s, Math.max(0.3, E.v[s]! + campana(S) * 1.7 * Math.sqrt(E.v[s]! / 30))])));
   if (U.sistema == "elettori") {
     const m = v.dem! - v.rep!, d = Math.round(tra(269 + (m - 1.3) * 11 + campana(S) * 14, 120, 420)), e = d == 269 ? 268 : d, s = e > 269 ? "dem" : "rep", q = { dem: v.dem! * 0.985, rep: v.rep! * 0.985 }; r.turni = [turno(id, E, "Voto popolare", q, true)]; r.seggi = { dem: e, rep: 538 - e }; r.meta = 270; r.rovescio = (m > 0) != (s == "dem"); chiudi(s, [s]);
   } else if (U.sistema == "dueturni" || U.sistema == "controllato") {
-    r.turni = [turno(id, E, "Primo turno", v, true)]; let s = ordinati(v)[0]![0]; if (v[s]! <= 50) { const b = ballottaggio(S, id, v); r.turni.push(turno(id, E, "Ballottaggio", b, true)); const w = ordinati(b)[0]![0]; r.rovescio = w != s; s = w; } chiudi(s, [s], id != "bra");
+    r.turni = [turno(id, E, U.secco ? "Voto per il Presidente" : "Primo turno", v, true)]; let s = ordinati(v)[0]![0]; if (v[s]! <= 50 && !U.secco) { const b = ballottaggio(S, id, v); r.turni.push(turno(id, E, "Ballottaggio", b, true)); const w = ordinati(b)[0]![0]; r.rovescio = w != s; s = w; } chiudi(s, [s], id != "bra");
   } else {
     const g = seggiEsteri(id, v), c = coalizioneEstera(id, g, v, (s) => oriente(id, s, E.capi[s]!)); r.turni = [turno(id, E, U.sistema == "collegi" ? "Voti in tutto il Paese" : "Voti alle liste", v, false)]; r.seggi = g; r.meta = Math.floor(U.seggi! / 2) + 1;
     if (c) { const s = c.gov[0]!; r.minoranza = c.minoranza; chiudi(s, c.gov, !c.minoranza); for (const k in F) if (k != s && E.v[k]! > 4 && caso(S) < (k == prima ? 0.75 : 0.3)) E.capi[k] = guida(S, id, k, E.capi[k]); }
@@ -143,14 +155,14 @@ function racconta(S: Stato, r: EsitoEstero, vecchio: string) {
 /* ---------- Governi che cadono, leader che escono, mandati a metà ---------- */
 function cambiaPersona(S: Stato, id: string, motivo: string) {
   const E = S.estero![id]!, s = E.gov[0]!, L = S.leaderMondo[id]!, P = PAESI[id]!, vecchio = L.nome; S.usati["ex:" + vecchio] = S.mese; const nome = id == "usa" && vecchio == "Donald Trump" ? "JD Vance" : guida(S, id, s, vecchio); E.capi[s] = nome; S.leaderMondo[id] = { nome, or: oriente(id, s, nome), dal: S.mese }; E.mandati = 1;
-  fatto(S, "urne_staffetta", id == "usa" ? 9 : IN_DIRETTA.includes(id) ? 7 : 4, { paese: P.nome, leader: nome, vecchio, linea: lineaDi(S.leaderMondo[id]!.or).nome, motivo, nodo: id == "usa" ? "usa" : "vicini" }); if (IN_DIRETTA.includes(id)) nota(S, `${P.nome}: ${nome} al posto di ${vecchio}.`);
+  fatto(S, "urne_staffetta", id == "usa" ? 9 : IN_DIRETTA.includes(id) ? 7 : 4, { paese: P.nome, leader: nome, vecchio, linea: UNICO[id] && regime(S, id) == 0 ? "vecchia guida" : lineaDi(S.leaderMondo[id]!.or).nome, motivo, nodo: id == "usa" ? "usa" : "vicini" }); if (IN_DIRETTA.includes(id)) nota(S, `${P.nome}: ${nome} al posto di ${vecchio}.`);
 }
 export function muoviEstere(S: Stato) {
   const T = (S.estero ??= esteroIniziale(S)); let onda = 0; for (const k of ["usa", "ger", "fra", "gbr", "spa", "pol", "isr", "bra"]) onda += (S.leaderMondo[k]?.or ?? 0) / 8;
   for (const id in URNE) {
     const U = URNE[id]!, E = T[id]!, L = S.leaderMondo[id]!, come = comeSiVota(S, id), eta = anno(S) - nascita(S, id, E.gov[0]!, L.nome), R = S.regimi?.[id]; E.legame *= 0.98;
     /* un colpo di mano cambia anche chi comanda */
-    if (R && R.dal == S.mese && R.l == 0 && !["cin"].includes(id)) { S.usati["ex:" + L.nome] = S.mese; const nome = nuovoNome(S, id), rosso = R.tipo?.includes("comunista"); S.leaderMondo[id] = { nome, or: rosso ? -9 : 9, dal: S.mese }; E.capi[E.gov[0]!] = nome; }
+    if (R && R.dal == S.mese && R.l == 0 && id != "cin") { S.usati["ex:" + L.nome] = S.mese; const nome = nuovoNome(S, id), rosso = R.tipo?.includes("comunista"); S.leaderMondo[id] = { nome, or: rosso ? -9 : 9, dal: S.mese }; E.capi[E.gov[0]!] = nome; }
     /* cade il controllo: chi stava al potere vale quel che vale, le opposizioni escono allo scoperto */
     if (U.sistema == "controllato" && id != "cin" && come == "libero" && !E.aperto) { E.aperto = true; const g = E.gov[0]!; for (const s in E.v) E.b[s]! *= s == g ? 0.45 : 1.6; const t = somma(Object.values(E.b)); for (const s in E.b) E.v[s] = E.b[s] = (E.b[s]! * 100) / t; }
     if (come != "finto") respira(S, id, onda);
@@ -160,8 +172,8 @@ export function muoviEstere(S: Stato) {
     const manca = E.prossimo - S.mese;
     if (come != "finto" && manca == 5 && ["elettori", "dueturni", "controllato"].includes(U.sistema)) { const g = E.gov[0]!, resta = L.nome == E.capi[g] && !(U.limite && E.mandati >= U.limite && id != "tur") && eta < 79 && (caso(S) < 0.9 || id == "usa"); for (const s in U.forze) if (s != g || !resta) E.capi[s] = guida(S, id, s, s == g ? L.nome : ""); for (const s in U.forze) { const x = campana(S) * 1.6 + 0.35 * (4 - Math.abs(oriente(id, s, E.capi[s]!))) * (E.v[s]! > 25 ? 1 : 0); E.v[s] = Math.max(0.6, E.v[s]! + x); (E.cause[s] ??= {}).candidato = x; } E.v = cento(E.v); if (id == "usa" || id == "fra") { const [a, b] = ordinati(E.v).map((x) => E.capi[x[0]]!); fatto(S, "urne_sfida", id == "usa" ? 7 : 6, { paese: PAESI[id]!.nome, a: a!, b: b!, nodo: id == "usa" ? "usa" : "vicini" }); } }
     if (manca <= 0) { votaEstero(S, id, !!E.crisi); E.crisi = undefined; continue; }
-    if (U.mezzo && S.mese >= U.mezzo[0] && (S.mese - U.mezzo[0]) % U.ogni == 0 && come != "finto") {
-      const g = E.gov[0]!, v = E.v[g]! + campana(S) * 1.5; E.pieno = id == "usa" ? v > 51.5 : v + (S.mese - L.dal < 6 ? 5 : 0) > 33; fatto(S, E.pieno ? "urne_mezzo_si" : "urne_mezzo_no", id == "usa" ? 7 : 6, { paese: PAESI[id]!.nome, leader: L.nome, camera: U.mezzo[1], nodo: id == "usa" ? "usa" : "vicini" });
+    if (U.mezzo && S.mese >= U.mezzo[0] && (S.mese - U.mezzo[0]) % (U.mezzo[2] ?? U.ogni) == 0 && come != "finto") {
+      const g = E.gov[0]!, v = E.v[g]! + campana(S) * 1.5; E.pieno = id == "usa" ? v > 51.5 : id == "kor" ? v > Math.max(...Object.keys(E.v).filter((s) => s != g).map((s) => E.v[s]!)) : v + (S.mese - L.dal < 6 ? 5 : 0) > 33; fatto(S, E.pieno ? "urne_mezzo_si" : "urne_mezzo_no", id == "usa" ? 7 : 6, { paese: PAESI[id]!.nome, leader: L.nome, camera: (/^[AEIOU]/.test(U.mezzo[1]) ? "l’" : "il ") + U.mezzo[1], nodo: id == "usa" ? "usa" : "vicini" });
     }
     /* chi ha appena vinto, anche se era già al governo, ha un po' di tempo davanti */
     if (S.mese - L.dal < 12 || S.mese - (E.ultimo?.mese ?? -99) < 12 || E.eletto) continue;
@@ -171,7 +183,7 @@ export function muoviEstere(S: Stato) {
       if ((id == "gbr" || id == "gia") && manca < 22 && avanti > 6 && caso(S) < 0.05) { E.crisi = true; E.prossimo = S.mese + 2; fatto(S, "urne_anticipo", id == "gbr" ? 6 : 4, { paese: PAESI[id]!.nome, leader: L.nome, nodo: "vicini" }); continue; }
       if (E.v[g]! < E.b[g]! - 5 && manca > 10 && caso(S) < 0.025) { cambiaPersona(S, id, "il partito teme di perdere le prossime elezioni"); continue; }
     }
-    if (caso(S) < (eta > 82 ? 0.03 : eta > 77 ? 0.008 : eta > 72 ? 0.0018 : 0.0003)) cambiaPersona(S, id, eta > 72 ? "motivi di salute" : "le dimissioni a sorpresa");
+    if (caso(S) < (eta > 82 ? 0.03 : eta > 77 ? 0.008 : eta > 72 ? 0.0018 : 0.0003)) cambiaPersona(S, id, eta > 72 || id == "prk" ? "motivi di salute" : "le dimissioni a sorpresa");
   }
   /* Golfo e Libia: nessuna urna, solo successioni */
   for (const id of ["gol", "lib"]) { const L = S.leaderMondo[id]!, eta = anno(S) - (PAESI[id]!.leader.find((x) => x[0] == L.nome)?.[3] ?? 1985); if (caso(S) < (eta > 76 ? 0.015 : 0.0007)) { const n = PAESI[id]!.leader.find((x) => x[0] != L.nome && !chiEra(S, x[0]) && anno(S) - x[3] < 75); if (n) { S.usati["ex:" + L.nome] = S.mese; S.leaderMondo[id] = { nome: n[0], or: n[1], dal: S.mese }; fatto(S, "urne_staffetta", 4, { paese: PAESI[id]!.nome, leader: n[0], vecchio: L.nome, linea: lineaDi(n[1]).nome, motivo: "una successione decisa in famiglia", nodo: "vicini" }); } } }

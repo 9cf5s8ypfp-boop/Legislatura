@@ -20,4 +20,7 @@ export const PAESI: Record<string, Paese> = {
   ind: {"nome": "India", "cosa": "Il mercato che cresce di più", "leader": [["Narendra Modi", 6, 45, 1950]]},
   gia: {"nome": "Giappone", "cosa": "Tecnologia, chip e difesa del Pacifico", "leader": [["Sanae Takaichi", 7, 40, 1961]]},
   egi: {"nome": "Egitto", "cosa": "Gas, Suez e controllo delle partenze", "leader": [["Abdel Fattah al-Sisi", 5, 55, 1954]]},
+  cub: {"nome": "Cuba", "cosa": "La crisi con Washington e i medici negli ospedali", "leader": [["Miguel Díaz-Canel", -8, 60, 1960]]},
+  kor: {"nome": "Corea del Sud", "cosa": "Navi, batterie e memorie per i computer", "leader": [["Lee Jae-myung", -2, 0, 1963]]},
+  prk: {"nome": "Corea del Nord", "cosa": "Armi nucleari e soldati mandati in Russia", "leader": [["Kim Jong Un", -9, 80, 1984]]},
 };

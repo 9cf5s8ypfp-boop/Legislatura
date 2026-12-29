@@ -144,7 +144,7 @@ export function plebiscito(S: Stato) {
 
 /* ---------- Gli altri Paesi ---------- */
 /** Punto di partenza sulla scala a quattro gradini. Stati Uniti, Regno Unito e Italia seguono il rapporto V-Dem 2026; gli altri sono stime di gioco sulla stessa scala. */
-const VIA: Record<string, Livello> = { usa: 2, ger: 3, fra: 3, gbr: 2, ucr: 1, rus: 1, cin: 0, isr: 2, ira: 1, gol: 0, tur: 1, lib: 0, alg: 1, spa: 3, pol: 2, bra: 2, ind: 1, gia: 3, egi: 1 };
+const VIA: Record<string, Livello> = { usa: 2, ger: 3, fra: 3, gbr: 2, ucr: 1, rus: 1, cin: 0, isr: 2, ira: 1, gol: 0, tur: 1, lib: 0, alg: 1, spa: 3, pol: 2, bra: 2, ind: 1, gia: 3, egi: 1, cub: 0, prk: 0, kor: 3 };
 export const regimiIniziali = (): Record<string, RegimeEstero> => Object.fromEntries(Object.keys(PAESI).map((k) => [k, { l: VIA[k] ?? 2, dal: -24 }]));
 export const nomeEstero = (r: RegimeEstero) => (r.tipo ?? LIVELLI[r.l].nome) + (r.crisi ? ", in crisi" : "");
 function muoviRegimi(S: Stato) {

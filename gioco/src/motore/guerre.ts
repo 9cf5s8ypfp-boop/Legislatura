@@ -12,7 +12,7 @@ export const SI_SPARA: Fase[] = ["guerra", "stallo"];
 /** Le guerre che meritano un racconto continuo: finché c'è una guerra, o qualcosa che può diventarla. */
 export const seguita = (g: StatoGuerra) => g.fase != "calma" && g.fase != "accordo";
 /* A maggio 2027 queste guerre durano da tempo: i mesi contano da allora. */
-const DAL: Record<string, number> = { ucraina: -71, iran: -23, yemen: -17, gaza: -27, sudan: -57, libano: -14, libia: -20 };
+const DAL: Record<string, number> = { ucraina: -71, iran: -23, yemen: -17, gaza: -27, sudan: -57, libano: -14, libia: -20, cuba: -13 };
 /* Gaza segue il dossier su Israele e Palestina: una storia sola, raccontata nello stesso modo. */
 const DA_GAZA: Record<string, Fase> = { guerra: "guerra", tregua: "tregua", ricostruzione: "tregua", annessione: "stallo", negoziato: "trattativa", duestati: "accordo", unico: "stallo" };
 export const guerreIniziali = (mese = -8): NonNullable<Stato["guerre"]> => Object.fromEntries(IDG.map((id, i) => [id, { fase: GUERRE[id]!.via, dal: DAL[id] ?? mese, inizio: DAL[id] ?? mese, ultima: mese - 1 - (i % 3), volte: seguita({ fase: GUERRE[id]!.via } as StatoGuerra) ? 1 : 0 }]));
@@ -156,11 +156,14 @@ export function guerreRecuperate(S: Stato): NonNullable<Stato["guerre"]> {
   IDG.forEach((id, i) => { const g = T.guerre![id]!; g.ultima = oggi - (i % 3); delete g.testo; }); return T.guerre;
 }
 
+/** Le crisi aggiunte dopo: una partita già cominciata le riceve al punto in cui sarebbero oggi. */
+export function guerreMancanti(S: Stato) { const via = IDG.filter((k) => !S.guerre![k]); if (!via.length) return; const T = guerreRecuperate(S); for (const k of via) S.guerre![k] = T[k]!; S.guerre = Object.fromEntries(IDG.map((k) => [k, S.guerre![k]!])); }
+
 /* ---------- L'Italia ---------- */
 export type Posto = "aiuta" | "media" | "fuori" | "ricostruisci" | "osserva" | "niente";
 export interface Mossa { id: Posto; nome: string; cosa: string; assi: Assi; eff: Effetto }
 export function mosse(S: Stato, m: { id: string; tipo: "inizio" | "ripresa" | "fine" }): Mossa[] {
-  const X = GUERRE[m.id]!, g = S.ruolo == "governo", umano = m.id == "sudan" || m.id == "kashmir";
+  const X = GUERRE[m.id]!, g = S.ruolo == "governo", umano = ["sudan", "kashmir", "cuba"].includes(m.id);
   if (m.tipo == "fine") return [
     { id: "ricostruisci", nome: g ? "Metti soldi e imprese nella ricostruzione" : "Chiedi un piano italiano per la ricostruzione", cosa: g ? "Costa 1,2 miliardi. Le imprese italiane lavorano, qualcuno dirà che servivano qui." : "Le imprese apprezzano. Chi aspetta un ospedale nuovo, meno.", assi: { u: 3 }, eff: { una: 1.2, voci: { industria: 1.6 }, poteri: { imprese: 4, bruxelles: 3 }, gruppi: { imp: 1.5, ope: -0.6 } } },
     { id: "osserva", nome: g ? "Manda soldati a sorvegliare la pace" : "Sostieni una missione di pace italiana", cosa: "Prestigio e responsabilità. Se la pace si rompe, ci sono italiani in mezzo.", assi: { d: 2, u: 2 }, eff: { una: 0.4, poteri: { quirinale: 4, bruxelles: 3, movimenti: -2 }, correnti: { pace: -1 } } },

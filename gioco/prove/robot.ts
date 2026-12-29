@@ -24,7 +24,11 @@ import { diNo, parere, probNo, probRichiesta, richiestePossibili, tavoloAltrui, 
 import { poloVoto } from "../src/motore/lista";
 import { rispondiFazione, scelteFazione } from "../src/motore/fazioni";
 import { mosseAlleato, scegliTemi, trattaCon } from "../src/motore/coalizione";
-import { scegliLinea } from "../src/motore/dossier";
+import { IDS, scegliLinea } from "../src/motore/dossier";
+import { chiedi, dichiarata, nonPuoiChiedere, posizione, prendiPosizione } from "../src/motore/posizioni";
+import { pesoUe, recepisci, scegliNato, scelteUe, temaNato, temaUe, votaTavolo } from "../src/motore/tavoli";
+import { atto, nonPuoiGruppo, opzioniGruppo, scegliGruppo, votaPe } from "../src/motore/strasburgo";
+import { vicinanza } from "../src/motore/parlamento";
 import { crediti, debiti, delega, delegate, ministroPer, bravura, quale, restano, riscuoti, rispondiConto, scelteConto } from "../src/motore/agenda";
 import { visita, visite } from "../src/motore/visite";
 import { DOSSIER } from "../src/contenuti/dossier";
@@ -76,6 +80,9 @@ export function decidi(S: Stato, st: Stile) {
     else if (m.t == "piano") { const l = scelteRisposta(S).filter((x) => !x.no); if (l.length) rispondiPiano(S, (st == "nulla" ? l.find((x) => x.id == "astieniti") ?? l[0]! : testa(S, st) ? l[Math.min(1, l.length - 1)]! : l[Math.floor(caso(S) * l.length)]!).id); }
     else if (m.t == "guerra") { segna("guerre", m.tipo + " " + m.id); const l = mosseGuerra(S, m), b = [...l].sort((x, y) => comeLaPrendono(S, y).reduce((t, z) => t + z.v, 0) - comeLaPrendono(S, x).reduce((t, z) => t + z.v, 0)); scegliGuerra(S, m, (st == "nulla" ? l[2]! : testa(S, st) ? b[0]! : l[Math.floor(caso(S) * 3)]!).id); }
     else if (m.t == "intesa") { const P = proposta(S, m.con); segna("intese", "proposte"); if (P) { const si = st == "nulla" ? false : testa(S, st) ? P.passa && (P.rivale > P.mia.voti || P.mia.voti < 42) : caso(S) < 0.5; rispondiIntesa(S, m, si); segna("intese", si && P.passa ? "sì" : "no"); } }
+    else if (m.t == "tavolo") { segna("tavoli", m.org + " " + m.id); const n = st == "nulla" ? 1 : testa(S, st) ? -1 : Math.floor(caso(S) * 3); if (m.org == "ue") { const T = temaUe(m.id), a = scelteUe(S, T)[n < 0 ? (vicinanza(S.partiti[S.io.partito]!.pos, T.assi) > -1 ? (pesoUe(S).v > 45 ? 1 : 0) : 2) : n]!.id, r = votaTavolo(S, m.id, a); segna("consiglio", `${m.id}:${r.passa ? "passa" : "cade"}`); } else scegliNato(S, m.id, n < 0 ? temaNato(m.id).scelte.map((x, i) => [vicinanza(S.partiti[S.io.partito]!.pos, x.assi), i] as const).sort((a, b) => b[0] - a[0])[0]![1] : n); }
+    else if (m.t == "recepire") recepisci(S, m, st == "nulla" ? "minimo" : testa(S, st) ? (vicinanza(S.partiti[S.io.partito]!.pos, atto(m.id).assi) > 0 ? "piena" : "minimo") : (["piena", "minimo", "no"] as const)[Math.floor(caso(S) * 3)]!);
+    else if (m.t == "strasburgo") { if (m.tipo == "gruppo") { const o = opzioniGruppo(S).filter((x) => !nonPuoiGruppo(S, x.id)); if (o.length && st == "caso") scegliGruppo(S, o[Math.floor(caso(S) * o.length)]!.id); } else { const v = vicinanza(S.partiti[S.io.partito]!.pos, atto(m.id).assi), r = votaPe(S, m.id, st == "nulla" ? "astieni" : testa(S, st) ? (v > 0.8 ? "si" : v > -0.8 ? "correggi" : "no") : (["si", "no", "astieni", "correggi"] as const)[Math.floor(caso(S) * 4)]!); segna("strasburgo", `${m.id}:${r.passa ? "passa" : "cade"}`); } }
     else if (m.t == "congresso") congresso(S, true, m.sfidante);
     else if (m.t == "patto") rispondiPatto(S, m, testa(S, st) && !impedimento(S, m.legge) ? "avvia" : st == "nulla" ? "salta" : "tempo");
     else if (m.t == "fazione") { const l = scelteFazione(S, m); if (l.length) rispondiFazione(S, m, l[1]!.no || st == "nulla" ? 2 : testa(S, st) ? 1 : Math.floor(caso(S) * 3)); }
@@ -100,6 +107,8 @@ const bersagliBuoni = (S: Stato, sa: boolean) => { const l = bersagli(S).filter(
 const manina = (S: Stato, sa: boolean) => { const b = bersagliBuoni(S, sa); return b ? mani(S, b).filter((m) => !m.no).slice(0, sa ? 3 : 1).map((m) => m.id).join("+") : ""; };
 export function mossa(S: Stato, st: Stile) {
   if (st == "nulla") return; const sa = testa(S, st), io = S.partiti[S.io.partito]!;
+  /* le posizioni sul mondo: chi sta attento dice ciò che il partito pensa e lo tiene, chi gioca a caso cambia idea */
+  for (const d of IDS) { if (!dichiarata(S, d) ? caso(S) < 0.06 : st == "caso" && caso(S) < 0.02) { const L = DOSSIER[d].linee, x = sa ? posizione(S, d).id : L[Math.floor(caso(S) * L.length)]!.id; prendiPosizione(S, d, x); segna("posizioni", d + " " + x); } else if (dichiarata(S, d) && S.ruolo != "governo" && caso(S) < 0.02 && !nonPuoiChiedere(S, d)) { const t = chiedi(S, d); segna("chieste", d + (S.linee![d].id == posizione(S, d).id ? " sì" : " no")); void t; } }
   if (S.ruolo == "opposizione") {
     /* dalla minoranza: ogni tanto una proposta popolare, per costringere la maggioranza a dire no */
     const cant = S.iter.find((i) => i.autore == "io" && i.fase == "cantiere"); if (cant && libero(S, st, cant.legge)) inAula(S, cant);
@@ -135,7 +144,7 @@ export function mossa(S: Stato, st: Stile) {
     if (!S.coalizione && restano(S, "incontri") && S.governo.partiti.length > 1) scegliTemi(S, [io.temi[0]!, ...S.governo.partiti.filter((p) => p != io.id).slice(0, 2).map((p) => S.partiti[p]!.temi[0]!)].filter((x, i, l) => l.indexOf(x) == i));
     for (const p of S.governo.partiti) if (p != io.id && S.partiti[p]!.fiducia < 42) { const a = mosseAlleato(S, S.partiti[p]!).find((a) => ["vertice", "accogli", "ministero"].includes(a.id) && !a.no && a.tipo == "incontri" && restano(S, "incontri") > 0); if (a) trattaCon(S, p, a.id); }
     if (S.scadenza - S.mese < 14) for (const p of Object.values(S.partiti)) { const a = p.polo != io.polo && azioniAlleato(S, p).find((x) => x.id == "coalizione"); if (!restano(S, "incontri")) break; if (a && !a.no) agisciAlleato(S, p.id, "coalizione"); else if (a && p.fiducia > 30 && p.fiducia < 48) agisciAlleato(S, p.id, "vertice"); }
-  } else if (st == "caso" && caso(S) < 0.05) { const d = caso(S) < 0.5 ? "nato" : "palestina", L = DOSSIER[d].linee; scegliLinea(S, d, L[Math.floor(caso(S) * L.length)]!.id); }
+  } else if (st == "caso" && caso(S) < 0.05) { const d = IDS[Math.floor(caso(S) * 3)]!, L = DOSSIER[d].linee; scegliLinea(S, d, L[Math.floor(caso(S) * L.length)]!.id); }
   for (const it of [...S.iter].filter((i) => i.autore == "io")) {
     const serio = st == "attento" || st == "svolta" || (st == "medio" && (S.mese + it.legge.length) % 2 == 0);
     if (it.fase == "cantiere") { const mn = mancanti(S, it).filter((x) => x.preparabile); if (serio && mn.length && S.mese - it.presentata < 9) { if (!it.delega && delegate(S).length < 2 && ministroPer(S, it.legge) && bravura(ministroPer(S, it.legge)!) > 0.6) delega(S, it); for (const x of mn) if (libero(S, st, it.legge)) prepara(S, it, x.chiave); } else if (libero(S, st, it.legge) && (st == "caso" || st == "avventato" || (st == "svolta" && LEGGI[it.legge]!.svolta ? conFiducia(S, it) > 0.2 : passera(S, it) > (st == "medio" ? 0.45 : 0.6)))) { inAula(S, it); if (st == "svolta" && LEGGI[it.legge]!.svolta && !LEGGI[it.legge]!.costituzionale && passera(S, it) < 0.6) mettiFiducia(S, it); } else if (S.mese - it.presentata > 14) S.iter = S.iter.filter((x) => x != it); }

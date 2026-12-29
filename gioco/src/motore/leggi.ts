@@ -18,14 +18,9 @@ export const VIE: Record<Via, { nome: string; cosa: string }> = {
   delega: { nome: "Legge delega", cosa: "Il Parlamento fissa i principi, poi il governo scrive i dettagli. Più lenta, scritta meglio." },
   costituzionale: { nome: "Riforma costituzionale", cosa: "Quattro voti in Parlamento e, senza i due terzi, il referendum." },
 };
-import { spintaUffici } from "./ministri";
+import { capacita, rimedio } from "./uffici";
 import { nelGoverno, socioMinore } from "./ruolo";
-export const ministeroDi = (a: Area): Area => MINISTERI.find((m) => m[2].includes(a))?.[0] ?? "istituzioni";
-/** Quanto gli uffici sanno fare in una materia: conta anche il ministro. */
-export function capacita(S: Stato, a: Area): number {
-  const m = nelGoverno(S) ? S.ministri[ministeroDi(a)] : undefined;
-  return S.voci.uffici + (m ? spintaUffici(m) : 0) - Math.max(0, S.vigore.filter((v) => v.attuata < 0.95).length - 5) * 1.6 - S.agenda.stanchi * 2.2;
-}
+export { capacita, ministeroDi } from "./uffici";
 /** Quanto una legge risponde a un'emergenza vera. */
 export function urgenza(S: Stato, L: Legge): number {
   let u = 0;
@@ -47,7 +42,7 @@ function terreno(S: Stato, b: Bozza): Requisito[] {
   /* una riforma grande chiede di più a tutti: agli uffici, alle parti sociali, al Paese. Una svolta di potere no: le basta un Paese abbastanza spaventato */
   const g = L.svolta ? 0 : [0, 1, 4, 6][L.taglia]!, paura = L.svolta ? Math.max(0, clima(S) - 46) * 0.5 : 0, pre = L.taglia > 1 && !L.sistema && !L.svolta && !L.pre.some((x) => x.t == "uffici") ? [...L.pre, { t: "uffici" as const, v: L.taglia == 3 ? 50 : 47 }] : L.pre;
   for (const x of pre) {
-    if (x.t == "uffici") { const s = x.v + g + f.soglia - (b.via == "delega" ? 8 : 0), v = capacita(S, L.area) + (P.uffici ?? 0); r.push({ chiave: "uffici", nome: "Uffici pronti", ok: v >= s, vale: v, serve: s, come: "Prepara i decreti attuativi, scegli un ministro adatto, investi nei ministeri", conseguenza: "Costa di più e parte in ritardo", preparabile: true }); }
+    if (x.t == "uffici") { const s = x.v + Math.min(g, 3) + f.soglia - (b.via == "delega" ? 8 : 0), v = capacita(S, L.area) + (P.uffici ?? 0); r.push({ chiave: "uffici", nome: "Uffici pronti", ok: v >= s, vale: v, serve: s, come: v >= s ? "Uffici pronti" : rimedio(S, L.area), conseguenza: L.taglia == 3 ? "Parte a tappe: le prime regioni subito, le altre quando gli uffici sono pronti" : "Costa di più e parte in ritardo", preparabile: true }); }
     if (x.t == "potere") { const s = x.v + g + f.soglia * 0.7, v = S.poteri[x.k] + (P["potere:" + x.k] ?? 0); r.push({ chiave: "potere:" + x.k, nome: "Accordo con " + DETTO[x.k][0], ok: v >= s, vale: v, serve: s, come: "Apri un tavolo prima di andare in aula", conseguenza: x.k == "sindacati" ? "Scioperi e modifiche in aula" : x.k == "regioni" ? "Ricorsi e applicazione a macchia di leopardo" : x.k == "bruxelles" ? "Procedura di infrazione e fondi fermi" : x.k == "magistratura" ? "Ricorsi e giudici che la applicano a fatica" : x.k == "quirinale" ? "Rinvio alle Camere" : x.k == "imprese" ? "Investimenti fermi e pressione sugli alleati" : "Una campagna contro di te", preparabile: true }); }
     if (x.t == "voce") { const s = x.v + f.soglia * 0.5, v = S.voci[x.k] + (P["voce:" + x.k] ?? 0); r.push({ chiave: "voce:" + x.k, nome: VOCI[x.k].nome + ", basi solide", ok: v >= s, vale: v, serve: s, come: "Migliora prima questa voce, oppure prova la legge in poche province", conseguenza: "Costa di più e rende meno", preparabile: true }); }
     if (x.t == "paese") { const s = x.v + g + f.soglia * 0.6, v = 48 + gradimento(L, b.forza) * 9 + (S.voci.fiducia - 41) * 0.4 - (S.correnti.polar - 57) * 0.15 + paura + (P.paese ?? 0); r.push({ chiave: "paese", nome: "Paese convinto", ok: v >= s, vale: v, serve: s, come: "Spiega la legge nelle piazze e in televisione", conseguenza: "Proteste, e il consenso scende", preparabile: true }); }
@@ -62,7 +57,7 @@ function terreno(S: Stato, b: Bozza): Requisito[] {
 function attriti(man: Requisito[]): { rincaro: number; lentezza: number } {
   let rincaro = 1, lentezza = 1;
   for (const m of man) {
-    if (m.chiave == "uffici") { rincaro += tra((m.serve - m.vale) * 0.014, 0.05, 0.4); lentezza += tra((m.serve - m.vale) * 0.045, 0.2, 1.1); }
+    if (m.chiave == "uffici") { rincaro += tra((m.serve - m.vale) * 0.012, 0.03, 0.3); lentezza += tra((m.serve - m.vale) * 0.045, 0.2, 1.1); }
     else if (m.chiave.startsWith("voce")) { rincaro += 0.15; lentezza += 0.2; }
     else if (m.chiave == "potere:regioni" || m.chiave == "potere:magistratura") lentezza += 0.35;
     else if (m.chiave.startsWith("legge")) lentezza += 0.5;
@@ -100,7 +95,7 @@ export function prezzoPolitico(S: Stato, b: Bozza): { alleati: { p: Partito; v: 
 export function resaPrevista(S: Stato, b: Bozza): number {
   const L = LEGGI[b.legge]!; let v = 1;
   for (const m of mancanti(S, b)) {
-    if (m.chiave == "uffici") v -= tra((m.serve - m.vale) * 0.016, 0.08, 0.32);
+    if (m.chiave == "uffici") v -= tra((m.serve - m.vale) * 0.011, 0.03, 0.2);
     else if (m.chiave.startsWith("voce")) v -= 0.18;
     else if (m.chiave.startsWith("legge")) v -= 0.35;
     else if (m.chiave == "potere:regioni" || m.chiave == "potere:bruxelles" || m.chiave == "potere:magistratura") v -= 0.18;
@@ -168,7 +163,7 @@ export function entraInVigore(S: Stato, it: Iter, avvio = 0.05): InVigore {
 export function attua(S: Stato) {
   for (const v of S.vigore) {
     /* se gli uffici si riprendono, anche una legge applicata male comincia a funzionare */
-    if (v.resa < 0.95 && S.mese - v.dal > 3 && S.mese - v.dal <= 84 && (S.ruolo != "governo" || v.autore == "io")) { const p = resaPrevista(S, { legge: v.legge, forza: v.forza, via: "ordinaria", copertura: v.copertura, prep: {} } as never); if (p > v.resa) v.resa = Math.min(p, v.resa + 0.02); }
+    if (v.resa < 0.95 && S.mese - v.dal > 3 && S.mese - v.dal <= 84 && (S.ruolo != "governo" || v.autore == "io")) { const p = resaPrevista(S, { legge: v.legge, forza: v.forza, via: "ordinaria", copertura: v.copertura, prep: {} } as never); if (p > v.resa) v.resa = Math.min(p, v.resa + 0.025); }
     const L = LEGGI[v.legge]!; if (v.attuata >= 1) { if (S.mese - v.dal > 84) v.resa = Math.max(Math.min(v.resa, 0.4), v.resa * 0.9965); continue; } /* le leggi invecchiano: dopo sette anni rendono un po' meno ogni mese, finché non si riscrivono */
     v.attuata = Math.min(1, v.attuata + (1 / Math.max(2, L.mesi * (v.lentezza ?? 1))) * tra(capacita(S, L.area) / 48, 0.45, 1.5) * (S.governo.tecnico ? 1.1 : 1));
   }

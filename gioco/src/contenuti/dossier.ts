@@ -1,6 +1,7 @@
 /* Le grandi questioni internazionali: a che punto sono davvero, che cosa pensa ogni partito e perché, che cosa può fare l'Italia.
    I fatti reali arrivano fino a dicembre 2026 e hanno una fonte. Da lì in poi la storia è inventata dal gioco. */
 import type { Assi, Corrente, Effetto, Gruppo, IdDossier, Nodo } from "../motore/tipi";
+import { UE } from "./dossier-ue";
 export interface Fonte { nome: string; url?: string }
 export interface PosPartito { p: string; testo: string; data: string; fonte?: Fonte }
 export interface Corrente2 { p: string; nome: string; testo: string }
@@ -130,4 +131,5 @@ export const DOSSIER: Record<IdDossier, Dossier> = {
     ],
     fonti: [F.espresso, F.open, F.sky, F.manifesto, { nome: "Il Trattato Nord Atlantico, testo del 1949", url: "https://www.nato.int/" }],
   },
+  ue: UE,
 };

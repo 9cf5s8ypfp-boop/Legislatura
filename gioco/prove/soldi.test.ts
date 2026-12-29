@@ -32,7 +32,7 @@ describe("i soldi delle leggi", () => {
   });
   it("uffici impreparati: costa di più e arriva più tardi, ma nessuno la vieta", () => {
     const S = governo(), id = ELENCO.find((L) => L.costo > 1 && L.pre.some((x) => x.t == "uffici"))!.id, x = nuovoIter(S, id);
-    S.voci.uffici = 90; const bene = conto(S, x); S.voci.uffici = 15; const male = conto(S, x); expect(male.costo).toBeGreaterThan(bene.costo); expect(male.lentezza).toBeGreaterThan(bene.lentezza);
+    const tutti = (v: number) => { for (const u of Object.values(S.ministeri!)) u.v = v; }; tutti(75); const bene = conto(S, x); tutti(24); const male = conto(S, x); expect(male.costo).toBeGreaterThan(bene.costo); expect(male.lentezza).toBeGreaterThan(bene.lentezza);
   });
   it("chi paga cambia i voti: nessuna fonte vale per tutti", () => {
     const S = governo("fdi", 7); S.margine!.tot = 0; const id = cara(S), p = (["tagli", "imposte", "patrimoni", "fondi", "deficit"] as const).map((c) => passera(S, nuovoIter(S, id, { copertura: c }))); expect(new Set(p.map((x) => x.toFixed(4))).size).toBeGreaterThan(3);

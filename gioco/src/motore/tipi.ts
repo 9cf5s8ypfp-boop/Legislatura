@@ -359,6 +359,8 @@ export interface Piano {
   tua?: "appoggia" | "contratta" | "astieniti" | "attacca";
   voto?: { si: number; no: number; ast: number };
 }
+/** Gli uffici di un ministero: `v` quanto sanno fare, `pratica` l'esperienza accumulata, `rinforzo` le assunzioni, `cambi` i cambi recenti alla guida. */
+export interface Ufficio { v: number; pratica: number; rinforzo: number; chi?: string; cambi?: number }
 export interface Ministro { /** la linea politica, se gliel’ha data chi guida il governo */ linea?: string; /** posto tenuto da chi guida il governo: qui il partito che lo aveva */ interim?: string;
   nome: string;
   ruolo: string;
@@ -419,7 +421,9 @@ export interface Coalizione { nome?: string; /** quando il nome è cambiato l'ul
 export interface Ordine { g: Record<Garanzia, number>; spinte: Partial<Record<Garanzia, number>>; pubblico: number; livello: Livello; dal: number; resistenza: number; storia: { m: number; nome: string }[] }
 /** La forma di governo di un altro Paese; `crisi` dice che si sta indebolendo. */
 export interface RegimeEstero { l: Livello; tipo?: string; dal: number; crisi?: boolean }
-export type IdDossier = "palestina" | "nato";
+export interface EsitoTavolo { passa: boolean; testo: string; /** i governi e come hanno votato */ voti?: { id: string; nome: string; stati: number; abitanti: number; si: boolean }[]; stati?: number; abitanti?: number }
+export interface EsitoPe { passa: boolean; si: number; no: number; ast: number; gruppi: { id: string; si: number; no: number; ast: number }[]; tuo: string; testo: string }
+export type IdDossier = "palestina" | "nato" | "ue";
 
 /** Le mosse del mese: due per le leggi, una per le urgenze, una per gli incontri. `extra` sono quelle fuori agenda, `stanchi` la fatica che lasciano. */
 export type Mossa = "leggi" | "urgenza" | "incontri";
@@ -453,6 +457,9 @@ export type Momento =
   | { t: "campagna" }
   | { t: "candidature" }
   | { t: "regionali"; r: Tornata }
+  | { t: "tavolo"; org: "nato" | "ue"; id: string; r?: EsitoTavolo }
+  | { t: "recepire"; id: string; corretto?: boolean }
+  | { t: "strasburgo"; tipo: "voto" | "gruppo"; id: string; r?: EsitoPe }
   | { t: "versoeuropa" }
   | { t: "europee"; r: Europee }
   | { t: "elezioni"; r: Risultato }
@@ -495,6 +502,7 @@ export interface Stato {
   favori: Favore[];
   partiti: Record<string, Partito>;
   ministri: Partial<Record<Area, Ministro>>;
+  ministeri?: Partial<Record<Area, Ufficio>>;
   governo: Governo;
   governi: { nome: string; dal: number; al: number; /** chiuso dalle elezioni, non da una crisi */ voto?: boolean }[];
   voci: Record<Voce, number>;
@@ -581,6 +589,12 @@ export interface Stato {
   forze?: Partial<Record<Potere, number>>;
   /** la linea scelta su ogni grande questione e il punto a cui è arrivata */
   linee?: Record<IdDossier, { id: string; dal: number }>;
+  /** che cosa dice ogni partito che hai guidato sulle grandi questioni */
+  posizioni?: Record<string, Partial<Record<IdDossier, { id: string; dal: number; prima?: string }>>>;
+  /** quanto l'Italia conta tra gli alleati della Nato e tra i governi europei: ciò che resta delle scelte fatte ai tavoli */
+  tavoli?: { nato: number; ue: number; fatti: { org: "nato" | "ue"; id: string; mese: number; esito: string }[]; recepire: { id: string; mese: number; corretto?: boolean }[] };
+  /** il Parlamento europeo: seggi dei gruppi senza gli italiani, e il gruppo di chi l'ha cambiato */
+  pe?: { altri: Record<string, number>; scelti: Record<string, string>; dal: number; storia: { id: string; mese: number; si: number; no: number; passa: boolean; tuo?: string }[] };
   tappe?: Record<IdDossier, { id: string; dal: number; prima?: string[] }>;
   /** la coalizione di chi gioca: nome scelto, temi in comune, regole tra alleati */
   coalizione?: Coalizione;
