@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Momento } from "../../motore/tipi"; import { DOSSIER } from "../../contenuti/dossier"; import { lineaOra } from "../../motore/dossier"; import { apri, prossimo, stato } from "../gioco.svelte"; import { COLORI } from "../temi"; import Foglio from "../parti/Foglio.svelte"; import Rete2 from "../parti/Rete2.svelte";
-  let { m }: { m: Extract<Momento, { t: "tappa" }> } = $props(); const S = $derived(stato()), D = $derived(DOSSIER[m.d]), T = $derived(D.tappe.find((x) => x.id == m.id)!);
+  type Mio = Extract<Momento, { t: "tappa" }>; let { m: dato }: { m: Mio } = $props();
+  /* mentre la pagina si chiude il momento non è più in coda: si tiene l’ultimo */ let ultimo: Mio; const m = $derived.by((): Mio => { if (dato?.t == "tappa") ultimo = dato; return ultimo; }); const S = $derived(stato()), D = $derived(DOSSIER[m.d]), T = $derived(D.tappe.find((x) => x.id == m.id)!);
 </script>
 <Foglio tema={COLORI.mondo} sopra={D.titolo} titolo={T.nome}>
   {#snippet scena()}<Rete2 id={D.nodo} />{/snippet}

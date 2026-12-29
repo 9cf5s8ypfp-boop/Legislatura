@@ -1,7 +1,8 @@
 <script lang="ts">
   /* Una legge europea approvata deve diventare legge italiana. */
   import type { Momento } from "../../motore/tipi"; import { atto } from "../../motore/strasburgo"; import { alleatiSu, recepisci, type Applica } from "../../motore/tavoli"; import { fai, G, prossimo, stato } from "../gioco.svelte"; import { COLORI } from "../temi"; import Foglio from "../parti/Foglio.svelte"; import Rete2 from "../parti/Rete2.svelte";
-  let { m }: { m: Extract<Momento, { t: "recepire" }> } = $props(); const S = $derived(stato()), A = $derived(atto(m.id)), nomi = (l: string[]) => l.slice(0, 4).join(", ").replace(/, ([^,]*)$/, " e $1");
+  type Mio = Extract<Momento, { t: "recepire" }>; let { m: dato }: { m: Mio } = $props();
+  /* mentre la pagina si chiude il momento non è più in coda: si tiene l’ultimo */ let ultimo: Mio; const m = $derived.by((): Mio => { if (dato?.t == "recepire") ultimo = dato; return ultimo; }); const S = $derived(stato()), A = $derived(atto(m.id)), nomi = (l: string[]) => l.slice(0, 4).join(", ").replace(/, ([^,]*)$/, " e $1");
   const X: { id: Applica; nome: string; cosa: string; s: number }[] = [{ id: "piena", nome: "Applicala per intero, e bene", cosa: "Effetti pieni. A Bruxelles lo segnano tra i meriti.", s: 0.8 }, { id: "minimo", nome: "Fai il minimo richiesto", cosa: "La legge c’è, i controlli un po’ meno. Metà degli effetti.", s: 0.2 }, { id: "no", nome: "Lasciala in un cassetto", cosa: "In Italia non cambia nulla. Partono procedura e multa, e l’Italia conta meno.", s: -0.8 }];
   const decidi = (x: Applica) => { const y = $state.snapshot(m) as typeof m; G.esito = fai((S) => { const t = recepisci(S, y, x); S.coda[0] = y; return t; }, true, true); };
 </script>
